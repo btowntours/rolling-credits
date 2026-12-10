@@ -2833,6 +2833,27 @@ function tryUnlock(){
   const sort = document.getElementById('gsort'); sort.parentNode.insertBefore(box, sort.nextSibling);
   set(n);
 })();
+/* ---- Phone edition: posters that didn't load (TMDB busy) are tried again a little later, up to 3 times ---- */
+function gridFetch(){
+  if (GBUSY || typeof google === 'undefined' || !google.script) return;
+  const need = GLIST.filter(m => m.poster === null && !m.asked).slice(0, 20);
+  if (!need.length) return;
+  need.forEach(m => { m.asked = true; });
+  GBUSY = true;
+  google.script.run.withSuccessHandler(json => {
+    GBUSY = false;
+    let map = {}; try { map = JSON.parse(json) || {}; } catch (e) {}
+    const missed = [];
+    need.forEach(m => { const k = pKey(m); if (k in map) { m.poster = map[k]; paintTile(m); } else missed.push(m); });
+    gridRetry(missed);
+    if (GRID) gridFetch();
+  }).withFailureHandler(() => { GBUSY = false; gridRetry(need); }).gridPosters(need.map(m => [m.title, m.year || '']));
+}
+function gridRetry(list){
+  list = list.filter(m => (m.tries = (m.tries || 0) + 1) <= 3);
+  if (!list.length) return;
+  setTimeout(() => { list.forEach(m => { m.asked = false; }); if (GRID) gridFetch(); }, 4000 * list[0].tries);
+}
 
 </script>
 <div id="rcboot" class="rcboot"><div class="rcspin"></div><div id="rcbootmsg">Loading movies…</div></div>
