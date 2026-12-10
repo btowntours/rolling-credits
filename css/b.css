@@ -1,10 +1,9 @@
-/* Version B (b.html only): Shelf Life's sidebar layout. Computer = fixed sidebar on the left; phone = top bar + edge drawer. */
-.bt, .btedge, .bdscrim { display:none; }
-body.lb > header { display:none !important; }
-body.lb .shrpill { display:none !important; }            /* Share lives in the sidebar */
-body.lb .addpill.owner { display:none !important; }      /* Owner mode lives in the sidebar; only + Add floats */
-body.lb .bar .setbtn { display:none; }                   /* Settings lives in the sidebar */
-.bd { display:flex; flex-direction:column; box-sizing:border-box; background:var(--panel); color:var(--ink); font-family:Inter, Arial, sans-serif; }
+/* Version B (b.html only): black-and-white look everywhere; on phones Shelf Life's top bar + edge drawer. Computer = the normal page. */
+.bt, .btedge, .bdscrim, .bd { display:none; }
+/* black-and-white look (Shelf Life's Ink); build.js also swaps the page's own warm colors in b.html */
+body.lb { --bg:#0E0E0F; --panel:#1B1B1D; --panel2:#262628; --ink:#EDEDED; --muted:#A3A3A3; --bulb:#D9D9D9; --line:#2E2E31; }
+body.lb .setbtn, body.lb .gsortw { border-color:#3A3A3E; }
+.bd { flex-direction:column; box-sizing:border-box; background:var(--panel); color:var(--ink); font-family:Inter, Arial, sans-serif; }
 #bdplate .htitle { margin:16px 14px 22px; padding:12px 12px 14px; cursor:pointer; }
 #bdplate h1 { font-size:28px; }
 #bdplate .sub { font-size:12.5px; margin-top:6px; }
@@ -20,16 +19,12 @@ body.lb .bar .setbtn { display:none; }                   /* Settings lives in th
 .bdfoot .tmdbcred { height:auto; margin:0; text-align:left; }
 .bdswipe { display:none; }
 
-/* computer: the sidebar is always there */
-@media (min-width: 701px) {
-  body.lb { padding-left:264px; }
-  body.lb .bd { position:fixed; left:0; top:0; bottom:0; width:264px; z-index:5; padding:14px 10px 18px; border-right:1px solid var(--line); overflow-y:auto; }
-  body.lb .bar { padding-left:20px; }
-  body.lb .bar .qwrap { max-width:720px; }
-}
 
 /* phone: top bar, edge tab and a drawer (like Shelf Life) */
 @media (max-width: 700px) {
+  body.lb > header { display:none !important; }
+  body.lb .shrpill { display:none !important; }            /* Share lives in the sidebar */
+  body.lb .addpill.owner { display:none !important; }      /* Owner mode lives in the sidebar; only + Add floats */
   body.lb .bar { display:none !important; }
   body.lb .bt { display:block; position:sticky; top:0; z-index:6; background:var(--bg); border-bottom:1px solid var(--line); }
   .btr { display:flex; align-items:center; gap:2px; height:60px; padding:0 6px 0 4px; }
@@ -55,7 +50,7 @@ body.lb .bar .setbtn { display:none; }                   /* Settings lives in th
   body.bdo .btedge { opacity:0; }
   body.lb .bdscrim { display:block; position:fixed; inset:0; z-index:20; background:rgba(8,4,2,.5); opacity:0; pointer-events:none; transition:opacity .3s; }
   body.bdo .bdscrim { opacity:1; pointer-events:auto; }
-  body.lb .bd { position:fixed; left:0; top:0; bottom:0; z-index:21; width:min(304px, 84vw); padding:calc(14px + env(safe-area-inset-top)) 12px calc(18px + env(safe-area-inset-bottom));
+  body.lb .bd { display:flex; position:fixed; left:0; top:0; bottom:0; z-index:21; width:min(304px, 84vw); padding:calc(14px + env(safe-area-inset-top)) 12px calc(18px + env(safe-area-inset-bottom));
     border-right:1px solid var(--line); border-radius:0 26px 26px 0; box-shadow:10px 0 40px rgba(0,0,0,.45); transform:translateX(-106%);
     transition:transform .32s cubic-bezier(.2,.9,.3,1), visibility 0s linear .32s; overflow-y:auto; visibility:hidden; }
   body.bdo .bd { transform:none; visibility:visible; transition:transform .32s cubic-bezier(.2,.9,.3,1), visibility 0s; }
