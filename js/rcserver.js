@@ -11,17 +11,36 @@
   /* ---------- TMDB ---------- */
   const mem = {};
   const wait = ms => new Promise(r => setTimeout(r, ms));
-  /* TMDB says "slow down" (429) or hiccups when lots of posters load at once: try again a couple of times */
+  /* TMDB limits how fast one address can ask, and the relay shares its address with other sites, so it often answers
+     429 "Too many requests". All TMDB calls go through one gate: at most 2 at a time, spaced out, and when TMDB says
+     slow down, everything pauses for a few seconds and the call is tried again (up to 6 times). */
+  const GATE = { busy: 0, next: 0, q: [] };
+  function gateRun() {
+    while (GATE.busy < 2 && GATE.q.length) {
+      const now = Date.now();
+      if (now < GATE.next) { clearTimeout(GATE.t); GATE.t = setTimeout(gateRun, GATE.next - now); return; }
+      GATE.next = now + 150; GATE.busy++;
+      const job = GATE.q.shift();
+      job().finally(() => { GATE.busy--; gateRun(); });
+    }
+  }
+  const gated = fn => new Promise((res, rej) => { GATE.q.push(() => fn().then(res, rej)); gateRun(); });
   function tm(path, tries) {
     tries = tries || 0;
-    return tm1(path).catch(e => { if (tries >= 3 || !/TMDB (429|5\d\d)|reach TMDB|didn’t answer/.test(e.message)) throw e;
-      return wait(1200 * (tries + 1) + Math.random() * 800).then(() => tm(path, tries + 1)); });
+    return tm1(path).catch(e => {
+      if (tries >= 6 || !/TMDB (429|5\d\d)|reach TMDB|didn’t answer/.test(e.message)) throw e;
+      const pause = Math.min(20000, 2000 * Math.pow(2, tries)) + Math.random() * 1000;
+      if (/429/.test(e.message)) GATE.next = Math.max(GATE.next, Date.now() + pause);   // everyone waits, not just this call
+      return wait(pause).then(() => tm(path, tries + 1));
+    });
   }
   function tm1(path) {
     if (mem[path]) return mem[path];
-    const ac = new AbortController(), t = setTimeout(() => ac.abort(), 15000);
-    const p = fetch(TM + path, { signal: ac.signal }).then(r => { clearTimeout(t); return r.ok ? r.json() : (r.status === 404 ? null : Promise.reject(new Error('TMDB ' + r.status))); },
-      e => { clearTimeout(t); delete mem[path]; throw new Error(e && e.name === 'AbortError' ? 'TMDB didn’t answer. Try again.' : 'Couldn’t reach TMDB. Check your connection.'); });
+    const p = gated(() => {
+      const ac = new AbortController(), t = setTimeout(() => ac.abort(), 15000);
+      return fetch(TM + path, { signal: ac.signal }).then(r => { clearTimeout(t); return r.ok ? r.json() : (r.status === 404 ? null : Promise.reject(new Error('TMDB ' + r.status))); },
+        e => { clearTimeout(t); throw new Error(e && e.name === 'AbortError' ? 'TMDB didn’t answer. Try again.' : 'Couldn’t reach TMDB. Check your connection.'); });
+    });
     mem[path] = p; p.catch(() => { delete mem[path]; });
     return p;
   }
@@ -209,7 +228,7 @@
     },
     async gridPosters(list) {
       const out = {}, key = (t, y) => String(t).trim().toLowerCase() + '|' + (parseInt(y, 10) || '');
-      await pool((list || []).slice(0, 30), 4, async ([t, y]) => {
+      await pool((list || []).slice(0, 30), 3, async ([t, y]) => {
         const m = S.movies.find(x => key(x.title, x.year) === key(t, y)); if (!m) return;
         if (m.poster) { out[key(t, y)] = m.poster; return; }
         try {
