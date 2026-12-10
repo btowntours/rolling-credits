@@ -4,7 +4,7 @@
   'use strict';
   const D = window.RCData, S = window.RCS;
   const msg = t => { const el = document.getElementById('rcbootmsg'); if (el) el.textContent = t; };
-  const VERSION = '4';   // shown in the marquee on the owner's own device; bump with every push (and sw.js CACHE)
+  const VERSION = '5';   // shown in the marquee on the owner's own device; bump with every push (and sw.js CACHE)
   const q = new URLSearchParams(location.search);
   let mine = ''; try { mine = JSON.parse(localStorage.getItem('rc_mine') || '""'); } catch (e) {}
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost') && !q.has('mock'))
@@ -20,7 +20,7 @@
     s.textContent = main.textContent; main.remove();
     document.getElementById('rcboot').remove();
     document.body.appendChild(s);
-    if (S.site.title) { const h = document.querySelector('header h1'); if (h) h.textContent = S.site.title; }
+    if (S.site.title) { const h = document.querySelector('.htitle h1'); if (h) h.textContent = S.site.title; }
     const by = document.getElementById('byline'); if (by) by.textContent = S.site.name ? 'watched by ' + S.site.name : '';
     try { const t = JSON.parse(localStorage.getItem('rc_titles') || '{}'); if (S.site.title && t[id] !== S.site.title) { t[id] = S.site.title; localStorage.setItem('rc_titles', JSON.stringify(t)); } } catch (e) {}
     if (window.RCSPL) RCSPL.ready();   // the opening animation can open now

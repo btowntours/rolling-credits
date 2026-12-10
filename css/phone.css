@@ -89,6 +89,7 @@ body.grid .gsortw { display:inline-flex; }
 .setseg button + button { border-left:1px solid #5A3A42; }
 .setseg button.on { background:var(--bulb); color:#1E1208; }
 .setnote { color:var(--muted); font-size:12.5px; margin:12px 0 0; }
+.setver { color:var(--muted); font-size:12px; margin:6px 0 0; opacity:.8; }
 #setplay:disabled { opacity:.4; cursor:default; }
 @media (min-width: 701px) { .setphone { display:none; } }
 @media (max-width: 700px) { .setov .setpanel { margin:6vh 10px 0; } }

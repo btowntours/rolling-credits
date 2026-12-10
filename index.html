@@ -2844,7 +2844,8 @@ const RCSET = (() => {
     + '<div class="setrow"><div class="setlbl">Gallery scrolls<small>Side to side swipes through the posters like pages</small></div>' + seg('scroll', [['down', 'Up and down'], ['side', 'Side to side']]) + '</div>'
     + '<div class="setrow"><div class="setlbl">Opening animation<small>Plays the first time you open the site each day</small></div>' + seg('intro', [['curtains', 'Curtains'], ['clapper', 'Clapper'], ['off', 'Off']])
     + '<button type="button" class="skipbtn" id="setplay">Play it now</button></div>'
-    + '<p class="setnote">These settings are saved on this device only.</p></div></div>';
+    + '<p class="setnote">These settings are saved on this device only.</p>'
+    + '<p class="setver">Rolling Credits version ' + ((window.RCS && RCS.version) || '') + (window.RC_B ? ' (B test)' : '') + '</p></div></div>';
   document.body.appendChild(ov);
   const paint = () => ov.querySelectorAll('.setseg').forEach(s => s.querySelectorAll('button').forEach(b => b.classList.toggle('on', String(st[s.dataset.k]) === b.dataset.v)));
   const apply = () => {
@@ -2855,7 +2856,7 @@ const RCSET = (() => {
   };
   ov.addEventListener('click', e => {
     if (e.target === ov || e.target.id === 'setclose') { ov.classList.remove('open'); return; }
-    if (e.target.id === 'setplay') { ov.classList.remove('open'); window.RCSPL && RCSPL.play(st.intro, document.querySelector('header h1').textContent, true); return; }
+    if (e.target.id === 'setplay') { ov.classList.remove('open'); window.RCSPL && RCSPL.play(st.intro, document.querySelector('.htitle h1').textContent, true); return; }
     const b = e.target.closest('.setseg button'); if (!b) return;
     const k = b.parentNode.dataset.k; st[k] = k === 'cols' ? Number(b.dataset.v) : b.dataset.v; put('rc_' + k, st[k]);
     if (k === 'scroll' || k === 'cols') document.getElementById('grid').scrollLeft = 0; apply();
@@ -2875,7 +2876,7 @@ const RCSET = (() => {
     grid.style.removeProperty('--rows');
     const cs = getComputedStyle(grid), rg = parseFloat(cs.rowGap) || 0, cg = parseFloat(cs.columnGap) || 0;
     const padV = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom), padH = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
-    const inner = grid.clientWidth - padH, avail = innerHeight - bar.offsetHeight - padV - 4;
+    const inner = grid.clientWidth - padH, avail = innerHeight - (window.rcTopH ? rcTopH() : bar.offsetHeight) - padV - 4;
     const t0 = tiles[0], tcs = getComputedStyle(t0), tpad = parseFloat(tcs.paddingLeft) + parseFloat(tcs.paddingRight);
     const extra = t0.offsetHeight - t0.querySelector('.gpost').offsetHeight;   // stars, date and padding under the poster
     const fitW = R => ((avail + rg) / R - rg - extra) / 1.5 + tpad;            // widest tile that lets R rows fit the height
@@ -2914,7 +2915,7 @@ const RCSET = (() => {
 /* ---- Phone edition: version number in the marquee, shown only on the owner's own device ---- */
 (function verTag(){
   if (!window.RCS || !RCS.mine || !RCS.version) return;
-  const v = document.createElement('span'); v.className = 'rcver'; v.textContent = 'v' + RCS.version;
+  const v = document.createElement('span'); v.className = 'rcver'; v.textContent = 'v' + RCS.version + (window.RC_B ? ' · B' : '');
   document.querySelector('.htitle').appendChild(v);
 })();
 /* ---- Phone edition: posters that didn't load (TMDB busy) are tried again a little later, up to 5 times ---- */
