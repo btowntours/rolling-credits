@@ -897,7 +897,7 @@ document.body.classList.toggle('grid', GRID);
 document.getElementById('viewbtn').innerHTML = GRID ? 'List Mode' : 'Gallery';
 
 function render(){
-  syncOwnerUi(); PEOPLE = null; syncQClear();
+  syncOwnerUi(); PEOPLE = null; syncQClear(); if (window.rcPcSync) rcPcSync();
   const q = document.getElementById('q').value.trim().toLowerCase();
   if (typeof syncLangNames === 'function') syncLangNames();
   const lq = q.indexOf('language:') === 0 ? q.slice(9).trim() : '';
@@ -2940,6 +2940,82 @@ function gridRetry(list){
   if (!list.length) return;
   setTimeout(() => { list.forEach(m => { m.asked = false; }); if (GRID) gridFetch(); }, 8000 * list[0].tries);
 }
+
+/* ---- Person card (v8): clicking a name, or searching for one, shows their TMDB headshot and links to IMDb, TMDB and Wikipedia
+   above the list. Light on TMDB: one search + one external-ids call per person, remembered on this device (rc_people). ---- */
+/* every name in a movie's details can be clicked now (the small count still only shows when they're in more than one) */
+function peopleHtml(t, sep){
+  const c = peopleCounts();
+  return splitNames(t, sep).map(n => '<button class="plink" data-person="' + esc(n) + '" title="' + (c[n] > 1 ? 'See all ' + c[n] + ' of their movies here' : 'See their photo and links') + '">'
+    + esc(n) + (c[n] > 1 ? '<small>' + c[n] + '</small>' : '') + '</button>').join(sep === ' / ' ? ' / ' : ', ');
+}
+const PCARD = (() => {
+  let store = {}; try { store = JSON.parse(localStorage.getItem('rc_people') || '{}') || {}; } catch (e) {}
+  const save = () => { try { const ks = Object.keys(store); if (ks.length > 400) ks.slice(0, ks.length - 400).forEach(k => delete store[k]); localStorage.setItem('rc_people', JSON.stringify(store)); } catch (e) {} };
+  const busy = {};
+  const card = document.createElement('div'); card.className = 'pcard'; card.id = 'pcard'; card.hidden = true;
+  const tbl = document.querySelector('table'); tbl.parentNode.insertBefore(card, tbl);
+  const key = n => String(n).toLowerCase();
+  const tkey = t => String(t || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]/g, '').replace(/^(the|a|an)(?=.)/, '');
+  function roles(n){
+    const has = (m, f) => f(m).indexOf(n) >= 0, R = [];
+    const ms = MOVIES.filter(m => has(m, x => splitNames(x.director, ', ')) || has(m, x => splitNames(x.cast || x.top, ', ')) || has(m, x => x.writers || []) || has(m, x => splitNames(x.dp, ' / ')));
+    if (ms.some(m => has(m, x => splitNames(x.cast || x.top, ', ')))) R.push('Actor');
+    if (ms.some(m => has(m, x => splitNames(x.director, ', ')))) R.push('Director');
+    if (ms.some(m => has(m, x => x.writers || []))) R.push('Writer');
+    if (ms.some(m => has(m, x => splitNames(x.dp, ' / ')))) R.push('Cinematographer');
+    return { list: R, movies: ms };
+  }
+  /* exact name from the people in the log, whatever case was typed */
+  function who(q){
+    q = key(String(q || '').trim()); if (!q) return '';
+    return Object.keys(peopleCounts()).find(n => key(n) === q) || '';
+  }
+  async function lookup(n, ms){
+    const k = key(n); if (store[k] || busy[k] || !window.RCS || !RCS.tm) return;
+    busy[k] = true;
+    try {
+      const s = await RCS.tm('/search/person?query=' + encodeURIComponent(n) + '&include_adult=false');
+      const res = (s && s.results) || [];
+      const mine = new Set(ms.map(m => tkey(m.title)));
+      const score = r => (r.known_for || []).filter(f => mine.has(tkey(f.title || f.name))).length;
+      const exact = res.filter(r => key(r.name) === k);
+      const pool = exact.length ? exact : res;
+      const best = pool.slice().sort((a, b) => score(b) - score(a))[0];   // stable sort: ties keep TMDB's most popular first
+      if (!best) { store[k] = { none: 1 }; save(); return; }
+      const x = await RCS.tm('/person/' + best.id + '/external_ids').catch(() => null);
+      store[k] = { id: best.id, img: best.profile_path || '', imdb: (x && x.imdb_id) || '', wd: (x && x.wikidata_id) || '' };
+      save();
+    } catch (e) { console.warn('RC person', e); }
+    finally { busy[k] = false; if (key(who(document.getElementById('q').value)) === k) sync(); }
+  }
+  function sync(){
+    const n = who(document.getElementById('q').value);
+    if (!n) { card.hidden = true; card.dataset.n = ''; return; }
+    const r = roles(n), P = store[key(n)];
+    if (!P) lookup(n, r.movies);
+    const loading = !P && window.RCS && RCS.tm;
+    const a = (href, cls, txt) => '<a class="' + cls + '" href="' + esc(href) + '" target="_blank" rel="noopener">' + txt + ' ↗</a>';
+    const wiki = P && P.wd ? 'https://www.wikidata.org/wiki/Special:GoToLinkedPage/enwiki/' + P.wd
+      : 'https://en.wikipedia.org/w/index.php?search=' + encodeURIComponent(n + (r.list[0] === 'Actor' ? ' actor' : ' film'));
+    const sil = '<svg viewBox="0 0 24 24" width="44" height="44" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8.5" r="4.2"/><path d="M3.5 21c.8-4.6 4.2-7 8.5-7s7.7 2.4 8.5 7z"/></svg>';
+    const cnt = r.movies.length;
+    const html = '<div class="pchead">' + (P && P.img ? '<img src="https://image.tmdb.org/t/p/w185' + esc(P.img) + '" alt="' + esc(n) + '" loading="lazy">' : '<div class="pcsil' + (loading ? ' wait' : '') + '">' + sil + '</div>') + '</div>'
+      + '<div class="pctext"><div class="pcname">' + esc(n) + '</div>'
+      + '<div class="pcrole">' + esc(r.list.join(' · ')) + (cnt ? ' <span>· ' + cnt + (cnt === 1 ? ' movie' : ' movies') + ' here</span>' : '') + '</div>'
+      + '<div class="links">' + (P && P.imdb ? a('https://www.imdb.com/name/' + P.imdb + '/', 'l-imdb', 'IMDb') : '')
+      + (P && P.id ? a('https://www.themoviedb.org/person/' + P.id, 'l-tmdb', 'TMDB') : '') + a(wiki, 'l-wiki', 'Wikipedia') + '</div></div>'
+      + '<button type="button" class="pcx" aria-label="Clear search" title="Clear search">×</button>';
+    if (card.dataset.h !== html) { card.innerHTML = html; card.dataset.h = html; }
+    card.hidden = false; card.dataset.n = n;
+  }
+  card.addEventListener('click', e => {
+    if (!e.target.closest('.pcx')) return;
+    const q = document.getElementById('q'); q.value = ''; render();
+  });
+  return { sync };
+})();
+window.rcPcSync = PCARD.sync; PCARD.sync();
 
 
 /* ---- Version B (b.html only): Shelf Life's phone layout and a black-and-white look (Shelf Life's Ink).

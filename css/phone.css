@@ -116,3 +116,26 @@ body.hscroll.grid #grid { grid-template-rows:repeat(var(--rows, 2), auto); grid-
 body.hscroll.grid #grid .gtile.pg0 { scroll-snap-align:start; }
 body.hscroll.grid #grid { scroll-padding-left:var(--sp, 16px); padding-bottom:70px; }   /* room for the Share and Owner mode buttons */
 @media (max-width: 700px) { body.hscroll.grid #grid { --sp:10px; } body.hscroll.grid[data-cols="3"] #grid { --sp:8px; } body.hscroll.grid[data-cols="4"] #grid { --sp:6px; } }
+
+/* person card (v8): headshot + IMDb / TMDB / Wikipedia when a name is clicked or searched */
+.pcard { position:relative; display:flex; gap:16px; align-items:center; max-width:760px; margin:14px auto 6px; padding:14px 44px 14px 14px; box-sizing:border-box;
+  background:var(--panel, #1B1B1D); border:1px solid var(--line, #2E2E31); border-radius:14px; color:var(--ink, #EDEDED); }
+.pcard[hidden] { display:none; }
+.pchead img, .pcsil { width:96px; height:144px; border-radius:10px; object-fit:cover; display:block; background:var(--panel2, #262628); box-shadow:0 2px 8px rgba(0,0,0,.35); }
+.pcsil { display:flex; align-items:center; justify-content:center; color:var(--muted, #A3A3A3); }
+.pcsil.wait svg { animation:pcpulse 1.2s ease-in-out infinite; }
+@keyframes pcpulse { 50% { opacity:.35; } }
+.pctext { min-width:0; flex:1; }
+.pcname { font-family:Anton, Impact, sans-serif; font-size:26px; letter-spacing:.03em; line-height:1.1; }
+.pcrole { font-size:13.5px; color:var(--muted, #A3A3A3); margin-top:4px; }
+.pcard .links { margin-top:10px; }
+.pcx { position:absolute; top:8px; right:8px; width:32px; height:32px; border:0; border-radius:50%; background:transparent; color:var(--muted, #A3A3A3); font-size:22px; line-height:1; cursor:pointer; }
+.pcx:hover { color:var(--ink, #EDEDED); background:var(--panel2, #262628); }
+@media (max-width: 700px) {
+  .pcard { margin:10px 10px 4px; gap:12px; padding:12px; }
+  .pcname, .pcrole { padding-right:30px; }
+  .pchead img, .pcsil { width:76px; height:114px; }
+  .pcname { font-size:22px; }
+  .pcard .links { gap:6px; }
+  .pcard .links a { padding:6px 8px; font-size:12.5px; }
+}

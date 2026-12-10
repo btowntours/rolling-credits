@@ -45,6 +45,7 @@
     return p;
   }
   const tmSafe = p => tm(p).catch(() => null);
+  S.tm = p => tm(p);   // for the page's person card (src/person.js)
   const yearOf = m => parseInt(String((m && m.release_date) || ''), 10) || '';
   const plainTitle = t => String(t || '').replace(/\s*\(\d{4}\)\s*$/, '').trim();
   const titleKey = t => String(t || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase()
