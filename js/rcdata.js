@@ -13,12 +13,15 @@
     'Plot', '', 'Cinematographer', 'Full cast', 'Review (public)', '(private notes are in your private notes file)', 'TMDB ID', 'Released',
     'Poster', 'IMDb ID', 'Language', 'Countries', 'Filming locations', 'Country pin', 'Writers', 'Extras updated'];
   const LASTCOL = 'Z';
-  const TABS = { movies: 0, settings: 1, skipped: 2, recs: 3 };
+  const TABS = { movies: 0, settings: 1, skipped: 2, recs: 3, watch: 4 };
   const SETTING_ROWS = [['Your name', 'name'], ['Site title', 'title'], ['Google account', 'email'], ['Backups', 'backup'], ['Last backup', 'lastbk'], ['Recs updated', 'recsAt']];
   const HELP = { name: 'Shown on your site.', title: 'The big title at the top of your site.', email: 'The Google account this sheet belongs to.',
     backup: 'How often your site copies this sheet and your private notes to a “Rolling Credits backups” folder: off, daily, weekly or monthly (blank = weekly).',
     lastbk: 'Filled in by the site.', recsAt: 'When Coming Attractions was last refreshed (filled in by the site).' };
   const SKIP_COLS = ['TMDB ID', 'Title', 'Year', 'Poster', 'Skip until', 'Skipped on', 'Kind', 'Taste'];
+  /* Coming Attractions tab: the owner's to-watch list. Only Title is needed (a script on the owner's PC can add Title + Year + From),
+     the owner's page fills in the rest from TMDB. Taste = directors/cast/cinematographers/genres for the "you'd likely give it" guess. */
+  const WATCH_COLS = ['Title', 'Year', 'TMDB ID', 'Added', 'From', 'Note', 'Director', 'Genres', 'Runtime (min)', 'Poster', 'Overview', 'Language', 'Taste'];
   const RECS_COLS = ['Title', 'Year', 'TMDB ID', 'Director', 'Genres', 'Predicted', 'Why', 'Because you liked', 'Overview', 'Poster', 'Runtime (min)', 'Language'];
 
   let token = null, tokenExp = 0, gisReady = null, email = '';
@@ -132,18 +135,44 @@
   /* ---------- reading a site ---------- */
   const known = {};   // sheet id -> { row: title } for the save safety check
   async function loadSite(id) {
-    const [mt, st, kt, rt] = await Promise.all([csvTab(id, TABS.movies), csvTab(id, TABS.settings).catch(() => []), csvTab(id, TABS.skipped).catch(() => []), csvTab(id, TABS.recs).catch(() => [])]);
+    const [mt, st, kt, rt, wt] = await Promise.all([csvTab(id, TABS.movies), csvTab(id, TABS.settings).catch(() => []), csvTab(id, TABS.skipped).catch(() => []), csvTab(id, TABS.recs).catch(() => []), csvTab(id, TABS.watch).catch(() => [])]);
     const movies = mt.slice(1).map((r, i) => movieOf(r, i + 1)).filter(Boolean);
     known[id] = {}; movies.forEach(m => { known[id][m.row] = m.title; });
     const site = {};
     st.slice(1).forEach(r => { const k = String(r[0] || '').trim().toLowerCase(), v = String(r[1] || '').trim();
       const s = SETTING_ROWS.find(x => x[0].toLowerCase() === k); if (s && v) site[s[1]] = v; });
-    return { movies, site, skips: skipsOf(kt), recs: recsOf(rt) };
+    return { movies, site, skips: skipsOf(kt), recs: recsOf(rt), watch: watchOf(wt) };
   }
   function skipsOf(rows) {
     if (!rows.length || String(rows[0][0]).trim() !== 'TMDB ID') return [];
     return rows.slice(1).map((r, i) => ({ row: i + 2, id: String(r[0] || '').trim(), title: String(r[1] || ''), year: String(r[2] || ''), poster: String(r[3] || ''),
       until: String(r[4] || ''), on: String(r[5] || ''), kind: String(r[6] || ''), taste: String(r[7] || '') })).filter(x => /^\d+$/.test(x.id));
+  }
+  function watchOf(rows) {
+    if (!rows.length || String(rows[0][0]).trim() !== 'Title') return [];
+    return rows.map((r, i) => ({ row: i + 1, title: String(r[0] || '').trim(), year: String(r[1] || '').trim(), id: String(r[2] || '').trim(), added: String(r[3] || ''), from: String(r[4] || ''),
+      note: String(r[5] || ''), director: String(r[6] || ''), genre: String(r[7] || ''), runtime: Number(r[8]) || null, poster: /^https:\/\//.test(String(r[9] || '')) ? String(r[9]) : '',
+      overview: String(r[10] || ''), lang: String(r[11] || ''), taste: String(r[12] || '') })).slice(1).filter(x => x.title);
+  }
+  const watchRow = w => [w.title, w.year || '', w.id || '', w.added || '', w.from || '', w.note || '', w.director || '', w.genre || '', w.runtime || '', w.poster || '', w.overview || '', w.lang || '', w.taste || ''];
+  /* add one movie to the bottom of the Coming Attractions tab; returns its row */
+  async function addWatchRow(id, w) {
+    await ensureTab(id, TABS.watch, 'Coming Attractions', WATCH_COLS);
+    const col = await getRange(id, "'Coming Attractions'!A:A"), row = Math.max(2, col.length + 1);
+    const tab = await tabRows(id, 'Coming Attractions'), have = (tab && tab.properties.gridProperties || {}).rowCount || 0;
+    if (row > have) await api(SHEETS + '/' + id + ':batchUpdate', { method: 'POST', body: JSON.stringify({ requests: [
+      { appendDimension: { sheetId: TABS.watch, dimension: 'ROWS', length: 100 } }] }) });
+    await put(id, "'Coming Attractions'!A" + row + ':M' + row, [watchRow(w)]);
+    return row;
+  }
+  /* rewrite rows (after TMDB fill-in) or clear them (removed / watched). Checks the title is still on that row first. */
+  async function saveWatchRows(id, list, clear) {
+    if (!list.length) return;
+    const col = await getRange(id, "'Coming Attractions'!A:A");
+    const ok = list.filter(w => String((col[w.row - 1] || [])[0] || '').trim() === String(w.oldTitle || w.title).trim());
+    if (!ok.length) return;
+    await batch(id, ok.map(w => ({ range: "'Coming Attractions'!A" + w.row + ':M' + w.row, values: [clear ? WATCH_COLS.map(() => '') : watchRow(w)] })));
+    return ok.length;
   }
   function recsOf(rows) {
     if (!rows.length || String(rows[0][0]).trim() !== 'Title') return [];
@@ -185,7 +214,7 @@
     if ((meta.sheets || []).some(x => x.properties.sheetId === gid)) return;
     await api(SHEETS + '/' + id + ':batchUpdate', { method: 'POST', body: JSON.stringify({ requests: [
       { addSheet: { properties: { sheetId: gid, title, gridProperties: { frozenRowCount: 1 } } } }] }) });
-    await put(id, title + '!A1', [cols]);
+    await put(id, "'" + title + "'!A1", [cols]);
   }
   /* Skipped tab: one row per TMDB ID. months: 0 = bring back (row cleared) */
   async function saveSkip(id, sk, clear) {
@@ -314,6 +343,6 @@
   }
 
   const sheetUrl = id => 'https://docs.google.com/spreadsheets/d/' + id + '/edit' + (email ? '?authuser=' + encodeURIComponent(email) : '');
-  root.RCData = { preload: () => loadGIS().catch(() => {}), signIn, signedIn, signOut, whoAmI: () => email, loadSite, createSite, findSite, canWrite, saveCells, addMovieRow, saveSkip, saveRecs, setSetting,
+  root.RCData = { preload: () => loadGIS().catch(() => {}), signIn, signedIn, signOut, whoAmI: () => email, loadSite, createSite, findSite, canWrite, saveCells, addMovieRow, saveSkip, saveRecs, setSetting, addWatchRow, saveWatchRows, watchOf,
     findNotes, makeNotes, loadNotes, saveNotes, backupNow, backupList, sheetUrl, parseCSV, movieOf, rowOf, dateOf, isoOf, mdy, MOVIE_COLS, getRange, known };
 })(this);

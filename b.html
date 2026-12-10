@@ -3118,6 +3118,145 @@ window.rcPcSync = PCARD.sync; PCARD.sync();
 /* the sticky table headings sit under whichever bar is showing */
 function setBarH(){ document.documentElement.style.setProperty('--barh', (window.rcTopH ? rcTopH() : document.querySelector('.bar').offsetHeight) + 'px'); }
 
+
+/* ---- Coming Attractions "To watch" and the two-way Add button (b.html first, Dec 10) ----
+   To watch = the owner's own list, kept in the sheet's Coming Attractions tab (rcserver S.watchList ranks it with the taste model).
+   + Add a movie: a tap asks Watched or Coming Attractions; press and hold goes straight to Watched (today's date), the old way. */
+(function watchB(){
+  const $ = id => document.getElementById(id);
+  document.body.classList.add('rcw');
+  const ft = document.querySelector('.tab[data-t="folder"]'); if (ft) ft.textContent = 'To watch';
+  recTab = 'folder';
+  const fmtAdded = d => { const t = Date.parse(d + 'T12:00'); return isNaN(t) ? '' : new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }); };
+  let W_ASK = null;   // row waiting for "Remove it?"
+  const card0 = card;
+  card = function (m) {
+    if (recTab !== 'folder') return card0(m);
+    const img = m.poster ? '<img src="' + esc(m.poster) + '" alt="">' : '<div class="noimg"></div>';
+    const from = m.from && m.from !== 'Me' ? 'From ' + (/^my /i.test(m.from) ? m.from.toLowerCase() : m.from) : '';
+    const added = fmtAdded(m.added);
+    const owner = EDIT_KEY && m.row ? (W_ASK === m.row
+      ? '<div class="skiprow"><span class="skipq">Take it off your list?</span><button class="skipbtn on" data-wgone="' + m.row + '">Remove</button><button class="skipbtn" data-wkeep="1">Keep it</button></div>'
+      : '<div class="skiprow">' + (m.id && /^\d+$/.test(m.id) ? '<button class="skipbtn on" data-wseen="' + m.row + '">Watched it</button>' : '')
+        + '<button class="skipbtn" data-wask="' + m.row + '">Remove</button></div>') : '';
+    return '<div class="card">' + img + '<div>'
+      + '<div class="ctitle">' + esc(m.title) + (m.year ? ' (' + esc(m.year) + ')' : '') + '</div>'
+      + '<div class="meta">' + esc(m.director || '') + (m.genre ? (m.director ? ' · ' : '') + esc(m.genre) : '') + '</div>'
+      + '<div>' + (m.pred != null ? '<span class="pred" style="background:' + scoreColor(m.pred) + '">You\'d likely give it ' + m.pred + '</span>'
+        : '<span class="wsoon">' + (m.id === 'none' ? 'Couldn’t find this one on TMDB' : 'Details on the way') + '</span>')
+      + (m.runtime ? '<span class="rt">' + fmtRt(m.runtime) + '</span>' : '') + '</div>'
+      + (m.why ? '<div class="why">' + esc(m.why) + '</div>' : '')
+      + ((from || added) ? '<div class="why wfrom">' + [from, added ? 'added ' + added : ''].filter(Boolean).join(', ').replace(/^a/, 'A') + '</div>' : '')
+      + (m.note ? '<div class="why">“' + esc(m.note) + '”</div>' : '')
+      + '<div class="ov">' + esc(m.overview || '') + '</div>'
+      + (SHOW_TRAILERS && m.id && /^\d+$/.test(m.id) ? '<button class="trlbtn" data-tid="' + esc(m.id) + '" data-tt="' + esc(m.title) + '" data-ty="' + esc(m.year || '') + '">▶ Trailer</button>' : '')
+      + owner + '</div></div>';
+  };
+  const rr0 = renderRecs;
+  renderRecs = function () {
+    rr0();
+    if (recTab !== 'folder' || (RECS.folder || []).length) return;
+    const e = document.querySelector('#cards .empty');
+    if (e) e.innerHTML = 'Nothing on your list yet.' + (EDIT_KEY ? '<br>Tap <b>+ Add a movie</b> and pick <b>Coming Attractions</b>.' : '');
+  };
+  $('cards').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || b.disabled) return;
+    const row = Number(b.dataset.wseen || b.dataset.wask || b.dataset.wgone || 0), m = row ? (RECS.folder || []).find(x => x.row === row) : null;
+    if (b.dataset.wask) { W_ASK = row; renderRecs(); return; }
+    if (b.dataset.wkeep) { W_ASK = null; renderRecs(); return; }
+    if (b.dataset.wgone && m) {
+      W_ASK = null; b.disabled = true;
+      google.script.run.withSuccessHandler(() => { $('rcount').textContent = 'Took ' + m.title + ' off your list'; })
+        .withFailureHandler(err => { $('rcount').textContent = 'Couldn’t remove that: ' + ((err && err.message) || 'try again'); renderRecs(); })
+        .watchRemove(EDIT_KEY, row);
+      return;
+    }
+    if (b.dataset.wseen && m) {   // straight to the Watched form with this movie picked
+      AD = { mode: 'add', q: m.title, year: String(m.year || ''), results: [], picked: { id: Number(m.id), title: m.title, year: m.year, director: m.director, poster: m.poster, overview: String(m.overview || '').slice(0, 220) }, msg: '', busy: false };
+      renderAdd(); $('addoverlay').classList.add('open');
+    }
+  });
+
+  /* ---- + Add a movie: where does it go? ---- */
+  function openWhere(){ AD = { mode: 'where', q: '', year: '', results: [], picked: null, msg: '', busy: false }; renderAdd(); $('addoverlay').classList.add('open'); }
+  const ra0 = renderAdd;
+  renderAdd = function () {
+    if (AD.mode !== 'where' && AD.mode !== 'watch') return ra0();
+    const box = $('addbody');
+    $('addtitle').textContent = AD.mode === 'where' ? 'Add a movie' : 'Add to Coming Attractions';
+    let h = '';
+    if (AD.mode === 'where') {
+      h = '<div class="wwhere"><div class="wq">Where does it go?</div>'
+        + '<button class="wbig" data-where="add"><b>Watched</b><span>I’ve seen it. Goes in my log with today’s date.</span></button>'
+        + '<button class="wbig" data-where="watch"><b>Coming Attractions</b><span>I want to see it. Goes on my to-watch list.</span></button>'
+        + '<div class="seghint">Tip: press and hold <b>+ Add a movie</b> to skip this and go straight to Watched.</div></div>';
+    } else {
+      h = searchBox();
+      const p = AD.picked;
+      if (p) h += pickRow(p, 'disabled')
+        + '<div><label for="wnote">Note (optional, only you can change it), e.g. who recommended it</label><textarea id="wnote" maxlength="300"></textarea></div>'
+        + '<div class="skiprow"><button class="skipbtn on" id="wsave">Add to Coming Attractions</button><button class="skipbtn" id="lgback">Pick a different movie</button></div>';
+      else h += AD.results.map((r, i) => pickRow(r, 'data-lgpick="' + i + '"')).join('');
+      h += '<button class="lglink" data-wto="add">I’ve already seen it. Add it to Watched instead</button>';
+    }
+    if (AD.msg) h += '<div class="lgmsg">' + esc(AD.msg) + '</div>';
+    box.innerHTML = h;
+  };
+  $('addbody').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || b.disabled) return;
+    if (b.dataset.where) {
+      AD.mode = b.dataset.where; renderAdd();
+      setTimeout(() => { const q = $('lgq'); if (q) q.focus(); }, 50); return;
+    }
+    if (b.dataset.wto) { AD.mode = 'add'; AD.msg = ''; renderAdd(); return; }
+    if (b.id === 'wsave') {
+      const p = AD.picked; if (!p || AD.busy) return;
+      const note = ($('wnote') || {}).value || '';
+      AD.busy = true; AD.msg = 'Adding ' + p.title + '…'; renderAdd();
+      google.script.run.withSuccessHandler(json => {
+        const w = JSON.parse(json);
+        AD = { mode: 'watch', q: '', year: '', results: [], picked: null, busy: false, msg: 'Added ' + w.title + ' to Coming Attractions. Add another, or close this.' };
+        renderAdd();
+      }).withFailureHandler(adFail).watchAdd(EDIT_KEY, p.id, note);
+    }
+  });
+  /* tap = ask where; press and hold (about half a second) = straight to Watched, the old way */
+  const ab = $('addbtn'); let lpT = 0, lpDone = false;
+  ab.addEventListener('pointerdown', e => {
+    lpDone = false; clearTimeout(lpT); if (!EDIT_KEY || e.button > 0) return;
+    lpT = setTimeout(() => { lpDone = true; try { if (navigator.vibrate) navigator.vibrate(15); } catch (er) {} openAdd(); }, 550);
+  });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => ab.addEventListener(t, () => clearTimeout(lpT)));
+  ab.addEventListener('contextmenu', e => e.preventDefault());
+  ab.onclick = () => { if (lpDone) { lpDone = false; return; } EDIT_KEY ? openWhere() : openPw(); };
+
+  /* ---- Coming Attractions as its own tab beside Watched (Daniel, Dec 10: "if I don't like it, we can always change it") ----
+     The Coming Attractions panel shows in the page instead of popping up; Watched is the normal list/gallery. */
+  const tabsHtml = cls => '<div class="wtabs ' + cls + '" role="tablist"><button type="button" role="tab" data-wtab="w">Watched<span class="wn" data-wn="w"></span></button>'
+    + '<button type="button" role="tab" data-wtab="ca">Coming Attractions<span class="wn" data-wn="ca"></span></button></div>';
+  $('bt').querySelector('.btr').insertAdjacentHTML('afterend', tabsHtml('wtphone'));
+  document.querySelector('.bar').insertAdjacentHTML('afterbegin', tabsHtml('wtpc'));
+  let WTAB = 'w';
+  function wCounts(){
+    const n = { w: MOVIES.length, ca: (RECS.folder || []).length };
+    document.querySelectorAll('[data-wn]').forEach(e => { e.textContent = n[e.dataset.wn] ? ' ' + n[e.dataset.wn] : ''; });
+    document.querySelectorAll('[data-wtab]').forEach(b => { const on = b.dataset.wtab === WTAB; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+  }
+  function showTab(t){
+    WTAB = t; document.body.classList.toggle('catab', t === 'ca');
+    if (t === 'ca') { if (window.innerWidth <= 700 && $('bt').classList.contains('so')) $('btsearch').click(); shuffled = false; renderRecs(); }
+    wCounts(); setBarH(); scrollTo(0, 0);
+  }
+  window.rcShowTab = showTab;
+  document.addEventListener('click', e => { const b = e.target.closest('[data-wtab]'); if (b) showTab(b.dataset.wtab); });
+  $('recbtn').onclick = () => showTab('ca');
+  $('close').onclick = () => showTab('w');
+  $('viewbtn').addEventListener('click', () => { if (WTAB !== 'w') showTab('w'); });
+  const rr1 = renderRecs; renderRecs = function () { rr1(); wCounts(); };
+  const ps0 = window.rcPcSync; window.rcPcSync = function () { if (ps0) ps0(); wCounts(); };
+  wCounts(); setBarH();
+})();
+
 </script>
 <div id="rcboot" class="rcboot"><div class="rcspin"></div><div id="rcbootmsg">Loading movies…</div></div>
 <script src="js/rcdata.js"></script>

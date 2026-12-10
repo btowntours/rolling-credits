@@ -57,3 +57,37 @@ body.lb .setbtn, body.lb .gsortw { border-color:#3A3A3E; }
   .bdswipe { display:block; }
   body.lb .addpill { right:16px; bottom:calc(22px + env(safe-area-inset-bottom)); }
 }
+/* ---- Coming Attractions "To watch" + the two-way Add button (src/watch.js, b.html first) ---- */
+body.rcw .tab[data-t="folder"] { display:block !important; }
+body.rcw .wsoon { display:inline-block; font-size:12px; color:var(--muted); margin-right:6px; font-style:italic; }
+body.rcw .wfrom { font-style:normal; }
+body.rcw .wwhere { display:flex; flex-direction:column; gap:12px; }
+body.rcw .wq { font-family:Anton, Impact, sans-serif; letter-spacing:.04em; font-size:20px; color:var(--ink); }
+body.rcw .wbig { display:flex; flex-direction:column; align-items:flex-start; gap:4px; width:100%; text-align:left; cursor:pointer; padding:16px 18px; border-radius:14px;
+  background:var(--panel); border:1.5px solid var(--line); color:var(--ink); font:inherit; -webkit-tap-highlight-color:transparent; }
+body.rcw .wbig b { font-family:Anton, Impact, sans-serif; font-weight:400; font-size:22px; letter-spacing:.05em; }
+body.rcw .wbig span { font-size:14px; color:var(--muted); }
+body.rcw .wbig:hover, body.rcw .wbig:focus-visible { border-color:var(--bulb); outline:none; }
+body.rcw #wnote { width:100%; min-height:60px; box-sizing:border-box; }
+body.rcw .addpill { -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; touch-action:none; }
+/* Coming Attractions tab beside Watched */
+body.rcw .wtabs { display:flex; gap:6px; }
+body.rcw .wtabs button { font-family:Inter, Arial, sans-serif; font-weight:700; font-size:14px; padding:8px 14px; border-radius:999px; cursor:pointer; white-space:nowrap;
+  background:transparent; color:var(--muted); border:1.5px solid var(--line); -webkit-tap-highlight-color:transparent; }
+body.rcw .wtabs button.on { background:var(--bulb); border-color:var(--bulb); color:#111; }
+body.rcw .wtabs .wn { font-weight:500; opacity:.7; }
+body.rcw .wtphone { display:none; }
+body.rcw .bar .wtpc { margin-right:12px; flex:none; }
+body.catab table, body.catab #grid, body.catab .pcard { display:none !important; }
+body.catab .bar .qwrap, body.catab .bar #gsort, body.catab .bar .hide-m { display:none !important; }
+body.catab #overlay { display:block; position:static; inset:auto; background:none; z-index:auto; }
+body.catab #overlay .panel { max-width:900px; margin:0 auto; height:auto; border-radius:0; background:transparent; overflow:visible; display:block; border:none; box-shadow:none; }
+body.catab #overlay .phead { display:none; }
+body.catab #overlay .cards { overflow:visible; padding-bottom:90px; }
+@media (max-width: 700px) {
+  body.rcw .wtpc { display:none; }
+  body.rcw .wtphone { display:flex; padding:0 12px 10px; }
+  body.rcw .wtphone button { flex:1; padding:8px 6px; font-size:13px; }
+  body.catab #btsearch, body.catab #btsort { visibility:hidden; }
+}
+@media (max-width: 700px) { body.catab #overlay .tab { font-size:14px; padding:10px 4px; } }

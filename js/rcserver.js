@@ -5,7 +5,7 @@
 (function (root) {
   'use strict';
   const TM = 'https://rc-tmdb.djhobby.workers.dev/3', IMG = 'https://image.tmdb.org/t/p/';
-  const S = root.RCS = { id: '', mine: false, owner: false, notesId: '', movies: [], site: {}, skips: [] };
+  const S = root.RCS = { id: '', mine: false, owner: false, notesId: '', movies: [], site: {}, skips: [], watch: [] };
   const D = () => root.RCData;
 
   /* ---------- TMDB ---------- */
@@ -213,6 +213,42 @@
     until: s.until === 'Forever' ? Date.UTC(9999, 11, 31) : Date.parse(s.until + 'T12:00'), kind: s.kind }));
   S.skipList = skipList;
 
+  /* ---------- Coming Attractions "To watch": the owner's own list (Coming Attractions tab in the sheet) ---------- */
+  const tasteOf = i => JSON.stringify({ directors: i.directors, cast: (i.cast || []).slice(0, 8), dps: i.dps, genres: i.genres });
+  S.watchList = function () {
+    const T = taste();
+    return S.watch.filter(w => !isWatched(T, w.title, w.year)).map(w => {
+      let t = null; try { t = w.taste ? JSON.parse(w.taste) : null; } catch (e) {}
+      const p = t ? predict(T, t) : null;
+      return { id: w.id, row: w.row, title: w.title, year: w.year, director: w.director, genre: w.genre, runtime: w.runtime, poster: w.poster, overview: w.overview, lang: w.lang,
+        added: w.added, from: w.from, note: w.note, pred: p ? p.pred : null, why: p ? p.why : '' };
+    });
+  };
+  function watchPush() { if (root.RC_DATA && root.RC_DATA.recs) { root.RC_DATA.recs.folder = S.watchList(); if (typeof root.renderRecs === 'function') try { root.renderRecs(); } catch (e) {} } }
+  S.watchPush = watchPush;
+  const fillWatch = (w, i) => Object.assign(w, { oldTitle: w.title, title: i.title || w.title, year: i.year || w.year, id: String(i.id), director: i.directors.join(', '), genre: i.genres.join(', '),
+    runtime: Number(i.runtime) || '', poster: i.poster, overview: String(i.overview || '').slice(0, 600), lang: i.lang, taste: tasteOf(i) });
+  /* rows added by hand in the sheet or by a script (title and year only) get their TMDB details the next time the owner opens the site */
+  S.maybeFillWatch = async function () {
+    if (!S.owner || S.fillingWatch) return; S.fillingWatch = true;
+    try {
+      const todo = S.watch.filter(w => !w.taste && w.id !== 'none').slice(0, 25); if (!todo.length) return;
+      const done = (await pool(todo, 3, async w => {
+        const id = /^\d+$/.test(w.id) ? w.id : await findId(w.title, w.year).catch(() => 0);
+        if (!id) { w.oldTitle = w.title; w.id = 'none'; return w; }
+        const i = await info(id); return i ? fillWatch(w, i) : null;
+      })).filter(Boolean);
+      await D().saveWatchRows(S.id, done); done.forEach(w => { delete w.oldTitle; }); watchPush();
+    } catch (e) { console.warn('RC to-watch fill', e); } finally { S.fillingWatch = false; }
+  };
+  /* after a movie goes into the log, take it off the to-watch list */
+  async function dropWatched(tmdbId) {
+    const gone = S.watch.filter(w => w.id && w.id === String(tmdbId)); if (!gone.length) return;
+    S.watch = S.watch.filter(w => gone.indexOf(w) < 0);
+    try { await D().saveWatchRows(S.id, gone, true); } catch (e) {}
+    watchPush();
+  }
+
   /* ---------- the calls the page makes ---------- */
   const SERVER = {
     async movieLinks(title, year, tid) {
@@ -252,7 +288,7 @@
       S.notesId = await D().findNotes(S.id).catch(() => '');
       const notes = S.notesId ? await D().loadNotes(S.notesId).catch(() => ({})) : {}, out = {};
       S.movies.forEach(m => { if (notes[m.row]) out[m.title + '|' + m.dateText] = notes[m.row]; });
-      setTimeout(() => S.maybeRefreshRecs(), 4000); setTimeout(() => S.maybeBackup(), 9000);
+      setTimeout(() => S.maybeRefreshRecs(), 4000); setTimeout(() => S.maybeFillWatch(), 2500); setTimeout(() => S.maybeBackup(), 9000);
       return JSON.stringify(out);
     },
     async saveMovieEdit(pass, title, dateText, rating, review, priv) {
@@ -333,7 +369,24 @@
         exAt: ex.retry ? 'retry' : today() };
       m.row = await D().addMovieRow(S.id, m);
       if (m.priv) { if (!S.notesId) S.notesId = await D().makeNotes(S.id, S.site.title || 'Rolling Credits'); await D().saveNotes(S.notesId, [{ row: m.row, m, text: m.priv }]); }
+      dropWatched(m.tmdbId);
       return JSON.stringify(m);
+    },
+    async watchAdd(pass, id, note) {
+      needOwner(); id = String(id || '').trim(); if (!/^\d+$/.test(id)) throw new Error('Pick a movie first.');
+      if (S.watch.some(w => w.id === id)) throw new Error('That one is already in your Coming Attractions.');
+      const i = await info(id); if (!i) throw new Error('TMDB doesn’t know that movie.');
+      const w = fillWatch({ added: today(), from: 'Me', note: String(note || '').trim().slice(0, 300) }, i); delete w.oldTitle;
+      w.row = await D().addWatchRow(S.id, w);
+      S.watch.push(w); watchPush();
+      return JSON.stringify({ title: w.title, year: w.year });
+    },
+    async watchRemove(pass, row) {
+      needOwner(); const w = S.watch.find(x => x.row === Number(row)); if (!w) return 'ok';
+      const n = await D().saveWatchRows(S.id, [w], true);
+      if (!n) throw new Error('Your spreadsheet changed since this page opened. Reload the page and try again.');
+      S.watch = S.watch.filter(x => x !== w); watchPush();
+      return 'ok';
     },
     async fixMatch(pass, title, dateText, id, refill) {
       needOwner(); const none = String(id) === 'none', m = rowFor(title, dateText);

@@ -4,7 +4,7 @@
   'use strict';
   const D = window.RCData, S = window.RCS;
   const msg = t => { const el = document.getElementById('rcbootmsg'); if (el) el.textContent = t; };
-  const VERSION = '9';   // shown in the marquee on the owner's own device; bump with every push (and sw.js CACHE)
+  const VERSION = '10';   // shown in the marquee on the owner's own device; bump with every push (and sw.js CACHE)
   const q = new URLSearchParams(location.search);
   let mine = ''; try { mine = JSON.parse(localStorage.getItem('rc_mine') || '""'); } catch (e) {}
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost') && !q.has('mock'))
@@ -13,8 +13,8 @@
 
   function start(data) {
     S.id = id; S.mine = !!mine && mine === id; S.version = VERSION;
-    S.movies = data.movies; S.site = data.site || {}; S.skips = data.skips || [];
-    window.RC_DATA = { movies: data.movies, recs: { folder: [], fresh: data.recs || [], skipped: S.skipList(), friends: [] } };
+    S.movies = data.movies; S.site = data.site || {}; S.skips = data.skips || []; S.watch = data.watch || [];
+    window.RC_DATA = { movies: data.movies, recs: { folder: S.watchList(), fresh: data.recs || [], skipped: S.skipList(), friends: [] } };
     if (S.site.title) document.title = S.site.title;
     const main = document.getElementById('rcmain'), s = document.createElement('script');
     s.textContent = main.textContent; main.remove();
@@ -36,7 +36,7 @@
     fetch('test/mock.json').then(r => r.json()).then(j => {
       const movies = j.rows.map((r, i) => D.movieOf(r, i + 1)).filter(Boolean);
       D.known[id] = {}; movies.forEach(m => { D.known[id][m.row] = m.title; });
-      start({ movies, site: j.site || {}, skips: [], recs: j.recs || [] });
+      start({ movies, site: j.site || {}, skips: [], recs: j.recs || [], watch: j.watch ? D.watchOf(j.watch) : [] });
     }).catch(e => fail('Test data didn’t load: ' + e.message));
     return;
   }
@@ -45,7 +45,7 @@
   const COPIES = 'rc-copies', copyUrl = k => 'rc-copy/' + encodeURIComponent(k);
   async function saveCopy(data) {
     try { const c = await caches.open(COPIES);
-      await c.put(copyUrl(id), new Response(JSON.stringify({ at: Date.now(), movies: data.movies, site: data.site, skips: data.skips, recs: data.recs }), { headers: { 'Content-Type': 'application/json' } }));
+      await c.put(copyUrl(id), new Response(JSON.stringify({ at: Date.now(), movies: data.movies, site: data.site, skips: data.skips, recs: data.recs, watch: data.watch }), { headers: { 'Content-Type': 'application/json' } }));
       let ids = []; try { ids = JSON.parse(localStorage.getItem('rc_copies') || '[]'); } catch (e) {}
       ids = [id].concat(ids.filter(x => x !== id)); for (const old of ids.slice(3)) await c.delete(copyUrl(old));
       localStorage.setItem('rc_copies', JSON.stringify(ids.slice(0, 3))); } catch (e) {}
