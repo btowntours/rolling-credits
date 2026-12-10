@@ -1,0 +1,56 @@
+/* Rolling Credits (phone edition) start-up: find which Rolling Credits to show, load it, then run the page.
+   ?s=<sheet id> shows anyone's Rolling Credits. With no ?s=, this device's own one (rc_mine) is shown. */
+(function () {
+  'use strict';
+  const D = window.RCData, S = window.RCS;
+  const msg = t => { const el = document.getElementById('rcbootmsg'); if (el) el.textContent = t; };
+  const q = new URLSearchParams(location.search);
+  let mine = ''; try { mine = JSON.parse(localStorage.getItem('rc_mine') || '""'); } catch (e) {}
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost') && !q.has('mock'))
+    addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  const id = q.get('mock') ? 'mock' : ((q.get('s') || '').trim() || mine);
+
+  function start(data) {
+    S.id = id; S.mine = !!mine && mine === id;
+    S.movies = data.movies; S.site = data.site || {}; S.skips = data.skips || [];
+    window.RC_DATA = { movies: data.movies, recs: { folder: [], fresh: data.recs || [], skipped: S.skipList(), friends: [] } };
+    if (S.site.title) document.title = S.site.title;
+    const main = document.getElementById('rcmain'), s = document.createElement('script');
+    s.textContent = main.textContent; main.remove();
+    document.getElementById('rcboot').remove();
+    document.body.appendChild(s);
+    if (S.site.title) { const h = document.querySelector('header h1'); if (h) h.textContent = S.site.title; }
+    const by = document.getElementById('byline'); if (by) by.textContent = S.site.name ? 'watched by ' + S.site.name : '';
+    if (S.mine && window.RCData && RCData.preload) RCData.preload();   // Google's sign-in code, ready for the first tap
+  }
+  function fail(t, again) {
+    document.getElementById('rcboot').classList.add('err'); msg(t);
+    if (again) { const b = document.createElement('button'); b.className = 'wlink'; b.textContent = 'Set up or find my Rolling Credits instead';
+      b.onclick = () => { try { localStorage.removeItem('rc_mine'); } catch (e) {} location.href = location.pathname; }; document.getElementById('rcboot').appendChild(b); }
+  }
+
+  if (q.get('mock')) {   // test mode: sample movies, no Google
+    fetch('test/mock.json').then(r => r.json()).then(j => {
+      const movies = j.rows.map((r, i) => D.movieOf(r, i + 1)).filter(Boolean);
+      D.known[id] = {}; movies.forEach(m => { D.known[id][m.row] = m.title; });
+      start({ movies, site: j.site || {}, skips: [], recs: j.recs || [] });
+    }).catch(e => fail('Test data didn’t load: ' + e.message));
+    return;
+  }
+  if (!id || q.has('setup')) { window.RCSetup.start(); return; }
+  /* a copy of the last few Rolling Credits looked at, so the site opens without a connection */
+  const COPIES = 'rc-copies', copyUrl = k => 'rc-copy/' + encodeURIComponent(k);
+  async function saveCopy(data) {
+    try { const c = await caches.open(COPIES);
+      await c.put(copyUrl(id), new Response(JSON.stringify({ at: Date.now(), movies: data.movies, site: data.site, skips: data.skips, recs: data.recs }), { headers: { 'Content-Type': 'application/json' } }));
+      let ids = []; try { ids = JSON.parse(localStorage.getItem('rc_copies') || '[]'); } catch (e) {}
+      ids = [id].concat(ids.filter(x => x !== id)); for (const old of ids.slice(3)) await c.delete(copyUrl(old));
+      localStorage.setItem('rc_copies', JSON.stringify(ids.slice(0, 3))); } catch (e) {}
+  }
+  async function getCopy() { try { const r = await (await caches.open(COPIES)).match(copyUrl(id)); return r ? await r.json() : null; } catch (e) { return null; } }
+  D.loadSite(id).then(data => { start(data); saveCopy(data); }).catch(async e => {
+    const copy = !/isn’t shared/.test(e && e.message) || navigator.onLine === false ? await getCopy() : null;
+    if (copy) { D.known[id] = {}; copy.movies.forEach(m => { D.known[id][m.row] = m.title; }); start(copy); return; }
+    fail(navigator.onLine === false ? 'You’re offline, and this Rolling Credits hasn’t been opened on this device yet.' : 'Couldn’t load this Rolling Credits. ' + (e && e.message ? e.message : ''), id === mine);
+  });
+})();
