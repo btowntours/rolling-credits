@@ -4,6 +4,7 @@
   'use strict';
   const D = window.RCData, S = window.RCS;
   const msg = t => { const el = document.getElementById('rcbootmsg'); if (el) el.textContent = t; };
+  const VERSION = '4';   // shown in the marquee on the owner's own device; bump with every push (and sw.js CACHE)
   const q = new URLSearchParams(location.search);
   let mine = ''; try { mine = JSON.parse(localStorage.getItem('rc_mine') || '""'); } catch (e) {}
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost') && !q.has('mock'))
@@ -11,7 +12,7 @@
   const id = q.get('mock') ? 'mock' : ((q.get('s') || '').trim() || mine);
 
   function start(data) {
-    S.id = id; S.mine = !!mine && mine === id;
+    S.id = id; S.mine = !!mine && mine === id; S.version = VERSION;
     S.movies = data.movies; S.site = data.site || {}; S.skips = data.skips || [];
     window.RC_DATA = { movies: data.movies, recs: { folder: [], fresh: data.recs || [], skipped: S.skipList(), friends: [] } };
     if (S.site.title) document.title = S.site.title;
@@ -21,10 +22,12 @@
     document.body.appendChild(s);
     if (S.site.title) { const h = document.querySelector('header h1'); if (h) h.textContent = S.site.title; }
     const by = document.getElementById('byline'); if (by) by.textContent = S.site.name ? 'watched by ' + S.site.name : '';
+    try { const t = JSON.parse(localStorage.getItem('rc_titles') || '{}'); if (S.site.title && t[id] !== S.site.title) { t[id] = S.site.title; localStorage.setItem('rc_titles', JSON.stringify(t)); } } catch (e) {}
+    if (window.RCSPL) RCSPL.ready();   // the opening animation can open now
     if (S.mine && window.RCData && RCData.preload) RCData.preload();   // Google's sign-in code, ready for the first tap
   }
   function fail(t, again) {
-    document.getElementById('rcboot').classList.add('err'); msg(t);
+    document.getElementById('rcboot').classList.add('err'); msg(t); if (window.RCSPL) RCSPL.ready();
     if (again) { const b = document.createElement('button'); b.className = 'wlink'; b.textContent = 'Set up or find my Rolling Credits instead';
       b.onclick = () => { try { localStorage.removeItem('rc_mine'); } catch (e) {} location.href = location.pathname; }; document.getElementById('rcboot').appendChild(b); }
   }

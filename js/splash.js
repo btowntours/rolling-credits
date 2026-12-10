@@ -1,0 +1,89 @@
+/* Rolling Credits opening animation: movie curtains opening, or a clapperboard clapping.
+   Plays on the first visit each day on this device (like Shelf Life's books dropping onto a shelf). Tap to skip.
+   Settings → Opening animation picks curtains, clapper or off (saved as rc_intro), and can play it again. */
+(function () {
+  'use strict';
+  const g = k => { try { const v = localStorage.getItem(k); return v === null ? '' : JSON.parse(v); } catch (e) { return ''; } };
+  const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  const css = `
+#rcspl{position:fixed;inset:0;z-index:9999;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .45s ease,visibility .45s ease;font-family:Inter,Arial,sans-serif}
+#rcspl.out{opacity:0;visibility:hidden}
+#rcspl .cur{position:absolute;top:0;bottom:0;width:51%;background:
+  linear-gradient(180deg,rgba(0,0,0,.35),transparent 18%,transparent 80%,rgba(0,0,0,.45)),
+  repeating-linear-gradient(90deg,#5c0b14 0,#8e1726 9%,#b22a37 14%,#8e1726 19%,#5c0b14 26%);
+  box-shadow:inset 0 0 40px rgba(0,0,0,.55);transition:transform 1.35s cubic-bezier(.65,0,.3,1)}
+#rcspl .cur.l{left:0;transform-origin:left center;border-right:2px solid #3d060c}
+#rcspl .cur.r{right:0;transform-origin:right center;border-left:2px solid #3d060c}
+#rcspl.open .cur.l{transform:translateX(-96%) scaleX(.55)}
+#rcspl.open .cur.r{transform:translateX(96%) scaleX(.55)}
+#rcspl .val{position:absolute;left:0;right:0;top:0;height:9vh;min-height:46px;background:
+  repeating-linear-gradient(90deg,#6d0f19 0 22px,#9c1f2d 22px 44px);border-bottom:4px solid #f2b544;
+  box-shadow:0 6px 18px rgba(0,0,0,.6);border-radius:0 0 50% 50% / 0 0 22% 22%;z-index:2}
+#rcspl .sign{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);z-index:3;text-align:center;max-width:88vw;
+  padding:14px 26px;border:2px solid #f2b544;border-radius:6px;background:#140b10;
+  box-shadow:0 0 0 5px #140b10,0 0 0 7px rgba(242,181,68,.35),0 0 40px rgba(242,181,68,.35);animation:rcsplin .7s ease both;transition:opacity .5s ease,transform .5s ease}
+#rcspl .sign b{display:block;font-family:Anton,Impact,sans-serif;font-weight:400;letter-spacing:.06em;color:#f4e9dc;font-size:clamp(30px,9vw,52px);line-height:1.05;overflow-wrap:anywhere}
+#rcspl .sign i{display:block;font-style:normal;color:#b9a79a;font-size:14px;margin-top:6px}
+#rcspl.open .val{transform:translateY(-115%);transition:transform .7s ease .6s}
+#rcspl.open .sign{opacity:0;transform:translate(-50%,-50%) scale(.92)}
+#rcspl.curtains{background:#140b10}
+#rcspl.curtains.open{background:transparent;transition:background .6s ease .5s,opacity .45s ease,visibility .45s ease}
+@keyframes rcsplin{from{opacity:0;transform:translate(-50%,-40%)}}
+/* clapperboard */
+#rcspl.clapper{background:#140b10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px}
+#rcspl .clap{position:relative;width:min(78vw,340px);animation:rcclapin .5s ease both}
+#rcspl .stick{height:44px;border-radius:4px 4px 0 0;background:repeating-linear-gradient(-60deg,#f4e9dc 0 18px,#1a1216 18px 36px);border:3px solid #f4e9dc}
+#rcspl .stick.top{transform-origin:6px 100%;transform:rotate(-26deg);animation:rcclap .32s cubic-bezier(.5,0,.9,.6) .75s forwards;position:relative;z-index:2}
+#rcspl .stick.bot{border-radius:0;margin-top:-1px;background:repeating-linear-gradient(60deg,#f4e9dc 0 18px,#1a1216 18px 36px)}
+#rcspl .slate{background:#1a1216;border:3px solid #f4e9dc;border-top:0;border-radius:0 0 6px 6px;padding:14px 16px 12px;color:#f4e9dc}
+#rcspl .slate b{display:block;font-family:Anton,Impact,sans-serif;font-weight:400;letter-spacing:.05em;font-size:clamp(24px,7.5vw,36px);line-height:1.05;text-align:center;color:#f2b544;overflow-wrap:anywhere}
+#rcspl .slate .row{display:flex;border-top:2px solid rgba(244,233,220,.6);margin-top:10px;padding-top:8px;font:600 12px Inter,Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase}
+#rcspl .slate .row span{flex:1;text-align:center}
+#rcspl .slate .row span+span{border-left:2px solid rgba(244,233,220,.6)}
+#rcspl .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;animation:rcflash .35s ease 1.05s both}
+#rcspl.clapper p{margin:0;color:#b9a79a;font-size:15px}
+@keyframes rcclap{70%{transform:rotate(2deg)}100%{transform:rotate(0)}}
+@keyframes rcclapin{from{opacity:0;transform:scale(.9)}}
+@keyframes rcflash{0%{opacity:0}30%{opacity:.18}100%{opacity:0}}
+#rcspl.clapper.open{opacity:0;visibility:hidden}
+`;
+  function play(kind, title, force) {
+    if (document.getElementById('rcspl')) return;
+    if (!document.getElementById('rcsplcss')) { const st = document.createElement('style'); st.id = 'rcsplcss'; st.textContent = css; document.head.appendChild(st); }
+    const el = document.createElement('div'); el.id = 'rcspl'; el.className = kind; el.setAttribute('role', 'status'); el.title = 'Tap to skip';
+    if (kind === 'clapper') {
+      const d = new Date();
+      el.innerHTML = '<div class="clap" aria-hidden="true"><div class="stick top"></div><div class="stick bot"></div><div class="slate"><b></b>'
+        + '<div class="row"><span>Scene 1</span><span>Take 1</span><span>' + (d.getMonth() + 1) + '/' + d.getDate() + '</span></div></div></div>'
+        + '<p>Now showing…</p><div class="flash"></div>';
+    } else {
+      el.innerHTML = '<div class="cur l"></div><div class="cur r"></div><div class="val"></div><div class="sign"><b></b><i>Now showing…</i></div>';
+    }
+    el.querySelector('b').textContent = title || 'Rolling Credits';
+    document.body.appendChild(el);
+    const t0 = Date.now(), MIN = kind === 'clapper' ? 1500 : 1100;
+    let ready = !!force, gone = false, opened = false;
+    const finish = () => { if (gone) return; gone = true; el.classList.add('out'); setTimeout(() => el.remove(), 1500); };
+    const open = () => {
+      if (opened) return; opened = true; el.classList.add('open');
+      setTimeout(finish, kind === 'clapper' ? 450 : 1400);
+    };
+    const tryOpen = () => { if (ready) setTimeout(open, Math.max(0, MIN - (Date.now() - t0))); };
+    el.onclick = open;
+    setTimeout(open, 4500);   // never hold the page longer than this
+    S.ready = () => { ready = true; tryOpen(); };
+    tryOpen();
+  }
+  const S = window.RCSPL = { play, ready() {} };
+  try {
+    const q = new URLSearchParams(location.search);
+    const id = q.get('mock') ? 'mock' : ((q.get('s') || '').trim() || g('rc_mine'));
+    if (!id || q.has('setup') || q.has('nointro')) return;
+    const kind = g('rc_intro') || 'curtains';
+    if (kind === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const d = new Date(), day = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+    if (g('rc_splash') === day) return;
+    put('rc_splash', day);
+    play(kind, (g('rc_titles') || {})[id] || '');
+  } catch (e) {}
+})();

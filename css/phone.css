@@ -60,12 +60,44 @@ body.rc-setup > header, body.rc-setup > .bar, body.rc-setup > main, body.rc-setu
 .wlinkbox input { flex:1; min-width:0; padding:11px; border-radius:10px; border:1px solid #4a3840; background:#170d11; color:#f4ead9; font:14px Inter, Arial, sans-serif; }
 @media (max-width:420px) { .wtiles { grid-template-columns:repeat(2, 1fr); } }
 
-/* ---- poster columns on phones: 2, 3 or 4 (switch next to the sort menu, Gallery only) ---- */
-.gcols { display:none; }
+/* ---- search bar: the search box gets (almost) the whole row; sort menu and Settings gear sit beside it ---- */
+.bar .qwrap { max-width:640px; }
+.gsortw { position:relative; display:none; flex-shrink:0; }
+body.grid .gsortw { display:inline-flex; }
+.gsorti { display:none; }
+.setbtn { flex-shrink:0; width:40px; height:40px; border-radius:50%; border:1px solid #4A2E36; background:var(--panel); color:var(--ink);
+  display:inline-flex; align-items:center; justify-content:center; cursor:pointer; padding:0; }
+.setbtn:hover, .setbtn:focus-visible { border-color:var(--bulb); color:var(--bulb); outline:none; }
 @media (max-width: 700px) {
-  body.grid .gcols { display:inline-flex; flex-shrink:0; border:1px solid #4A3038; border-radius:999px; overflow:hidden; margin-left:6px; }
-  .gcols button { background:transparent; border:0; color:#b9a99c; font-size:9px; letter-spacing:-1px; padding:8px 5px; min-width:28px; cursor:pointer; line-height:1; }
-  .gcols button.on { background:#f2b844; color:#1b1013; }
+  .bar { gap:8px !important; padding:10px 10px !important; }
+  .bar .qwrap { max-width:none; }
+  .bar input#q { font-size:16px; padding-left:14px; }
+  .gsortw { width:40px; height:40px; }
+  .gsortw .gsort { position:absolute; inset:0; width:40px !important; max-width:none !important; height:40px; padding:0 !important; opacity:0; cursor:pointer; }
+  .gsortw .gsorti { display:block; margin:auto; color:var(--ink); pointer-events:none; }
+  .gsortw { border:1px solid #4A2E36; border-radius:50%; background:var(--panel); }
+}
+
+/* ---- Settings panel ---- */
+.setov .setpanel { max-width:460px; height:auto; max-height:88vh; margin:8vh auto 0; display:flex; flex-direction:column; border-radius:14px; overflow:hidden; }
+.setbody { padding:6px 18px 16px; overflow-y:auto; }
+.setrow { padding:14px 0; border-bottom:1px solid var(--line); display:flex; flex-direction:column; gap:10px; align-items:flex-start; }
+.setlbl { font-weight:700; font-size:15px; }
+.setlbl small { display:block; font-weight:400; font-size:13px; color:var(--muted); margin-top:2px; }
+.setseg { display:inline-flex; border:1px solid var(--bulb); border-radius:999px; overflow:hidden; }
+.setseg button { background:var(--panel); color:var(--ink); border:0; padding:9px 16px; font:600 14px Inter, Arial, sans-serif; cursor:pointer; min-width:48px; }
+.setseg button + button { border-left:1px solid #5A3A42; }
+.setseg button.on { background:var(--bulb); color:#1E1208; }
+.setnote { color:var(--muted); font-size:12.5px; margin:12px 0 0; }
+#setplay:disabled { opacity:.4; cursor:default; }
+@media (min-width: 701px) { .setphone { display:none; } }
+@media (max-width: 700px) { .setov .setpanel { margin:6vh 10px 0; } }
+
+/* ---- version number in the marquee (owner's own device only) ---- */
+.rcver { position:absolute; right:8px; bottom:4px; font-size:10px; font-weight:600; color:rgba(185,167,154,.6); letter-spacing:.02em; pointer-events:none; }
+
+/* ---- poster columns on phones: 2, 3 or 4 (Settings) ---- */
+@media (max-width: 700px) {
   body[data-cols="3"] #grid { grid-template-columns:repeat(3, minmax(0, 1fr)); gap:12px 6px; padding:10px 8px; }
   body[data-cols="4"] #grid { grid-template-columns:repeat(4, minmax(0, 1fr)); gap:10px 4px; padding:8px 6px; }
   body[data-cols="3"] .gtile { padding:3px 2px 6px; } body[data-cols="4"] .gtile { padding:2px 1px 5px; }
@@ -75,3 +107,11 @@ body.rc-setup > header, body.rc-setup > .bar, body.rc-setup > main, body.rc-setu
   body[data-cols="3"] .gdate { font-size:10px; margin-top:4px; } body[data-cols="4"] .gdate { font-size:9px; margin-top:3px; }
   body[data-cols="3"] .gstars span.gdnf { font-size:10px; padding:1px 6px; } body[data-cols="4"] .gstars span.gdnf { font-size:8px; padding:1px 4px; }
 }
+
+/* ---- side-to-side Gallery (Settings): pages of posters that fit the screen; swipe sideways a page at a time (src/phone.js places the tiles) ---- */
+#grid > .empty { grid-column:1 / -1; }
+body.hscroll.grid #grid { grid-template-rows:repeat(var(--rows, 2), auto); grid-template-columns:none; grid-auto-columns:var(--colw, 170px);
+  overflow-x:auto; overflow-y:hidden; scroll-snap-type:x mandatory; overscroll-behavior-x:contain; scrollbar-width:thin; scrollbar-color:#5A3A42 transparent; }
+body.hscroll.grid #grid .gtile.pg0 { scroll-snap-align:start; }
+body.hscroll.grid #grid { scroll-padding-left:var(--sp, 16px); padding-bottom:70px; }   /* room for the Share and Owner mode buttons */
+@media (max-width: 700px) { body.hscroll.grid #grid { --sp:10px; } body.hscroll.grid[data-cols="3"] #grid { --sp:8px; } body.hscroll.grid[data-cols="4"] #grid { --sp:6px; } }

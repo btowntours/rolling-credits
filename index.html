@@ -595,6 +595,7 @@
   .hsp { display:inline-block; width:.9em; }
 </style></head>
 <body>
+<script src="js/splash.js"></script>
 <header><div class="lbtns"><button class="chartbtn" id="chartbtn">Stats</button><button class="viewbtn" id="viewbtn">Gallery</button></div><div class="htitle"><h1>ROLLING CREDITS</h1><div class="sub" id="sub"></div><div class="byline" id="byline"></div></div>
   <div class="hbtns"><a class="tmdbcred" href="https://www.themoviedb.org/" target="_blank" rel="noopener" title="This product uses the TMDB API but is not endorsed or certified by TMDB.">Powered by <b>TMDB</b></a><div class="hrow"><button class="penbtn" id="penbtn" title="Edit notes" aria-label="Edit notes"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button><button class="triviabtn" id="triviabtn">Games</button></div>
     <button class="recbtn" id="recbtn">Coming Attractions</button></div></header>
@@ -2822,16 +2823,99 @@ function tryUnlock(){
   }).notesUnlock('google');
 }
 
-/* ---- Phone edition: how many poster columns on a phone (2, 3 or 4), remembered on this device ---- */
-(function gcolsSwitch(){
-  let n = 3; try { n = Number(localStorage.getItem('rc_cols')) || 3; } catch (e) {}
-  const box = document.createElement('div'); box.className = 'gcols'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Posters per row');
-  box.innerHTML = [2, 3, 4].map(k => '<button type="button" data-cols="' + k + '" aria-label="' + k + ' per row">' + '▮'.repeat(k) + '</button>').join('');
-  const set = k => { n = k; document.body.dataset.cols = k; try { localStorage.setItem('rc_cols', k); } catch (e) {}
-    box.querySelectorAll('button').forEach(b => b.classList.toggle('on', Number(b.dataset.cols) === k)); };
-  box.onclick = e => { const b = e.target.closest('button'); if (b) set(Number(b.dataset.cols)); };
-  const sort = document.getElementById('gsort'); sort.parentNode.insertBefore(box, sort.nextSibling);
-  set(n);
+/* ---- Phone edition: Settings (gear next to the search box). Saved per device:
+   rc_cols (2/3/4 posters per row on phones), rc_scroll ('down' or 'side' in the Gallery), rc_intro ('curtains', 'clapper' or 'off') ---- */
+const RCSET = (() => {
+  const get = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } };
+  const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  const st = { cols: Number(get('rc_cols', 3)) || 3, scroll: get('rc_scroll', 'down'), intro: get('rc_intro', 'curtains') };
+  const bar = document.querySelector('.bar'), sort = document.getElementById('gsort');
+  /* sort menu: on phones it shrinks to an icon so the search box gets the row */
+  const sw = document.createElement('span'); sw.className = 'gsortw'; sort.parentNode.insertBefore(sw, sort); sw.appendChild(sort);
+  sw.insertAdjacentHTML('beforeend', '<svg class="gsorti" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg>');
+  const gear = document.createElement('button'); gear.type = 'button'; gear.className = 'setbtn'; gear.id = 'setbtn'; gear.title = 'Settings'; gear.setAttribute('aria-label', 'Settings');
+  gear.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>';
+  sw.parentNode.insertBefore(gear, sw.nextSibling);
+  /* the panel */
+  const ov = document.createElement('div'); ov.className = 'overlay setov'; ov.id = 'setoverlay';
+  const seg = (key, opts) => '<div class="setseg" data-k="' + key + '">' + opts.map(o => '<button type="button" data-v="' + o[0] + '">' + o[1] + '</button>').join('') + '</div>';
+  ov.innerHTML = '<div class="panel setpanel" role="dialog" aria-label="Settings"><div class="phead"><h2>Settings</h2><button class="close" id="setclose" aria-label="Close">×</button></div><div class="setbody">'
+    + '<div class="setrow setphone"><div class="setlbl">Posters per row<small>On phones</small></div>' + seg('cols', [[2, '2'], [3, '3'], [4, '4']]) + '</div>'
+    + '<div class="setrow"><div class="setlbl">Gallery scrolls<small>Side to side swipes through the posters like pages</small></div>' + seg('scroll', [['down', 'Up and down'], ['side', 'Side to side']]) + '</div>'
+    + '<div class="setrow"><div class="setlbl">Opening animation<small>Plays the first time you open the site each day</small></div>' + seg('intro', [['curtains', 'Curtains'], ['clapper', 'Clapper'], ['off', 'Off']])
+    + '<button type="button" class="skipbtn" id="setplay">Play it now</button></div>'
+    + '<p class="setnote">These settings are saved on this device only.</p></div></div>';
+  document.body.appendChild(ov);
+  const paint = () => ov.querySelectorAll('.setseg').forEach(s => s.querySelectorAll('button').forEach(b => b.classList.toggle('on', String(st[s.dataset.k]) === b.dataset.v)));
+  const apply = () => {
+    document.body.dataset.cols = st.cols;
+    document.body.classList.toggle('hscroll', st.scroll === 'side');
+    document.getElementById('setplay').disabled = st.intro === 'off';
+    paint(); fit();
+  };
+  ov.addEventListener('click', e => {
+    if (e.target === ov || e.target.id === 'setclose') { ov.classList.remove('open'); return; }
+    if (e.target.id === 'setplay') { ov.classList.remove('open'); window.RCSPL && RCSPL.play(st.intro, document.querySelector('header h1').textContent, true); return; }
+    const b = e.target.closest('.setseg button'); if (!b) return;
+    const k = b.parentNode.dataset.k; st[k] = k === 'cols' ? Number(b.dataset.v) : b.dataset.v; put('rc_' + k, st[k]);
+    if (k === 'scroll' || k === 'cols') document.getElementById('grid').scrollLeft = 0; apply();
+  });
+  gear.onclick = () => { paint(); ov.classList.add('open'); };
+  /* side-to-side Gallery: pages of posters, as many rows as fit on the screen under the search bar.
+     Each page reads left to right, top to bottom; swiping sideways moves a whole page. */
+  const grid = document.getElementById('grid');
+  let pageW = 0, wheelAt = 0;
+  function fit() {
+    const tiles = grid.querySelectorAll('.gtile');
+    if (!document.body.classList.contains('hscroll') || !GRID || !tiles.length) {
+      grid.style.removeProperty('--rows'); grid.style.removeProperty('--colw');
+      tiles.forEach(t => { t.style.gridRow = t.style.gridColumn = ''; t.classList.remove('pg0'); });
+      return;
+    }
+    grid.style.removeProperty('--rows');
+    const cs = getComputedStyle(grid), rg = parseFloat(cs.rowGap) || 0, cg = parseFloat(cs.columnGap) || 0;
+    const padV = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom), padH = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+    const inner = grid.clientWidth - padH, avail = innerHeight - bar.offsetHeight - padV - 4;
+    const t0 = tiles[0], tcs = getComputedStyle(t0), tpad = parseFloat(tcs.paddingLeft) + parseFloat(tcs.paddingRight);
+    const extra = t0.offsetHeight - t0.querySelector('.gpost').offsetHeight;   // stars, date and padding under the poster
+    const fitW = R => ((avail + rg) / R - rg - extra) / 1.5 + tpad;            // widest tile that lets R rows fit the height
+    let C, R, colw;
+    if (innerWidth <= 700) {   // phones: the chosen number of posters per row, filling the width
+      C = st.cols; colw = (inner - (C - 1) * cg) / C;
+      R = Math.max(1, Math.floor((avail + rg) / ((colw - tpad) * 1.5 + extra + rg)));
+    } else {                   // wider screens: posters about 170 px wide, at least 2 rows when they can stay a decent size
+      R = Math.max(1, Math.floor((avail + rg) / ((170 - tpad) * 1.5 + extra + rg)));
+      if (R < 2 && fitW(2) >= 120) R = 2;
+      colw = Math.min(220, fitW(R)); C = Math.max(1, Math.floor((inner + cg) / (colw + cg)));
+    }
+    grid.style.setProperty('--colw', colw + 'px');
+    grid.style.setProperty('--rows', R); pageW = C * (colw + cg);
+    tiles.forEach((t, i) => {
+      const pg = Math.floor(i / (R * C)), k = i % (R * C), c = k % C;
+      t.style.gridRow = String(Math.floor(k / C) + 1); t.style.gridColumn = String(pg * C + c + 1);
+      t.classList.toggle('pg0', c === 0);
+    });
+  }
+  new MutationObserver(fit).observe(grid, { childList: true });
+  addEventListener('resize', fit);
+  document.getElementById('viewbtn').addEventListener('click', () => setTimeout(fit, 0));
+  /* a mouse wheel turns a side-to-side Gallery one page at a time */
+  grid.addEventListener('wheel', e => {
+    if (!document.body.classList.contains('hscroll') || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    const max = grid.scrollWidth - grid.clientWidth, dir = Math.sign(e.deltaY);
+    if (!((dir > 0 && grid.scrollLeft < max - 1) || (dir < 0 && grid.scrollLeft > 0))) return;
+    e.preventDefault();
+    if (Date.now() - wheelAt < 450) return;
+    wheelAt = Date.now(); grid.scrollBy({ left: dir * (pageW || grid.clientWidth), behavior: 'smooth' });
+  }, { passive: false });
+  apply(); setBarH();
+  return { fit };
+})();
+/* ---- Phone edition: version number in the marquee, shown only on the owner's own device ---- */
+(function verTag(){
+  if (!window.RCS || !RCS.mine || !RCS.version) return;
+  const v = document.createElement('span'); v.className = 'rcver'; v.textContent = 'v' + RCS.version;
+  document.querySelector('.htitle').appendChild(v);
 })();
 /* ---- Phone edition: posters that didn't load (TMDB busy) are tried again a little later, up to 5 times ---- */
 function gridFetch(){
