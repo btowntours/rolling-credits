@@ -232,15 +232,22 @@
   S.maybeFillWatch = async function () {
     if (!S.owner || S.fillingWatch) return; S.fillingWatch = true;
     try {
-      const todo = S.watch.filter(w => !w.taste && w.id !== 'none').slice(0, 25); if (!todo.length) return;
+      if (!S.watch.length) await D().ensureWatchTab(S.id).catch(() => {});   // so the PC folder sync has a tab to write to
+      for (let k = 0; k < 12; k++) if (!(await fillWatchBatch())) break;
+    } catch (e) { console.warn('RC to-watch fill', e); } finally { S.fillingWatch = false; }
+  };
+  async function fillWatchBatch() {
+    {
+      const todo = S.watch.filter(w => !w.taste && w.id !== 'none' && !w.tried).slice(0, 25); if (!todo.length) return false;
       const done = (await pool(todo, 3, async w => {
-        const id = /^\d+$/.test(w.id) ? w.id : await findId(w.title, w.year).catch(() => 0);
+        w.tried = true; let id; try { id = /^\d+$/.test(w.id) ? w.id : await findId(w.title, w.year); } catch (e) { return null; }   // network trouble: try again next visit
         if (!id) { w.oldTitle = w.title; w.id = 'none'; return w; }
         const i = await info(id); return i ? fillWatch(w, i) : null;
       })).filter(Boolean);
       await D().saveWatchRows(S.id, done); done.forEach(w => { delete w.oldTitle; }); watchPush();
-    } catch (e) { console.warn('RC to-watch fill', e); } finally { S.fillingWatch = false; }
-  };
+      return true;
+    }
+  }
   /* after a movie goes into the log, take it off the to-watch list */
   async function dropWatched(tmdbId) {
     const gone = S.watch.filter(w => w.id && w.id === String(tmdbId)); if (!gone.length) return;

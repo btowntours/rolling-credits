@@ -157,14 +157,15 @@
   const watchRow = w => [w.title, w.year || '', w.id || '', w.added || '', w.from || '', w.note || '', w.director || '', w.genre || '', w.runtime || '', w.poster || '', w.overview || '', w.lang || '', w.taste || ''];
   /* add one movie to the bottom of the Coming Attractions tab; returns its row */
   async function addWatchRow(id, w) {
-    await ensureTab(id, TABS.watch, 'Coming Attractions', WATCH_COLS);
-    const col = await getRange(id, "'Coming Attractions'!A:A"), row = Math.max(2, col.length + 1);
+    await ensureWatchTab(id);
+    const col = await getRange(id, "'Coming Attractions'!A:N"), row = Math.max(2, col.length + 1);   // N = File (the PC folder sync's)
     const tab = await tabRows(id, 'Coming Attractions'), have = (tab && tab.properties.gridProperties || {}).rowCount || 0;
     if (row > have) await api(SHEETS + '/' + id + ':batchUpdate', { method: 'POST', body: JSON.stringify({ requests: [
       { appendDimension: { sheetId: TABS.watch, dimension: 'ROWS', length: 100 } }] }) });
     await put(id, "'Coming Attractions'!A" + row + ':M' + row, [watchRow(w)]);
     return row;
   }
+  const ensureWatchTab = id => ensureTab(id, TABS.watch, 'Coming Attractions', WATCH_COLS.concat(['File']));
   /* rewrite rows (after TMDB fill-in) or clear them (removed / watched). Checks the title is still on that row first. */
   async function saveWatchRows(id, list, clear) {
     if (!list.length) return;
@@ -343,6 +344,6 @@
   }
 
   const sheetUrl = id => 'https://docs.google.com/spreadsheets/d/' + id + '/edit' + (email ? '?authuser=' + encodeURIComponent(email) : '');
-  root.RCData = { preload: () => loadGIS().catch(() => {}), signIn, signedIn, signOut, whoAmI: () => email, loadSite, createSite, findSite, canWrite, saveCells, addMovieRow, saveSkip, saveRecs, setSetting, addWatchRow, saveWatchRows, watchOf,
+  root.RCData = { preload: () => loadGIS().catch(() => {}), signIn, signedIn, signOut, whoAmI: () => email, loadSite, createSite, findSite, canWrite, saveCells, addMovieRow, saveSkip, saveRecs, setSetting, addWatchRow, saveWatchRows, watchOf, ensureWatchTab,
     findNotes, makeNotes, loadNotes, saveNotes, backupNow, backupList, sheetUrl, parseCSV, movieOf, rowOf, dateOf, isoOf, mdy, MOVIE_COLS, getRange, known };
 })(this);
