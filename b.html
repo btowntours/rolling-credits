@@ -3263,7 +3263,13 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
   hb.insertAdjacentHTML('beforebegin', '<div class="hmain"><nav class="hnav" aria-label="Sections">'
     + '<button type="button" data-wtab="w">Watched<span class="wn" data-wn="w"></span></button>'
     + '<button type="button" data-wtab="ca">Coming Attractions<span class="wn" data-wn="ca"></span></button>'
-    + '<button type="button" data-hgo="chartbtn">Stats</button><button type="button" data-hgo="triviabtn">Games</button></nav><div class="hsearch"></div></div>');
+    + '</nav><div class="hsearch"></div></div>');
+  /* v18 (Dec 11, Daniel: "a stack menu to the left of the marquee"): on PC a ☰ button opens the same slide-out menu as the phone
+     (List/Gallery, Stats, Games, Share, Settings, Owner mode, TMDB credit), so the header keeps just the sign, the two tabs and search */
+  hdr.insertAdjacentHTML('afterbegin', '<button type="button" class="hmenu" id="hmenu" aria-label="Open menu" aria-controls="bd">'
+    + '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h11M4 17h16"/></svg></button>');
+  $('hmenu').onclick = () => { document.body.classList.add('bdo'); $('hmenu').setAttribute('aria-expanded', 'true'); };
+  new MutationObserver(() => { if (!document.body.classList.contains('bdo')) $('hmenu').setAttribute('aria-expanded', 'false'); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   hdr.querySelector('.hnav').addEventListener('click', e => { const b = e.target.closest('[data-hgo]'); if (b) $(b.dataset.hgo).click(); });
   const hs = hdr.querySelector('.hsearch');
   hs.append($('gsort').closest('.gsortw') || $('gsort'), $('viewbtn'), $('setbtn'));

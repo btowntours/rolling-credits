@@ -158,3 +158,19 @@ body.rcw .bd [data-bdgo="recbtn"] { display:none; }       /* phone: the Coming A
   body.rcw header .sub, body.rcw header .byline { display:none; }   /* small windows: just the name in the sign, like Metacritic's compact logo */
   body.rcw .bar .tip { display:none; }
 }
+/* v18: ☰ menu left of the marquee on PC; it opens the phone's slide-out menu */
+.hmenu { display:none; }
+@media (min-width: 701px) {
+  body.rcw .hmenu { display:flex; flex:none; align-items:center; justify-content:center; width:48px; height:48px; margin-right:-6px; border-radius:50%; border:0;
+    background:transparent; color:var(--ink); cursor:pointer; }
+  body.rcw .hmenu:hover, body.rcw .hmenu:focus-visible { background:var(--panel); color:var(--bulb); outline:none; }
+  body.rcw .hsearch .viewbtn, body.rcw .hsearch .setbtn, body.rcw header .hbtns { display:none !important; }   /* these live in the menu now */
+  body.catab .hsearch { display:none; }
+  body.lb .bdscrim { display:block; position:fixed; inset:0; z-index:20; background:rgba(0,0,0,.5); opacity:0; pointer-events:none; transition:opacity .3s; }
+  body.bdo .bdscrim { opacity:1; pointer-events:auto; }
+  body.lb .bd { display:flex; position:fixed; left:0; top:0; bottom:0; z-index:21; width:300px; padding:22px 12px 18px; border-right:1px solid var(--line);
+    box-shadow:10px 0 40px rgba(0,0,0,.45); transform:translateX(-106%); visibility:hidden; overflow-y:auto;
+    transition:transform .3s cubic-bezier(.2,.9,.3,1), visibility 0s linear .3s; }
+  body.bdo .bd { transform:none; visibility:visible; transition:transform .3s cubic-bezier(.2,.9,.3,1), visibility 0s; }
+  body.lb .bd .bdh { padding-top:6px; }
+}
