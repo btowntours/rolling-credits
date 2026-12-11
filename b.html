@@ -3333,7 +3333,7 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
     $('q').placeholder = t === 'ca' ? 'Search Coming Attractions...' : 'Search titles, people, genres...';
     if (was !== t && $('q').value) { const wq = t === 'ca'; $('q').value = ''; syncQClear(); if (wq) render(); }   // each screen starts with an empty search
     if (t === 'ca') { shuffled = false; renderRecs(); }
-    wCounts(); setBarH(); scrollTo(0, 0);
+    wCounts(); setBarH(); scrollTo(0, 0); setTimeout(hCount, 0);
   }
   window.rcShowTab = showTab;
   /* on the Coming Attractions screen the search box only searches that list (the Watched list and the sign's count stay as they are) */
@@ -3346,6 +3346,13 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
   const rr1 = renderRecs; renderRecs = function () { rr1(); wCounts(); };
   const ps0 = window.rcPcSync; window.rcPcSync = function () { if (ps0) ps0(); wCounts(); };
   wCounts(); setBarH(); hCount();
+  /* v24 (Daniel): the marquee always takes you home = Watched, search cleared, menu and pop-ups closed, back at the top.
+     The page's own goHome() does the rest; this adds leaving Coming Attractions. Phone: the title in the top bar does the same. */
+  const home2 = () => { document.body.classList.remove('bdo'); if (WTAB !== 'w') showTab('w'); syncQClear(); };
+  const plateEl = document.querySelector('.htitle');
+  plateEl.addEventListener('click', home2);
+  plateEl.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') home2(); });
+  $('btt').onclick = () => { goHome(); home2(); };
   $('cards') && document.addEventListener('click', e => { if (e.target.closest('[data-wtab]')) setTimeout(hCount, 0); });
 
   /* ---- v21 (Dec 11, Daniel): click a Coming Attractions movie to see its details ---- */
