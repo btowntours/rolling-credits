@@ -7,10 +7,11 @@
 <link rel="icon" href="favicon-48.png" sizes="48x48" type="image/png">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="theme-color" content="#140c10">
+<meta name="theme-color" content="#0E0E0F">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="css/phone.css">
 <link rel="stylesheet" href="css/b.css">
+<script>window.RC_B = true; document.documentElement.classList.add("rcb");</script>
 
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -1094,11 +1095,14 @@ function renderRecs(){
   const gsel = document.getElementById('gfilter').value, dsel = document.getElementById('dfilter').value;
   let list = (RECS[recTab]||[]).filter(m => (!limit || (m.runtime && m.runtime <= limit)) && genreMatch(m, gsel) && decadeMatch(m, dsel)
     && !(recTab === 'fresh' && skipOf(m)));
-  if (sort==='short') list.sort((a,b)=>(a.runtime||999)-(b.runtime||999));
+  if (sort==='added') { const day = v => { v = String(v||'').trim(); const t = Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(v) ? v + 'T12:00:00' : v); if (isNaN(t)) return 0; const d = new Date(t); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
+    list.sort((a,b)=>(day(b.added)-day(a.added)) || ((Number(b.row)||0)-(Number(a.row)||0))); }
+  else if (sort==='title') list.sort((a,b)=>String(a.title||'').localeCompare(String(b.title||''), undefined, { sensitivity: 'base' }));
+  else if (sort==='short') list.sort((a,b)=>(a.runtime||999)-(b.runtime||999));
   else if (sort==='long') list.sort((a,b)=>(b.runtime||0)-(a.runtime||0));
-  else list.sort((a,b)=>b.pred-a.pred);
+  else { const pv = x => x.pred == null ? (recTab === 'folder' && EDIT_KEY ? 99 : -1) : x.pred; list.sort((a,b)=>pv(b)-pv(a)); }
   document.getElementById('rcount').textContent = list.length + (list.length===1?' movie':' movies');
-  list = list.slice(0, 60);
+  list = list.slice(0, recTab === 'folder' ? 2000 : 60);
   if (shuffled && list.length) {   // "Pick one for me": a weighted random pick from the top 10
     const top = list.slice(0, 10); const w = top.map(m => Math.pow(Math.max(m.pred,1), 3));
     let r = Math.random() * w.reduce((a,b)=>a+b,0), i = 0; while (r > w[i]) { r -= w[i]; i++; }
@@ -2847,7 +2851,7 @@ const RCSET = (() => {
     + '<div class="setrow"><div class="setlbl">Opening animation<small>Plays the first time you open the site each day</small></div>' + seg('intro', [['curtains', 'Curtains'], ['clapper', 'Clapper'], ['off', 'Off']])
     + '<button type="button" class="skipbtn" id="setplay">Play it now</button></div>'
     + '<p class="setnote">These settings are saved on this device only.</p>'
-    + '<p class="setver">Rolling Credits version ' + ((window.RCS && RCS.version) || '') + (window.RC_B ? ' (B test)' : '') + '</p></div></div>';
+    + '<p class="setver">Rolling Credits version ' + ((window.RCS && RCS.version) || '') + (window.RC_TEST ? ' (B test)' : '') + '</p></div></div>';
   document.body.appendChild(ov);
   const paint = () => ov.querySelectorAll('.setseg').forEach(s => s.querySelectorAll('button').forEach(b => b.classList.toggle('on', String(st[s.dataset.k]) === b.dataset.v)));
   const apply = () => {
@@ -2917,7 +2921,7 @@ const RCSET = (() => {
 /* ---- Phone edition: version number in the marquee, shown only on the owner's own device ---- */
 (function verTag(){
   if (!window.RCS || !RCS.mine || !RCS.version) return;
-  const v = document.createElement('span'); v.className = 'rcver'; v.textContent = 'v' + RCS.version + (window.RC_B ? ' · B' : '');
+  const v = document.createElement('span'); v.className = 'rcver'; v.textContent = 'v' + RCS.version + (window.RC_TEST ? ' · B' : '');
   document.querySelector('.htitle').appendChild(v);
 })();
 /* ---- Phone edition: posters that didn't load (TMDB busy) are tried again a little later, up to 5 times ---- */
@@ -3127,6 +3131,862 @@ window.rcPcSync = PCARD.sync; PCARD.sync();
 })();
 /* the sticky table headings sit under whichever bar is showing */
 function setBarH(){ document.documentElement.style.setProperty('--barh', (window.rcTopH ? rcTopH() : document.querySelector('.bar').offsetHeight) + 'px'); }
+
+
+/* ---- Coming Attractions "To watch" and the two-way Add button (b.html first, Dec 10) ----
+   To watch = the owner's own list, kept in the sheet's Coming Attractions tab (rcserver S.watchList ranks it with the taste model).
+   + Add a movie: a tap asks Watched or Coming Attractions; press and hold goes straight to Watched (today's date), the old way. */
+(function watchB(){
+  const $ = id => document.getElementById(id);
+  document.body.classList.add('rcw');
+  const ft = document.querySelector('.tab[data-t="folder"]'); if (ft) ft.textContent = 'Watch List';   // Daniel's name for it (Dec 11)
+  recTab = 'folder';
+  const fmtAdded = d => { const t = Date.parse(d + 'T12:00'); return isNaN(t) ? '' : new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }); };
+  let W_ASK = null, CM = [];   // row waiting for "Remove it?"
+  const card0 = card;
+  card = function (m) {
+    const ck = CM.push(m) - 1;   // v21: remember which movie each card is, for the details panel
+    if (recTab !== 'folder') return card0(m).replace('<div class="card"', '<div class="card" data-ck="' + ck + '"');
+    const img = m.poster ? '<img src="' + esc(m.poster) + '" alt="">' : '<div class="noimg"></div>';
+    const from = m.from && m.from !== 'Me' ? 'From ' + (/^my /i.test(m.from) ? m.from.toLowerCase() : m.from) : '';
+    const added = fmtAdded(m.added);
+    const owner = EDIT_KEY && m.row ? (W_ASK === m.row
+      ? '<div class="skiprow"><span class="skipq">Take it off your list?</span><button class="skipbtn on" data-wgone="' + m.row + '">Remove</button><button class="skipbtn" data-wkeep="1">Keep it</button></div>'
+      : '<div class="skiprow">' + (m.id && /^\d+$/.test(m.id) ? '<button class="skipbtn on" data-wseen="' + m.row + '">Watched it</button>' : '')
+        + '<button class="skipbtn' + (m.pred == null ? ' on' : '') + '" data-wfix="' + m.row + '">Fix match</button>'
+        + '<button class="skipbtn" data-wask="' + m.row + '">Remove</button></div>') : '';
+    return '<div class="card" data-ck="' + ck + '">' + img + '<div>'
+      + '<div class="ctitle">' + esc(m.title) + (m.year ? ' (' + esc(m.year) + ')' : '') + '</div>'
+      + '<div class="meta">' + esc(m.director || '') + (m.genre ? (m.director ? ' · ' : '') + esc(m.genre) : '') + '</div>'
+      + '<div>' + (m.pred != null ? '<span class="pred" style="background:' + scoreColor(m.pred) + '">You\'d likely give it ' + m.pred + '</span>'
+        : '<span class="wsoon">' + (m.id === 'none' ? 'Couldn’t find this one on TMDB' : 'Details on the way') + '</span>')
+      + (m.runtime ? '<span class="rt">' + fmtRt(m.runtime) + '</span>' : '') + (EDIT_KEY && m.drive ? '<span class="wdrive" title="This one is in your movie folder">💾 On my drive</span>' : '') + '</div>'
+      + (m.why ? '<div class="why">' + esc(m.why) + '</div>' : '')
+      + ((from || added) ? '<div class="why wfrom">' + [from, added ? 'added ' + added : ''].filter(Boolean).join(', ').replace(/^a/, 'A') + '</div>' : '')
+      + (m.note ? '<div class="why">“' + esc(m.note) + '”</div>' : '')
+      + '<div class="ov">' + esc(m.overview || '') + '</div>'
+      + (SHOW_TRAILERS && m.id && /^\d+$/.test(m.id) ? '<button class="trlbtn" data-tid="' + esc(m.id) + '" data-tt="' + esc(m.title) + '" data-ty="' + esc(m.year || '') + '">▶ Trailer</button>' : '')
+      + owner + '</div></div>';
+  };
+  /* v19: the search box also searches Coming Attractions (title, director, genre, note, overview) */
+  const qv = () => ($('q').value || '').trim().toLowerCase();
+  const rrq = renderRecs;
+  renderRecs = function () {
+    CM = [];
+    const q = qv(), key = recTab;
+    if (!q || !window.RC_CA_ON || key === 'skipped') return rrq();
+    const all = RECS[key];
+    /* v23: titles, years, directors and "from" match partly as you type; genres, plots and notes only match whole words ("Roman" no longer finds "Romance") */
+    const qe = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), whole = new RegExp('(^|[^\\p{L}\\p{N}])' + qe + '($|[^\\p{L}\\p{N}])', 'iu');
+    RECS[key] = (all || []).filter(m => [m.title, m.year, m.director, m.from].join(' ').toLowerCase().includes(q)
+      || whole.test([m.genre, m.overview, m.note].join(' | ')));
+    try { rrq(); } finally { RECS[key] = all; }
+    const e = document.querySelector('#cards .empty');
+    if (e) e.innerHTML = 'Nothing here matches “' + esc(q) + '”.';
+  };
+  const rr0 = renderRecs;
+  renderRecs = function () {
+    rr0();
+    if (recTab !== 'folder' || (RECS.folder || []).length) return;
+    const e = document.querySelector('#cards .empty');
+    if (e) e.innerHTML = 'Nothing on your list yet.' + (EDIT_KEY ? '<br>Tap <b>+ Add a movie</b> and pick <b>Coming Attractions</b>.' : '');
+  };
+  $('cards').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || b.disabled) return;
+    const row = Number(b.dataset.wseen || b.dataset.wask || b.dataset.wgone || b.dataset.wfix || 0), m = row ? (RECS.folder || []).find(x => x.row === row) : null;
+    if (b.dataset.wask) { W_ASK = row; renderRecs(); return; }
+    if (b.dataset.wkeep) { W_ASK = null; renderRecs(); return; }
+    if (b.dataset.wgone && m) {
+      W_ASK = null; b.disabled = true;
+      google.script.run.withSuccessHandler(() => { $('rcount').textContent = 'Took ' + m.title + ' off your list'; })
+        .withFailureHandler(err => { $('rcount').textContent = 'Couldn’t remove that: ' + ((err && err.message) || 'try again'); renderRecs(); })
+        .watchRemove(EDIT_KEY, row);
+      return;
+    }
+    if (b.dataset.wfix && m) {   // search TMDB again and pick the right movie
+      AD = { mode: 'wfix', target: m, q: m.title, year: String(m.year || ''), results: [], picked: null, msg: '', busy: false };
+      renderAdd(); $('addoverlay').classList.add('open'); adSearch(); return;
+    }
+    if (b.dataset.wseen && m) {   // straight to the Watched form with this movie picked
+      AD = { mode: 'add', q: m.title, year: String(m.year || ''), results: [], picked: { id: Number(m.id), title: m.title, year: m.year, director: m.director, poster: m.poster, overview: String(m.overview || '').slice(0, 220) }, msg: '', busy: false };
+      renderAdd(); $('addoverlay').classList.add('open');
+    }
+  });
+
+  /* ---- + Add a movie: where does it go? ---- */
+  function openWhere(){ AD = { mode: 'where', q: '', year: '', results: [], picked: null, msg: '', busy: false }; renderAdd(); $('addoverlay').classList.add('open'); }
+  const ra0 = renderAdd;
+  renderAdd = function () {
+    if (AD.mode !== 'where' && AD.mode !== 'watch' && AD.mode !== 'wfix') return ra0();
+    const box = $('addbody');
+    $('addtitle').textContent = AD.mode === 'where' ? 'Add a movie' : AD.mode === 'wfix' ? 'Fix the match' : 'Add to Coming Attractions';
+    let h = '';
+    if (AD.mode === 'where') {
+      h = '<div class="wwhere"><div class="wq">Where does it go?</div>'
+        + '<button class="wbig" data-where="add"><b>Watched</b><span>I’ve seen it. Goes in my log with today’s date.</span></button>'
+        + '<button class="wbig" data-where="watch"><b>Coming Attractions</b><span>I want to see it. Goes on my to-watch list.</span></button>'
+        + '<div class="seghint">Tip: press and hold <b>+ Add a movie</b> to skip this and go straight to Watched.</div></div>';
+    } else if (AD.mode === 'wfix') {
+      h = '<div class="seghint">Which movie is <b>' + esc(AD.target.title) + '</b>? Change the title or year and tap Search if it isn’t below.</div>' + searchBox();
+      const p = AD.picked;
+      if (p) h += pickRow(p, 'disabled') + '<div class="skiprow"><button class="skipbtn on" id="wfixsave">Use this movie</button><button class="skipbtn" id="lgback">Pick a different one</button></div>';
+      else h += AD.results.map((r, i) => pickRow(r, 'data-lgpick="' + i + '"')).join('');
+    } else {
+      h = searchBox();
+      const p = AD.picked;
+      if (p) h += pickRow(p, 'disabled')
+        + '<div><label for="wnote">Note (optional, only you can change it), e.g. who recommended it</label><textarea id="wnote" maxlength="300"></textarea></div>'
+        + '<div class="skiprow"><button class="skipbtn on" id="wsave">Add to Coming Attractions</button><button class="skipbtn" id="lgback">Pick a different movie</button></div>';
+      else h += AD.results.map((r, i) => pickRow(r, 'data-lgpick="' + i + '"')).join('');
+      h += '<button class="lglink" data-wto="add">I’ve already seen it. Add it to Watched instead</button>';
+    }
+    if (AD.msg) h += '<div class="lgmsg">' + esc(AD.msg) + '</div>';
+    box.innerHTML = h;
+  };
+  $('addbody').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || b.disabled) return;
+    if (b.dataset.where) {
+      AD.mode = b.dataset.where; renderAdd();
+      setTimeout(() => { const q = $('lgq'); if (q) q.focus(); }, 50); return;
+    }
+    if (b.dataset.wto) { AD.mode = 'add'; AD.msg = ''; renderAdd(); return; }
+    if (b.id === 'wfixsave') {
+      const p = AD.picked, t = AD.target; if (!p || AD.busy) return;
+      AD.busy = true; AD.msg = 'Saving… (TMDB can take a little while, please wait)'; renderAdd();
+      google.script.run.withSuccessHandler(json => {
+        const w = JSON.parse(json); AD.busy = false; AD.picked = null; AD.results = [];
+        AD.msg = 'Saved. ' + t.title + ' is now ' + w.title + (w.year ? ' (' + w.year + ')' : '') + '.'; renderAdd();
+        setTimeout(() => { if (AD.mode === 'wfix' && AD.target === t) $('addoverlay').classList.remove('open'); }, 1500);
+      }).withFailureHandler(adFail).watchFix(EDIT_KEY, t.row, p.id);
+      return;
+    }
+    if (b.id === 'wsave') {
+      const p = AD.picked; if (!p || AD.busy) return;
+      const note = ($('wnote') || {}).value || '';
+      AD.busy = true; AD.msg = 'Adding ' + p.title + '…'; renderAdd();
+      google.script.run.withSuccessHandler(json => {
+        const w = JSON.parse(json);
+        AD = { mode: 'watch', q: '', year: '', results: [], picked: null, busy: false, msg: 'Added ' + w.title + ' to Coming Attractions. Add another, or close this.' };
+        renderAdd();
+      }).withFailureHandler(adFail).watchAdd(EDIT_KEY, p.id, note);
+    }
+  });
+  /* tap = ask where; press and hold (about half a second) = straight to Watched, the old way */
+  const ab = $('addbtn'); let lpT = 0, lpDone = false;
+  ab.addEventListener('pointerdown', e => {
+    lpDone = false; clearTimeout(lpT); if (!EDIT_KEY || e.button > 0) return;
+    lpT = setTimeout(() => { lpDone = true; try { if (navigator.vibrate) navigator.vibrate(15); } catch (er) {} openAdd(); }, 550);
+  });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => ab.addEventListener(t, () => clearTimeout(lpT)));
+  ab.addEventListener('contextmenu', e => e.preventDefault());
+  ab.onclick = () => { if (lpDone) { lpDone = false; return; } EDIT_KEY ? openWhere() : openPw(); };
+
+  /* ---- Coming Attractions as its own tab beside Watched (Daniel, Dec 10: "if I don't like it, we can always change it") ----
+     The Coming Attractions panel shows in the page instead of popping up; Watched is the normal list/gallery. */
+  const tabsHtml = cls => '<div class="wtabs ' + cls + '" role="tablist"><button type="button" role="tab" data-wtab="w">Watched<span class="wn" data-wn="w"></span></button>'
+    + '<button type="button" role="tab" data-wtab="ca">Coming Attractions<span class="wn" data-wn="ca"></span></button></div>';
+  $('bt').querySelector('.btr').insertAdjacentHTML('afterend', tabsHtml('wtphone'));
+  /* PC header (Dec 11, Daniel: marquee at the far left, then the buttons; Letterboxd / Rotten Tomatoes / Metacritic style):
+     [marquee] WATCHED  COMING ATTRACTIONS  STATS  GAMES ........ Powered by TMDB / [Share] [Owner mode]
+     Watched and Coming Attractions are the only two places to switch (no second Coming Attractions button). List/Gallery moves to the search bar. */
+  /* Dec 11 (v16): sections row up top, search bar under it, both beside the marquee. Share moved into Settings; + Add / Owner mode float again. */
+  const hdr = document.querySelector('header'), hb = hdr.querySelector('.hbtns');
+  hb.insertAdjacentHTML('beforebegin', '<div class="hmain"><nav class="hnav" aria-label="Sections">'
+    + '<button type="button" data-wtab="w">Watched<span class="wn" data-wn="w"></span></button>'
+    + '<button type="button" data-wtab="ca">Coming Attractions<span class="wn" data-wn="ca"></span></button>'
+    + '</nav><div class="hsearch"></div></div>');
+  /* v18 (Dec 11, Daniel: "a stack menu to the left of the marquee"): on PC a ☰ button opens the same slide-out menu as the phone
+     (List/Gallery, Stats, Games, Share, Settings, Owner mode, TMDB credit), so the header keeps just the sign, the two tabs and search */
+  hdr.insertAdjacentHTML('afterbegin', '<button type="button" class="hmenu" id="hmenu" aria-label="Open menu" aria-controls="bd">'
+    + '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h11M4 17h16"/></svg></button>');
+  $('bdnav').insertAdjacentHTML('beforebegin', '<div id="bdwatch"><button class="bdi" data-wtab="w">Watched<span class="wn" data-wn="w"></span></button>'
+    + '<button class="bdi" data-wtab="ca">Coming Attractions<span class="wn" data-wn="ca"></span></button></div>');
+  $('bdwatch').addEventListener('click', () => setTimeout(() => $('bdscrim').click(), 0));
+  /* v19: header stays at the top while scrolling (PC); it slims down once you scroll (the sign drops its second line) */
+  const bar = document.querySelector('.bar');
+  window.rcTopH = () => !pc.matches ? $('bt').offsetHeight : hdr.offsetHeight + (bar.offsetParent ? bar.offsetHeight : 0);
+  const hset = () => { document.documentElement.style.setProperty('--hdrh', (pc.matches ? hdr.offsetHeight : 0) + 'px'); setBarH(); };
+  if (window.ResizeObserver) new ResizeObserver(hset).observe(hdr);
+  let slim = false;
+  addEventListener('scroll', () => { const y = scrollY, n = slim ? y > 20 : y > 140; if (n !== slim) { slim = n; document.body.classList.toggle('hslim', n); hset(); }
+    document.body.classList.toggle('showtop', y > 600); }, { passive: true });
+  document.body.insertAdjacentHTML('beforeend', '<button type="button" class="rctop" id="rctop" aria-label="Back to the top" title="Back to the top">'
+    + '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>');
+  $('rctop').onclick = () => scrollTo({ top: 0, behavior: 'smooth' });
+  $('hmenu').onclick = () => { document.body.classList.add('bdo'); $('hmenu').setAttribute('aria-expanded', 'true'); };
+  new MutationObserver(() => { if (!document.body.classList.contains('bdo')) $('hmenu').setAttribute('aria-expanded', 'false'); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  hdr.querySelector('.hnav').addEventListener('click', e => { const b = e.target.closest('[data-hgo]'); if (b) $(b.dataset.hgo).click(); });
+  const hs = hdr.querySelector('.hsearch');
+  /* v22 (Daniel picked mockup A): one slim bar, and at the right "Now showing" above the count */
+  hdr.querySelector('.hmain').insertAdjacentHTML('afterend', '<div class="hcount" aria-live="polite"><small>Now showing</small><b id="hcountn"></b></div>');
+  function hCount(){
+    if (WTAB === 'ca') { const n = document.querySelectorAll('#cards .card').length, t = (RECS.folder || []).length;
+      $('hcountn').textContent = recTab === 'folder' ? (n === t ? t : n + ' of ' + t) + ' to watch' : n + ' picks'; return; }
+    const t = ($('sub').firstChild ? $('sub').firstChild.textContent : $('sub').textContent).replace(/^\s*Now showing\s*/i, '').trim();
+    $('hcountn').textContent = t;
+  }
+  /* v25: the owner's version tag (vN · B) sits under the count, since the small sign has no room for it */
+  { const rv = document.querySelector('.htitle .rcver'); if (rv) hdr.querySelector('.hcount').insertAdjacentHTML('beforeend', '<small class="hver">' + esc(rv.textContent) + '</small>'); }
+  new MutationObserver(() => hCount()).observe($('sub'), { childList: true, characterData: true, subtree: true });
+  new MutationObserver(() => hCount()).observe($('cards'), { childList: true });
+  hs.append($('gsort').closest('.gsortw') || $('gsort'), $('viewbtn'), $('setbtn'));
+  const pc = matchMedia('(min-width: 701px)');
+  function hSpot(){ if (pc.matches && $('qwrap').parentElement !== hs) hs.prepend($('qwrap')); setBarH(); }   // phone: layoutb puts search in the top bar
+  hSpot(); pc.addEventListener('change', () => setTimeout(hSpot, 0));
+  /* Share lives in Settings now */
+  const sn = $('setoverlay') && $('setoverlay').querySelector('.setnote');
+  if (sn) sn.insertAdjacentHTML('beforebegin', '<div class="setrow"><div class="setlbl">Share<small>Send friends and family a link to the site</small></div>'
+    + '<button type="button" class="skipbtn" id="setshare">Share Rolling Credits</button></div>');
+  document.addEventListener('click', e => { if (e.target.id === 'setshare') { $('setoverlay').classList.remove('open'); $('shrbtn').click(); } });
+  let WTAB = 'w';
+  function wCounts(){
+    const n = { w: MOVIES.length, ca: (RECS.folder || []).length };
+    document.querySelectorAll('[data-wn]').forEach(e => { e.textContent = n[e.dataset.wn] ? ' ' + n[e.dataset.wn] : ''; });
+    document.querySelectorAll('[data-wtab]').forEach(b => { const on = b.dataset.wtab === WTAB; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+  }
+  function showTab(t){
+    const was = WTAB; WTAB = t; window.RC_CA_ON = t === 'ca'; document.body.classList.toggle('catab', t === 'ca');
+    $('q').placeholder = t === 'ca' ? 'Search Coming Attractions...' : 'Search titles, people, genres...';
+    if (was !== t && $('q').value) { const wq = t === 'ca'; $('q').value = ''; syncQClear(); if (wq) render(); }   // each screen starts with an empty search
+    if (t === 'ca') { shuffled = false; renderRecs(); }
+    wCounts(); setBarH(); scrollTo(0, 0); setTimeout(hCount, 0);
+  }
+  window.rcShowTab = showTab;
+  /* on the Coming Attractions screen the search box only searches that list (the Watched list and the sign's count stay as they are) */
+  document.addEventListener('input', e => { if (e.target.id === 'q' && WTAB === 'ca') { e.stopPropagation(); syncQClear(); renderRecs(); } }, true);
+  $('qclear').addEventListener('click', () => { if (WTAB === 'ca') renderRecs(); });
+  document.addEventListener('click', e => { const b = e.target.closest('[data-wtab]'); if (b) showTab(b.dataset.wtab); });
+  $('recbtn').onclick = () => showTab('ca');
+  $('close').onclick = () => showTab('w');
+  $('viewbtn').addEventListener('click', () => { if (WTAB !== 'w') showTab('w'); });
+  const rr1 = renderRecs; renderRecs = function () { rr1(); wCounts(); };
+  const ps0 = window.rcPcSync; window.rcPcSync = function () { if (ps0) ps0(); wCounts(); };
+  wCounts(); setBarH(); hCount();
+  /* v26: when a save fails because the Google sign-in ran out, offer a Sign in button right there and keep everything typed (no re-draw) */
+  const adFail0 = adFail;
+  adFail = function (err) {
+    const msg = (err && err.message) || '';
+    if (!/sign.?in|locked/i.test(msg) || !$('addoverlay').classList.contains('open')) return adFail0(err);
+    AD.busy = false;
+    let box = $('addbody').querySelector('.lgmsg'); if (!box) { box = document.createElement('div'); box.className = 'lgmsg'; $('addbody').appendChild(box); }
+    box.innerHTML = 'Your Google sign-in ran out, so that wasn’t saved yet. <button type="button" class="skipbtn on" id="adsignin">Sign in with Google</button>';
+    $('adsignin').onclick = () => {
+      box.textContent = 'Signing in…';
+      RCData.signIn().then(() => { if (window.RCS) RCS.owner = true; box.textContent = 'Signed in. Tap the save button again.'; },
+        e => { box.innerHTML = 'Couldn’t sign in: ' + esc(e.message || 'try again') + ' <button type="button" class="skipbtn on" id="adsignin2">Try again</button>';
+          $('adsignin2').onclick = () => $('adsignin') ? 0 : adFail(err); });
+    };
+  };
+  /* v24 (Daniel): the marquee always takes you home = Watched, search cleared, menu and pop-ups closed, back at the top.
+     The page's own goHome() does the rest; this adds leaving Coming Attractions. Phone: the title in the top bar does the same. */
+  const home2 = () => { document.body.classList.remove('bdo'); if (WTAB !== 'w') showTab('w'); syncQClear(); };
+  const plateEl = document.querySelector('.htitle');
+  plateEl.addEventListener('click', home2);
+  plateEl.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') home2(); });
+  $('btt').onclick = () => { goHome(); home2(); };
+  $('cards') && document.addEventListener('click', e => { if (e.target.closest('[data-wtab]')) setTimeout(hCount, 0); });
+
+  /* ---- v21 (Dec 11, Daniel): click a Coming Attractions movie to see its details ---- */
+  document.body.insertAdjacentHTML('beforeend', '<div class="overlay" id="cadoverlay"><div class="npanel cadpanel" role="dialog" aria-labelledby="cadtitle">'
+    + '<div class="phead"><h2 id="cadtitle"></h2><button class="close" id="cadclose" aria-label="Close">×</button></div><div id="cadbody"></div></div></div>');
+  const cadShut = () => $('cadoverlay').classList.remove('open');
+  $('cadoverlay').addEventListener('click', e => { if (e.target.id === 'cadoverlay' || e.target.id === 'cadclose') cadShut(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('cadoverlay').classList.contains('open') && !$('trloverlay').classList.contains('open')) cadShut(); });
+  const big = u => String(u || '').replace(/\/w\d+\//, '/w342/');
+  let CAD_M = null;
+  function cadOpen(m){
+    CAD_M = m;
+    const tid = m.id && /^\d+$/.test(String(m.id)) ? String(m.id) : '';
+    const from = m.from && m.from !== 'Me' ? 'From ' + (/^my /i.test(m.from) ? m.from.toLowerCase() : m.from) : '';
+    const added = fmtAdded(m.added);
+    $('cadtitle').textContent = m.title + (m.year ? ' (' + m.year + ')' : '');
+    const own = EDIT_KEY && m.row ? (tid ? '<button class="skipbtn on" data-cgo="wseen">Watched it</button>' : '') + '<button class="skipbtn" data-cgo="wfix">Fix match</button>' + (recTab === 'folder' ? '<button class="skipbtn" data-cdrm="1">Remove</button>' : '') : '';
+    $('cadbody').innerHTML = '<div class="cad"><div class="cadpost">' + (m.poster ? '<img src="' + esc(big(m.poster)) + '" alt="">' : '<div class="noimg"></div>') + '</div><div class="cadinfo">'
+      + '<div class="cadtag" id="cadtag"></div>'
+      + '<div>' + (m.pred != null ? '<span class="pred" style="background:' + scoreColor(m.pred) + '">You\'d likely give it ' + m.pred + '</span>' : '')
+      + (m.runtime ? '<span class="rt">' + fmtRt(m.runtime) + '</span>' : '') + (EDIT_KEY && m.drive ? '<span class="wdrive">💾 On my drive</span>' : '') + '</div>'
+      + '<dl class="cadfacts">' + (m.director ? '<dt>Directed by</dt><dd>' + esc(m.director) + '</dd>' : '') + '<dt class="cadw" hidden>Written by</dt><dd class="cadw" hidden></dd>'
+      + (m.genre ? '<dt>Genre</dt><dd>' + esc(m.genre) + '</dd>' : '') + '<dt class="cadr" hidden>Released</dt><dd class="cadr" hidden></dd>'
+      + '<dt class="cadc" hidden>Starring</dt><dd class="cadc" hidden></dd></dl>'
+      + '<p class="cadov" id="cadov">' + esc(m.overview || '') + '</p>'
+      + (m.why ? '<div class="why">' + esc(m.why) + '</div>' : '')
+      + (m.note ? '<div class="why">“' + esc(m.note) + '”</div>' : '')
+      + ((from || added) ? '<div class="why wfrom">' + [from, added ? 'added ' + added : ''].filter(Boolean).join(', ').replace(/^a/, 'A') + '</div>' : '')
+      + '<div class="cadbtns">' + (SHOW_TRAILERS && tid ? '<button class="trlbtn" data-tid="' + esc(tid) + '" data-tt="' + esc(m.title) + '" data-ty="' + esc(m.year || '') + '">▶ Trailer</button>' : '')
+      + (tid ? '<a class="cadlink" target="_blank" rel="noopener" href="https://www.themoviedb.org/movie/' + tid + '">TMDB</a><a class="cadlink" id="cadimdb" target="_blank" rel="noopener" hidden>IMDb</a>' : '')
+      + own + '</div></div></div>';
+    $('cadoverlay').classList.add('open');
+    if (!tid || !window.RCS || !RCS.tm) return;
+    Promise.all([RCS.tm('/movie/' + tid).catch(() => null), RCS.tm('/movie/' + tid + '/credits').catch(() => null)]).then(([d, c]) => {
+      if (CAD_M !== m || !$('cadoverlay').classList.contains('open')) return;
+      const show = (cls, html) => { if (!html) return; document.querySelectorAll('#cadbody .' + cls).forEach(e => { e.hidden = false; if (e.tagName === 'DD') e.innerHTML = html; }); };
+      if (d) {
+        if (d.tagline) $('cadtag').textContent = d.tagline;
+        if (d.overview && d.overview.length > ($('cadov').textContent || '').length) $('cadov').textContent = d.overview;
+        if (d.release_date) { const t = Date.parse(d.release_date + 'T12:00'); show('cadr', esc(isNaN(t) ? d.release_date : new Date(t).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' }))); }
+        if (d.imdb_id) { const a = $('cadimdb'); a.href = 'https://www.imdb.com/title/' + d.imdb_id + '/'; a.hidden = false; }
+        if (!m.poster && d.poster_path) document.querySelector('#cadbody .cadpost').innerHTML = '<img src="https://image.tmdb.org/t/p/w342' + d.poster_path + '" alt="">';
+      }
+      if (c) {
+        show('cadc', (c.cast || []).slice(0, 8).map(p => esc(p.name) + (p.character ? ' <span class="cadch">as ' + esc(p.character) + '</span>' : '')).join('<br>'));
+        const w = [...new Set((c.crew || []).filter(p => p.department === 'Writing').map(p => p.name))].slice(0, 4);
+        show('cadw', esc(w.join(', ')));
+      }
+    });
+  }
+  $('cards').addEventListener('click', e => {
+    if (e.target.closest('button, a, select, input, textarea, label')) return;
+    const c = e.target.closest('.card[data-ck]'); if (!c) return;
+    const m = CM[Number(c.dataset.ck)]; if (m) cadOpen(m);
+  });
+  /* v46: Remove from the details too (on phones the list rows have no buttons). First tap asks, second tap removes. */
+  $('cadbody').addEventListener('click', e => {
+    const b = e.target.closest('[data-cdrm]'); if (!b || !CAD_M || !CAD_M.row) return;
+    if (b.dataset.cdrm === '1') { b.dataset.cdrm = '2'; b.textContent = 'Tap again to remove'; b.classList.add('on'); return; }
+    const row = CAD_M.row; W_ASK = row; renderRecs(); cadShut();
+    const g = $('cards').querySelector('[data-wgone="' + row + '"]'); if (g) g.click();
+  });
+  $('cadbody').addEventListener('click', e => {
+    const b = e.target.closest('[data-cgo]'); if (!b || !CAD_M) return;
+    const t = $('cards').querySelector('[data-' + b.dataset.cgo + '="' + CAD_M.row + '"]');
+    cadShut(); if (t) t.click();
+  });
+
+  /* ---- v27 (Daniel): the browser's Back button steps back through what you did: movie details → actor → back to the details, Coming Attractions and back, etc.
+     After each click we take a snapshot (screen, search, open movie, Coming Attractions details). A new snapshot is pushed to the browser history;
+     if it matches the step before (you closed something with ×), we go back instead, so Back and × agree. The phone drawer's own history entries are left alone. ---- */
+  const HS = [], snapNow = () => ({ tab: WTAB, q: $('q').value, open: open, cad: $('cadoverlay').classList.contains('open') && CAD_M ? { row: CAD_M.row || 0, id: String(CAD_M.id || ''), t: CAD_M.title, rt: recTab } : null });
+  const same = (a, b) => a && b && a.tab === b.tab && a.q === b.q && a.open === b.open && JSON.stringify(a.cad) === JSON.stringify(b.cad);
+  let HI = 0, H_SKIP = false;
+  HS[0] = snapNow(); try { history.replaceState(Object.assign({}, history.state || {}, { rcv: 1, i: 0 }), ''); } catch (e) {}
+  function hCheck(){
+    if (H_SKIP || document.body.classList.contains('bdo')) return;
+    const s = snapNow(); if (same(s, HS[HI])) return;
+    if (HI > 0 && same(s, HS[HI - 1])) { H_SKIP = true; HI--; history.back(); return; }   // closed with ×: same as Back
+    HS.length = HI + 1; HS.push(s); HI++;
+    try { history.pushState({ rcv: 1, i: HI }, ''); } catch (e) {}
+  }
+  function hRestore(s){
+    if (s.tab !== WTAB) showTab(s.tab);
+    if ($('q').value !== s.q) { $('q').value = s.q; syncQClear(); }
+    open = s.open; if (window.PEOPLE !== undefined) try { PEOPLE = null; } catch (e) {}
+    render();
+    if (s.tab === 'ca') { if (s.cad && recTab !== s.cad.rt) recTab = s.cad.rt; renderRecs(); }
+    if (s.cad) { const m = (RECS[s.cad.rt] || []).find(x => (s.cad.row && x.row === s.cad.row) || (String(x.id) === s.cad.id && x.title === s.cad.t)); if (m) cadOpen(m); else cadShut(); }
+    else cadShut();
+    hCount();
+  }
+  addEventListener('popstate', e => {
+    const st = e.state; if (!st || !st.rcv) return;
+    if (H_SKIP) { H_SKIP = false; return; }
+    const i = Number(st.i) || 0; if (!HS[i]) return;
+    HI = i; hRestore(HS[i]);
+  });
+  document.addEventListener('click', () => setTimeout(hCheck, 0), true);   // capture: some of the page's buttons stop the click from bubbling
+  document.addEventListener('keyup', e => { if (e.key === 'Escape' || e.key === 'Enter') setTimeout(hCheck, 0); });
+
+
+  /* ---- v29 (Daniel picked mockup C): on PC the Coming Attractions tabs, filters and "Pick one for me" sit in a panel on the left; movies fill the right.
+     Phones keep the old stacked layout (.caside is display:contents there). ---- */
+  { const pn = document.querySelector('#overlay .panel'), side = document.createElement('div');
+    side.className = 'caside'; pn.insertBefore(side, $('cards'));
+    side.append(pn.querySelector('.tabs'), pn.querySelector('.controls'));
+    side.insertAdjacentHTML('beforeend', '<button type="button" class="capick" id="capick">🎲 Pick one for me</button>');
+    $('capick').onclick = () => { shuffled = !shuffled; renderRecs(); };
+    const rr2 = renderRecs; renderRecs = function () { rr2(); const b = $('capick'); if (b) { b.textContent = shuffled ? '↩ Show the whole list' : '🎲 Pick one for me'; b.hidden = recTab === 'skipped' || !document.querySelector('#cards .card'); if (shuffled) b.hidden = false; } };
+  }
+
+
+  /* ---- v30 (Daniel, Dec 11): side panel = Watch List, Something new, Genre, Decade, count, Pick one. Sort + Time I have move into one menu by the
+     search bar (PC), like Watched's sort. Skipped moves to Settings as "Skipped Recommendations" (owner only). ---- */
+  { const rs = $('rsort');
+    rs.insertAdjacentHTML('beforeend', '<option value="added">Recently added</option><option value="title">Title A–Z</option>');
+    hs.insertAdjacentHTML('beforeend', '<div class="casortw"><button type="button" class="casortb" id="casortb" aria-haspopup="menu" aria-expanded="false"></button><div class="casortm" id="casortm" role="menu" hidden></div></div>');
+    const opts = (sel, cls) => [...$(sel).options].map(o => '<button type="button" role="menuitemradio" data-' + cls + '="' + o.value + '">' + esc(o.textContent) + '<span>✓</span></button>').join('');
+    $('casortm').innerHTML = '<h6>SORT BY</h6>' + opts('rsort', 'cs') + '<hr><h6>TIME I HAVE</h6>' + opts('tlimit', 'ct');
+    const paint = () => {
+      $('casortb').innerHTML = esc(rs.options[rs.selectedIndex].textContent) + ' · ' + esc($('tlimit').options[$('tlimit').selectedIndex].textContent) + ' <span aria-hidden="true">▾</span>';
+      $('casortm').querySelectorAll('[data-cs]').forEach(b => b.classList.toggle('on', b.dataset.cs === rs.value));
+      $('casortm').querySelectorAll('[data-ct]').forEach(b => b.classList.toggle('on', b.dataset.ct === $('tlimit').value));
+    };
+    const shut = () => { $('casortm').hidden = true; $('casortb').setAttribute('aria-expanded', 'false'); };
+    $('casortb').onclick = e => { e.stopPropagation(); const o = $('casortm').hidden; $('casortm').hidden = !o; $('casortb').setAttribute('aria-expanded', o); paint(); };
+    $('casortm').addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      const el = b.dataset.cs != null ? rs : $('tlimit'); el.value = b.dataset.cs != null ? b.dataset.cs : b.dataset.ct;
+      el.onchange(); paint(); shut();
+    });
+    document.addEventListener('click', e => { if (!e.target.closest('.casortw')) shut(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') shut(); });
+    [rs, $('tlimit')].forEach(x => x.addEventListener('change', paint));
+    paint();
+  }
+  { const n = $('setoverlay') && $('setoverlay').querySelector('.setnote');
+    if (n) n.insertAdjacentHTML('beforebegin', '<div class="setrow" id="setskip"><div class="setlbl">Skipped Recommendations<small id="setskipn"></small></div>'
+      + '<button type="button" class="skipbtn" id="setskipgo">Show them</button></div>');
+    const upd = () => { const r = $('setskip'); if (!r) return; r.hidden = !EDIT_KEY; const k = (SKIPS || []).length;
+      $('setskipn').textContent = k ? 'Movies you skipped in Picked for You (' + k + '). Bring any of them back.' : 'Nothing skipped right now. Use Skip on a movie in Picked for You to hide it for a while.'; $('setskipgo').hidden = !k; };
+    $('setbtn').addEventListener('click', upd, true); upd();
+    document.addEventListener('click', e => { if (e.target.id !== 'setskipgo') return;
+      $('setoverlay').classList.remove('open'); showTab('ca'); recTab = 'skipped'; renderRecs(); scrollTo(0, 0); });
+  }
+
+
+  /* ---- v32 (Daniel, Dec 11): the wheel (v34: three rings, see below);
+     rcserver spinList finds a random movie in all of TMDB inside that slice, skipping anything watched, on the Watch List or skipped. ---- */
+  const WG = [['Action', 28], ['Comedy', 35], ['Drama', 18], ['Horror', 27], ['Sci-Fi', 878], ['Thriller', 53], ['Romance', 10749], ['Animation', 16],
+    ['Crime', 80], ['Mystery', 9648], ['Western', 37], ['Wild card', '']];
+  const LANGS = [['fr', 'French'], ['ja', 'Japanese'], ['ko', 'Korean'], ['it', 'Italian'], ['de', 'German'], ['es', 'Spanish'], ['sv', 'Swedish'], ['zh', 'Chinese'],
+    ['hi', 'Hindi'], ['da', 'Danish'], ['pt', 'Portuguese'], ['ru', 'Russian'], ['cn', 'Cantonese'], ['fa', 'Persian'], ['pl', 'Polish']];
+  const DECS = [1930, 1940, 1950, 1960, 1970, 1980, 1990, 2000, 2010, 2020];
+  /* v34: a wheel within a wheel. Inner ring = decade, middle = genre, outer = real movies TMDB found for that decade + genre.
+     Each ring is decided and spun in turn: the movie ring is only filled after the genre ring lands. */
+  const WC = 200, WPT = (a, r) => [WC + r * Math.sin(a * Math.PI / 180), WC - r * Math.cos(a * Math.PI / 180)];
+  const RINGS = { d: [42, 82, 10.5], g: [82, 128, 10.5], m: [128, 190, 9] };
+  function ringSvg(key, labels) {
+    const [r0, r1, fs0] = RINGS[key], n = labels.length, fs = key === 'm' && n <= 8 ? 11.5 : fs0, f = v => v.toFixed(1); let g = '';
+    labels.forEach((lab, k) => {
+      const a0 = k * 360 / n, a1 = (k + 1) * 360 / n, big = a1 - a0 > 180 ? 1 : 0, dark = (k + (key === 'g' ? 1 : 0)) % 2;
+      const [x0, y0] = WPT(a0, r1), [x1, y1] = WPT(a1, r1), [x2, y2] = WPT(a1, r0), [x3, y3] = WPT(a0, r0);
+      g += '<path data-k="' + k + '" d="M' + f(x0) + ' ' + f(y0) + ' A' + r1 + ' ' + r1 + ' 0 ' + big + ' 1 ' + f(x1) + ' ' + f(y1) + ' L' + f(x2) + ' ' + f(y2)
+        + ' A' + r0 + ' ' + r0 + ' 0 ' + big + ' 0 ' + f(x3) + ' ' + f(y3) + ' Z" fill="' + (dark ? '#1B1B1D' : '#EDEDED') + '" stroke="#0E0E0F" stroke-width="1.5"/>';
+      const am = (a0 + a1) / 2, lines = Array.isArray(lab) ? lab : [lab], mid = (r0 + r1) / 2, gap = fs * 1.15;
+      lines.forEach((t, i) => {
+        const [tx, ty] = WPT(am, mid + ((lines.length - 1) / 2 - i) * gap);
+        g += '<text x="' + f(tx) + '" y="' + f(ty) + '" transform="rotate(' + f(am) + ' ' + f(tx) + ' ' + f(ty) + ')" fill="' + (dark ? '#EDEDED' : '#111') + '" font-family="'
+          + (key === 'm' ? 'Inter, Arial, sans-serif" font-weight="700' : 'Anton, Impact, sans-serif" letter-spacing=".5') + '" font-size="' + fs + '" text-anchor="middle" dominant-baseline="middle">' + esc(t) + '</text>';
+      });
+    });
+    return g;
+  }
+  /* a title on the movie ring: up to two short lines */
+  function ringTitle(t) {
+    t = String(t || ''); if (t.length <= 15) return [t];
+    const w = t.split(' '); let l1 = '';
+    while (w.length && (l1 + ' ' + w[0]).trim().length <= 15) l1 = (l1 + ' ' + w.shift()).trim();
+    if (!l1) { l1 = t.slice(0, 14) + '-'; return [l1, t.slice(14, 27) + (t.length > 27 ? '…' : '')]; }
+    let l2 = w.join(' '); if (l2.length > 15) l2 = l2.slice(0, 14) + '…';
+    return [l1, l2];
+  }
+  const wheelSvg = () => {
+    let bulbs = ''; for (let k = 0; k < 40; k++) { const [x, y] = WPT(k * 9, 195); bulbs += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="2.6" fill="#D9D9D9"/>'; }
+    return '<svg class="wheel" viewBox="0 0 400 400" aria-hidden="true"><circle cx="200" cy="200" r="199" fill="#0E0E0F" stroke="#D9D9D9" stroke-width="2"/>' + bulbs
+      + '<g id="ringm" class="ring">' + ringSvg('m', Array(12).fill('?')) + '</g>'
+      + '<g id="ringg" class="ring">' + ringSvg('g', WG.map(x => x[0].toUpperCase())) + '</g>'
+      + '<g id="ringd" class="ring">' + ringSvg('d', DECS.map(d => d + 's')) + '</g>'
+      + '<circle cx="200" cy="200" r="190" fill="none" stroke="#0E0E0F" stroke-width="3"/><circle cx="200" cy="200" r="128" fill="none" stroke="#0E0E0F" stroke-width="3"/>'
+      + '<circle cx="200" cy="200" r="82" fill="none" stroke="#0E0E0F" stroke-width="3"/><circle cx="200" cy="200" r="40" fill="#0E0E0F" stroke="#D9D9D9" stroke-width="3"/></svg>';
+  };
+  document.body.insertAdjacentHTML('beforeend', '<div class="overlay" id="spinoverlay"><div class="npanel spinpanel" role="dialog" aria-labelledby="spintitle">'
+    + '<div class="phead"><h2 id="spintitle">Spin the wheel</h2><button class="close" id="spinclose" aria-label="Close">×</button></div>'
+    + '<div class="spinbody"><div class="spinleft"><div class="wheelbox"><div class="wheelptr"></div>' + wheelSvg() + '<button type="button" class="spinhub" id="spingo">SPIN</button></div>'
+    + '<div class="setseg spinwild" role="group" aria-label="How obscure"><button type="button" data-w="safe">Crowd pleaser</button><button type="button" data-w="mixed" class="on">Mixed</button><button type="button" data-w="deep">Deep cut</button></div>'
+    + '<div class="spinlocks"><label>Decade <select id="spinlockd"><option value="">🎲 Spin it</option>' + DECS.map((d, i) => '<option value="' + i + '">🔒 ' + d + 's</option>').join('') + '</select></label>'
+    + '<label>Genre <select id="spinlockg"><option value="">🎲 Spin it</option>' + WG.map((g, i) => '<option value="' + i + '">🔒 ' + g[0] + '</option>').join('') + '</select></label></div>'
+    + '<label class="spinlang"><input type="checkbox" id="spinlang"> Sometimes a foreign-language film</label></div>'
+    + '<div class="spinright" id="spinres"><div class="spinhint">Press SPIN. The inner ring picks a decade, the middle ring a genre, then the outer ring fills with real movies TMDB finds for that decade and genre, and spins to pick one. Anything you’ve watched, have on your Watch List or skipped is left out.</div></div></div></div></div>');
+  const ROT = { d: 0, g: 0, m: 0 }; let WILD = 'mixed', SPIN_BUSY = false, SPIN_M = null;
+  try { WILD = localStorage.getItem('rc_wild') || 'mixed'; $('spinlang').checked = localStorage.getItem('rc_wlang') !== '0'; } catch (e) {}
+  const wildPaint = () => document.querySelectorAll('.spinwild button').forEach(b => b.classList.toggle('on', b.dataset.w === WILD)); wildPaint();
+  document.querySelector('.spinwild').addEventListener('click', e => { const b = e.target.closest('[data-w]'); if (!b) return; WILD = b.dataset.w; wildPaint(); try { localStorage.setItem('rc_wild', WILD); } catch (er) {} });
+  /* v39: lock the decade and/or genre (Daniel, Dec 11). A locked ring just turns to your pick. Remembered on this device. */
+  try { $('spinlockd').value = localStorage.getItem('rc_wlockd') || ''; $('spinlockg').value = localStorage.getItem('rc_wlockg') || ''; } catch (e) {}
+  const lockSave = () => { try { localStorage.setItem('rc_wlockd', $('spinlockd').value); localStorage.setItem('rc_wlockg', $('spinlockg').value); } catch (e) {} };
+  $('spinlockd').onchange = lockSave; $('spinlockg').onchange = lockSave;
+  $('spinlang').onchange = () => { try { localStorage.setItem('rc_wlang', $('spinlang').checked ? '1' : '0'); } catch (e) {} };
+  const spinOpen = () => { $('spinoverlay').classList.add('open'); };
+  const spinShut = () => $('spinoverlay').classList.remove('open');
+  $('spinoverlay').addEventListener('click', e => { if (e.target.id === 'spinoverlay' || e.target.id === 'spinclose') spinShut(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('spinoverlay').classList.contains('open') && !$('cadoverlay').classList.contains('open') && !$('trloverlay').classList.contains('open')) spinShut(); });
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  function spinRes(html){ $('spinres').innerHTML = html; }
+  const gs = (name, ...args) => new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(rej)[name](...args));
+  /* turn one ring so slice k of n stops under the pointer; resolves when it lands */
+  function turnRing(key, k, n, ms, locked) {
+    const g = $('ring' + key), sl = 360 / n, reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const lit = (p, on) => { for (let e = p; e && (e === p || e.tagName === 'text'); e = e.nextElementSibling) { if (!e.dataset.f) e.dataset.f = e.getAttribute('fill'); e.setAttribute('fill', on ? (e === p ? '#FFFFFF' : '#111') : e.dataset.f); } p.classList.toggle('hit', on); };
+    g.querySelectorAll('path.hit').forEach(x => lit(x, false));
+    ROT[key] = ROT[key] - (ROT[key] % 360) + 360 * (reduce || locked ? 1 : (key === 'm' ? 5 : 4)) + (360 - (k * sl + sl / 2)) + (locked ? 0 : (Math.random() - .5) * sl * .6);
+    if (locked) ms = 900;
+    g.style.transition = reduce ? 'none' : 'transform ' + ms + 'ms cubic-bezier(.12,.75,.12,1)'; g.style.transform = 'rotate(' + ROT[key] + 'deg)';
+    return wait(reduce ? 250 : ms + 80).then(() => { const p = g.querySelector('path[data-k="' + k + '"]'); if (p) lit(p, true); });
+  }
+  const spinStatus = t => { const h = $('spinres').querySelector('.spinhint'); if (h) h.textContent = t; };
+  const chipSet = (i, t) => { const c = $('spinc' + i); if (c) { c.textContent = t; c.classList.remove('rolling'); } };
+  async function spin(){
+    if (SPIN_BUSY) return; SPIN_BUSY = true; $('spingo').disabled = true; SPIN_M = null;
+    const fail = e => { spinRes('<div class="spinroll">' + (($('spinres').querySelector('.spinroll') || {}).innerHTML || '') + '</div><div class="lgmsg">' + esc((e && e.message) || 'TMDB didn’t answer. Try again.') + '</div>'); };
+    try {
+      $('ringm').innerHTML = ringSvg('m', Array(12).fill('?'));
+      spinRes('<div class="spinroll"><div class="spinchip rolling" id="spinc1">Decade</div><div class="spinchip rolling" id="spinc2">Genre</div><div class="spinchip rolling" id="spinc3" hidden></div></div><div class="spinhint">Spinning the decade…</div>');
+      /* 1. inner ring: the decade */
+      const LD = $('spinlockd').value, LG = $('spinlockg').value;
+      const di = LD !== '' ? Number(LD) : Math.floor(Math.random() * DECS.length), dec = DECS[di];
+      await turnRing('d', di, DECS.length, 2200, LD !== ''); chipSet(1, (LD !== '' ? '🔒 ' : '') + dec + 's');
+      /* 2. middle ring: the genre (and sometimes a language). The movie search starts the moment the genre is decided. */
+      const gi = LG !== '' ? Number(LG) : Math.floor(Math.random() * WG.length), lang = $('spinlang').checked && Math.random() < .3 ? LANGS[Math.floor(Math.random() * LANGS.length)] : null;
+      spinStatus('Spinning the genre…');
+      const listP = gs('spinList', { genre: WG[gi][1], decade: dec, lang: lang ? lang[0] : '', wild: WILD, keepDecade: LD !== '' }).then(JSON.parse);
+      listP.catch(() => {});
+      await turnRing('g', gi, WG.length, 2400, LG !== ''); chipSet(2, (LG !== '' ? '🔒 ' : '') + WG[gi][0]);
+      if (lang) { const c3 = $('spinc3'); c3.hidden = false; chipSet(3, lang[1]); }
+      /* 3. outer ring: real movies from that decade + genre, one is picked */
+      spinStatus('Finding ' + [lang ? lang[1] : '', WG[gi][1] ? WG[gi][0].toLowerCase() : ''].filter(Boolean).join(' ') + (lang || WG[gi][1] ? ' ' : '') + 'movies from the ' + dec + 's…');
+      const L = await listP, list = L.list.slice();
+      if (L.relaxed === 'decade') chipSet(1, 'Any decade');
+      if (L.relaxed && lang) $('spinc3').hidden = true;
+      const ring = list.slice(); while (ring.length < 6) ring.push(...list); ring.length = Math.min(ring.length, 12);
+      $('ringm').innerHTML = ringSvg('m', ring.map(m => ringTitle(m.title)));
+      const mi = Math.floor(Math.random() * ring.length), pick = ring[mi];
+      spinStatus(ring.length + ' movies on the outer ring' + ({ lang: ' (no ' + (lang ? lang[1] : '') + ' ones, so any language)', floor: ' (that slice is thin, so lesser-known picks too)', decade: ' (you’ve seen that decade’s, so any decade)' }[L.relaxed] || '') + '. Spinning…');
+      const infoP = gs('spinInfo', pick.id).then(JSON.parse); infoP.catch(() => {});
+      await turnRing('m', mi, ring.length, 3000);
+      spinStatus('It landed on ' + pick.title + (pick.year ? ' (' + pick.year + ')' : '') + '…');
+      const m = Object.assign({}, pick, await infoP);
+      SPIN_M = m; spinShow(m);
+    } catch (e) { fail(e); }
+    SPIN_BUSY = false; $('spingo').disabled = false;
+  }
+  function spinShow(m) {
+    const chips = $('spinres').querySelector('.spinroll').outerHTML;
+    spinRes(chips
+      + '<div class="spincard">' + (m.poster ? '<img src="' + esc(m.poster) + '" alt="">' : '<div class="noimg"></div>') + '<div>'
+      + '<div class="ctitle">' + esc(m.title) + (m.year ? ' (' + esc(m.year) + ')' : '') + '</div>'
+      + '<div class="meta">' + esc(m.director || '') + (m.genre ? (m.director ? ' · ' : '') + esc(m.genre) : '') + '</div>'
+      + '<div><span class="pred" style="background:' + scoreColor(m.pred) + '">You\'d likely give it ' + m.pred + '</span>' + (m.runtime ? '<span class="rt">' + fmtRt(m.runtime) + '</span>' : '') + '</div>'
+      + '<div class="why">' + esc(m.why || '') + '</div>'
+      + '<div class="why">TMDB ' + (Math.round(m.rating * 10) / 10) + '/10 from ' + Number(m.votes).toLocaleString() + ' votes</div>'
+      + '<p class="ov">' + esc(String(m.overview || '').slice(0, 320)) + (String(m.overview || '').length > 320 ? '…' : '') + '</p>'
+      + '</div><div class="cadbtns"><button type="button" class="skipbtn" id="spindet">Details</button>'
+      + (SHOW_TRAILERS ? '<button class="trlbtn" data-tid="' + esc(m.id) + '" data-tt="' + esc(m.title) + '" data-ty="' + esc(m.year || '') + '">▶ Trailer</button>' : '')
+      + (EDIT_KEY ? '<button type="button" class="skipbtn on" id="spinadd">+ Watch List</button>' : '') + '</div></div>');
+  }
+  $('spingo').onclick = spin;
+  $('spinres').addEventListener('click', e => {
+    if (e.target.id === 'spindet' && SPIN_M) cadOpen(SPIN_M);
+    if (e.target.id === 'spinadd' && SPIN_M) { const b = e.target; b.disabled = true; b.textContent = 'Adding…';
+      google.script.run.withSuccessHandler(() => { b.textContent = 'On your Watch List ✓'; })
+        .withFailureHandler(err => { b.disabled = false; b.textContent = '+ Watch List'; const x = document.createElement('div'); x.className = 'lgmsg'; x.textContent = (err && err.message) || 'Couldn’t add it.'; b.parentElement.after(x); })
+        .watchAdd(EDIT_KEY, SPIN_M.id, 'From the wheel'); }
+  });
+  document.querySelector('.caside').insertAdjacentHTML('beforeend', '<button type="button" class="caspin" id="caspin">🎡 Spin the wheel</button>');
+  $('caspin').onclick = spinOpen;
+  /* menu: "Spin the wheel" right below Games (the menu list is rebuilt now and then, so put it back each time) */
+  const placeSpin = () => { const g = document.querySelector('#bdnav [data-bdgo="triviabtn"]'); if (g && !$('bdspin')) g.insertAdjacentHTML('afterend', '<button class="bdi" id="bdspin">Spin the wheel</button>'); };
+  placeSpin(); new MutationObserver(placeSpin).observe($('bdnav'), { childList: true });
+  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#bdspin')) { $('bdscrim').click(); setTimeout(spinOpen, 50); } });
+
+
+  /* ---- v43 (Daniel, Dec 11): phone Coming Attractions matches the PC. Watched / Coming Attractions live in the ☰ menu (no tab row under the top bar);
+     the top bar's sort icon opens the same Sort + Time menu as the PC's; Watch List | Something new, Genre | Decade and Pick one | Spin sit in even rows. ---- */
+  { const phone = matchMedia('(max-width: 700px)');
+    const subFix = () => { if (!phone.matches) return;
+      $('btsub').textContent = WTAB === 'ca' ? 'Coming Attractions · ' + $('hcountn').textContent
+        : (($('sub').firstChild ? $('sub').firstChild.textContent : $('sub').textContent).trim() || ' '); };
+    /* phone: closing the drawer steps the browser history back, which used to undo the switch; switch once the drawer has closed */
+    $('bdwatch').addEventListener('click', e => {
+      const b = e.target.closest('[data-wtab]'); if (!b || !phone.matches) return;
+      e.stopPropagation();
+      let done = false; const f = () => { if (done) return; done = true; removeEventListener('popstate', f); setTimeout(() => { showTab(b.dataset.wtab); hCheck(); }, 0); };
+      addEventListener('popstate', f); setTimeout(f, 500);
+    });
+    const hc0 = hCount; hCount = function () { hc0(); subFix(); };
+    /* the PC keeps the Sort + Time menu in the header's search row; the phone's header is hidden, so the menu lives on the page there */
+    const sw = document.querySelector('.casortw'), home = sw.parentElement;
+    const place = () => { if (phone.matches) document.body.appendChild(sw); else home.appendChild(sw); };
+    place(); phone.addEventListener('change', () => { place(); subFix(); });
+    $('btsort').addEventListener('click', e => {
+      if (WTAB !== 'ca') return;
+      e.preventDefault(); e.stopPropagation();
+      const m = $('casortm'), o = m.hidden;
+      m.style.top = ($('bt').getBoundingClientRect().bottom + 6) + 'px';
+      $('casortb').click(); if (o) m.hidden = false;
+      $('btsort').classList.toggle('on', !m.hidden);
+    }, true);
+    new MutationObserver(() => $('btsort').classList.toggle('on', !$('casortm').hidden)).observe($('casortm'), { attributes: true, attributeFilter: ['hidden'] });
+  }
+  /* v43: on the phone the wheel's result sits under the wheel, so scroll to it when it lands; "Spin again" takes you back up to the wheel */
+  { const sp0 = spinShow, phone = matchMedia('(max-width: 700px)');
+    spinShow = function (m) { sp0(m);
+      if (!phone.matches) return;
+      $('spinres').querySelector('.spincard').insertAdjacentHTML('afterend', '<button type="button" class="spinagain" id="spinagain">🎡 Spin again</button>');
+      const body = document.querySelector('.spinbody'), r = $('spinres').getBoundingClientRect(), b = body.getBoundingClientRect();
+      body.scrollTo({ top: body.scrollTop + r.top - b.top - 10, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    };
+    $('spinres').addEventListener('click', e => { if (e.target.id !== 'spinagain') return;
+      const body = document.querySelector('.spinbody'); body.scrollTo({ top: 0, behavior: 'smooth' }); setTimeout(() => $('spingo').click(), 350); });
+    /* a new spin starts with the wheel in view */
+    $('spingo').addEventListener('click', () => { if (phone.matches) document.querySelector('.spinbody').scrollTo({ top: 0, behavior: 'smooth' }); }, true);
+  }
+
+
+  /* ---- v44 (Daniel, Dec 11): no more Owner mode / Leave Owner mode. The owner's device remembers it's theirs (rc_mine), so their buttons
+     (+ Add a movie and the rest) always show. Google only lends a website a pass for about an hour; if it ran out, the next owner tap
+     (Add, save, Watch List…) quietly asks Google for a new one inside that tap, then carries on. Visitors see no owner button at all.
+     Settings has "Sign in with Google" (a new device) or "Signed in as … · Sign out". ---- */
+  { const mineHere = () => savedPass() === 'google';
+    let notesIn = !!EDIT_KEY;
+    const unlocked0 = applyUnlock; applyUnlock = function (p, json) { notesIn = true; unlocked0(p, json); syncOwnerUi(); setPaint(); };
+    syncOwnerUi = function () { const a = $('addbtn'); if (!a) return; a.textContent = '+ Add a movie'; a.classList.remove('owner'); a.style.display = EDIT_KEY ? '' : 'none'; };
+    if (mineHere() && !EDIT_KEY) { EDIT_KEY = 'google'; if (window.RCS) RCS.ownerDevice = true; render(); }
+    if (window.RCS && mineHere()) RCS.ownerDevice = true;
+    /* any sign-in on the owner's device (inside an owner tap) also brings in the private notes and the owner's background jobs, once */
+    if (window.RCData) { const si0 = RCData.signIn; RCData.signIn = function (h) { return si0(h).then(t => {
+      if (!notesIn && window.RCS && RCS.ownerDevice) google.script.run.withSuccessHandler(json => applyUnlock('google', json)).withFailureHandler(() => {}).notesUnlock('google', true);
+      setPaint(); return t; }); }; }
+    const lock0 = lockEdit; lockEdit = function () { notesIn = false; if (window.RCS) RCS.ownerDevice = false; lock0(); syncOwnerUi(); setPaint(); };
+    /* Settings: sign in / sign out */
+    const sn = $('setoverlay') && $('setoverlay').querySelector('.setnote');
+    if (sn) sn.insertAdjacentHTML('beforebegin', '<div class="setrow" id="setacct"><div class="setlbl" id="setacctl"></div><button type="button" class="skipbtn" id="setacctgo"></button></div>');
+    function setPaint() {
+      const l = $('setacctl'), b = $('setacctgo'); if (!l) return;
+      const who = window.RCData && RCData.whoAmI ? RCData.whoAmI() : '';
+      if (EDIT_KEY) { l.innerHTML = 'Google account<small>' + (who ? 'Signed in as ' + esc(who) + '. ' : '') + 'This device stays signed in as the owner.</small>'; b.textContent = 'Sign out'; }
+      else { l.innerHTML = 'Is this your Rolling Credits?<small>Sign in with the Google account that owns it to add movies and edit notes.</small>'; b.textContent = 'Sign in with Google'; }
+    }
+    setPaint();
+    $('setacctgo').onclick = () => {
+      if (EDIT_KEY) { lockEdit(); return; }
+      const b = $('setacctgo'); b.disabled = true; b.textContent = 'Signing in…';
+      google.script.run.withSuccessHandler(json => { b.disabled = false; applyUnlock('google', json); })
+        .withFailureHandler(err => { b.disabled = false; setPaint(); const l = $('setacctl').querySelector('small'); if (l) l.textContent = '⚠️ ' + ((err && err.message) || 'Try again.'); })
+        .notesUnlock('google');
+    };
+    syncOwnerUi();
+  }
+
+
+  /* ---- v45 (Daniel, Dec 11: "it doesn't really slide"): on phones the menu follows your finger. Drag from the left edge to pull it out,
+     drag it back to put it away; let go past halfway (or flick) and it finishes, otherwise it springs back. ☰ still opens it. ---- */
+  { const phone = matchMedia('(max-width: 700px)'), bd = $('bd'), scrim = $('bdscrim');
+    let G = null;
+    const isOpen = () => document.body.classList.contains('bdo');
+    const otherOpen = () => [...document.querySelectorAll('.overlay.open')].some(o => o.id !== 'overlay');
+    addEventListener('touchstart', e => {
+      G = null; if (!phone.matches || e.touches.length > 1 || otherOpen()) return;
+      const t = e.touches[0], o = isOpen();
+      if (!o && t.clientX > 28) return;
+      G = { x: t.clientX, y: t.clientY, o, t: Date.now(), h: false, lx: t.clientX, lt: Date.now(), v: 0, W: bd.offsetWidth || 300 };
+      e.stopPropagation();   // the old swipe check (open/close on lift only) stays out of it
+    }, { capture: true, passive: true });
+    addEventListener('touchmove', e => {
+      if (!G) return; const t = e.touches[0], dx = t.clientX - G.x, dy = t.clientY - G.y;
+      if (!G.h) {
+        if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { G = null; return; }   // scrolling up and down
+        if (Math.abs(dx) < 8) return;
+        if (G.o && dx > 0) return;   // already open: only a pull to the left closes it
+        G.h = true; document.body.classList.add('bddrag');
+      }
+      e.preventDefault(); e.stopPropagation();
+      const now = Date.now(); if (now > G.lt) { G.v = (t.clientX - G.lx) / (now - G.lt); G.lx = t.clientX; G.lt = now; }
+      const off = Math.max(-G.W, Math.min(0, (G.o ? 0 : -G.W) + dx));
+      G.off = off; bd.style.transform = 'translateX(' + off + 'px)'; scrim.style.opacity = String(1 + off / G.W);
+    }, { capture: true, passive: false });
+    const end = e => {
+      if (!G) return; const g = G; G = null; if (!g.h) return;
+      e.stopPropagation();
+      const want = g.v > .35 ? true : g.v < -.35 ? false : g.off > -g.W / 2;
+      document.body.classList.remove('bddrag'); void bd.offsetWidth;   // let it glide from where your finger left it
+      bd.style.transform = ''; scrim.style.opacity = '';
+      if (want && !g.o) $('btmenu').click(); else if (!want && g.o) scrim.click();
+    };
+    addEventListener('touchend', end, { capture: true }); addEventListener('touchcancel', end, { capture: true });
+  }
+
+
+  /* v46: phone Pick one shows ↩ while shuffled (the button is just an icon there) */
+  { const rr3 = renderRecs; renderRecs = function () { rr3(); const b = $('capick'); if (b) b.classList.toggle('shuf', !!shuffled);
+    if (matchMedia('(max-width: 700px)').matches) document.querySelectorAll('#cards .card .pred').forEach(x => { x.textContent = x.textContent.replace(/likely /, ''); }); }; }
+
+
+  /* ---- v47 (Daniel, Dec 11): every Coming Attractions filter lives in one menu by the search bar (PC) / behind the sort icon (phone):
+     Sort, Time I have, Genre and Decade. "Pick one for me" is gone (the wheel covers it). ---- */
+  { const m = $('casortm'), cb = $('casortb'), gf = $('gfilter'), df = $('dfilter');
+    const chips = (sel, key) => [...sel.options].map(o => '<button type="button" class="cachip' + (o.value === sel.value ? ' on' : '') + '" data-' + key + '="' + esc(o.value) + '">'
+      + esc(o.value === '' ? 'Any' : o.textContent) + '</button>').join('');
+    const extra = () => {
+      m.querySelectorAll('.caxf').forEach(x => x.remove());
+      m.insertAdjacentHTML('beforeend', '<div class="caxf"><hr><h6>GENRE</h6><div class="cachips">' + chips(gf, 'cg') + '</div>'
+        + '<hr><h6>DECADE</h6><div class="cachips">' + chips(df, 'cd') + '</div></div>');
+    };
+    const label = () => {
+      const f = [gf.value ? gf.options[gf.selectedIndex].textContent : '', df.value ? df.options[df.selectedIndex].textContent : ''].filter(Boolean);
+      if (f.length) { const a = cb.querySelector('span'); const t = a && a.previousSibling; if (t && t.nodeType === 3) t.textContent = t.textContent.replace(/\s+$/, ''); cb.insertBefore(document.createTextNode(' · ' + f.join(' · ') + ' '), a); }
+      $('btsort').classList.toggle('dot', !!(f.length || !['', '0'].includes($('tlimit').value)));
+    };
+    cb.addEventListener('click', () => { if (!m.hidden) extra(); label(); });
+    m.addEventListener('click', e => {
+      const b = e.target.closest('[data-cg],[data-cd]'); if (!b) return;
+      e.stopPropagation();
+      const sel = b.dataset.cg != null ? gf : df; sel.value = b.dataset.cg != null ? b.dataset.cg : b.dataset.cd;
+      sel.dispatchEvent(new Event('change'));
+      m.hidden = true; cb.setAttribute('aria-expanded', 'false'); $('btsort').classList.remove('on');
+    }, true);
+    [gf, df, $('rsort'), $('tlimit')].forEach(x => x.addEventListener('change', () => setTimeout(label, 0)));
+    label();
+  }
+
+
+  /* ---- v48 (Daniel, Dec 11): no left panel on the PC. One row: COMING ATTRACTIONS, then the two lists, then Spin the wheel at the right.
+     New names: "My To Be Watched List" and "Picked for You" (was Something new). ---- */
+  { const ft = document.querySelector('#overlay .tab[data-t="folder"]'), fr = document.querySelector('#overlay .tab[data-t="fresh"]');
+    if (ft) ft.textContent = 'My To Be Watched List'; if (fr) fr.textContent = 'Picked for You'; }
+
+
+  /* ---- v49 (Daniel, Dec 11): the Picking Hat. New people with a small log get a quick taste quiz the first time they open Coming Attractions:
+     rate well-known movies (Haven't seen / Didn't like / Liked it / Loved it), then name up to 3 they love. Saved in the sheet's Skipped tab as
+     kind "rated:<score>", so the score guesses and Picked for You learn from it. Settings → "Hone my picks" runs it again. b.html?hat=1 opens it. ---- */
+  { const HAT = [[278, 'The Shawshank Redemption', 1994], [238, 'The Godfather', 1972], [680, 'Pulp Fiction', 1994], [155, 'The Dark Knight', 2008], [13, 'Forrest Gump', 1994],
+      [129, 'Spirited Away', 2001], [597, 'Titanic', 1997], [603, 'The Matrix', 1999], [329, 'Jurassic Park', 1993], [289, 'Casablanca', 1942], [348, 'Alien', 1979],
+      [10625, 'Mean Girls', 2004], [419430, 'Get Out', 2017], [313369, 'La La Land', 2016], [76341, 'Mad Max: Fury Road', 2015], [194, 'Amélie', 2001], [496243, 'Parasite', 2019], [105, 'Back to the Future', 1985]];
+    const SC = [['4', 'Didn’t like it'], ['6', 'It’s complicated'], ['7.5', 'Liked it'], ['9.5', 'Loved it'], ['0', 'Haven’t seen it'], ['00', 'Don’t remember']];
+    const seenKey = () => 'rc_hat_' + ((window.RCS && RCS.id) || '');
+    let Q = null;
+    document.body.insertAdjacentHTML('beforeend', '<div class="overlay" id="hatoverlay"><div class="npanel hatpanel" role="dialog" aria-labelledby="hattitle">'
+      + '<div class="phead"><h2 id="hattitle">The Picking Hat</h2><button class="close" id="hatclose" aria-label="Close">×</button></div><div class="hatbody" id="hatbody"></div></div></div>');
+    const hatSvg = '<svg class="hatsvg" viewBox="0 0 120 96" aria-hidden="true"><path d="M60 6 C52 6 44 28 40 54 L80 54 C76 28 68 6 60 6Z" fill="#1B1B1D" stroke="#D9D9D9" stroke-width="3"/>'
+      + '<rect x="38" y="46" width="44" height="9" rx="2" fill="#D9D9D9"/><ellipse cx="60" cy="62" rx="54" ry="12" fill="#1B1B1D" stroke="#D9D9D9" stroke-width="3"/>'
+      + '<path d="M60 14 l2.4 5 5.4.6-4 3.7 1.1 5.4-4.9-2.7-4.9 2.7 1.1-5.4-4-3.7 5.4-.6z" fill="#D9D9D9"/><circle cx="24" cy="22" r="2" fill="#D9D9D9"/><circle cx="98" cy="30" r="2.4" fill="#D9D9D9"/><circle cx="104" cy="12" r="1.6" fill="#D9D9D9"/></svg>';
+    const body = () => $('hatbody');
+    function hatOpen() {
+      Q = { step: 'intro', i: 0, ans: {}, info: {}, love: [], res: [], busy: false };
+      $('hatoverlay').classList.add('open'); paint();
+      google.script.run.withSuccessHandler(j => { try { JSON.parse(j).forEach(m => { Q.info[m.id] = m; }); } catch (e) {} if (Q.step === 'rate') paint(); })
+        .withFailureHandler(() => {}).quizInfo(HAT.map(h => h[0]).join(','));
+    }
+    const hatShut = () => {
+      $('hatoverlay').classList.remove('open'); try { localStorage.setItem(seenKey(), '1'); } catch (e) {}
+      /* v51: closing part way keeps what you already answered */
+      if (Q && !Q.saved && !Q.busy && (Object.keys(Q.ans).length || Q.love.length)) {
+        const items = HAT.filter(h => Q.ans[h[0]] != null).map(h => ({ id: h[0], title: h[1], score: Number(Q.ans[h[0]]) })).concat(Q.love.map(m => ({ id: m.id, title: m.title, score: 9.5 })));
+        Q.saved = true; google.script.run.withFailureHandler(() => {}).quizSave(EDIT_KEY, JSON.stringify(items));
+      }
+    };
+    function paint() {
+      const b = body(); if (!b) return;
+      if (Q.step === 'intro') {
+        b.innerHTML = '<div class="hatintro">' + hatSvg + '<p class="hatbig">Let the hat get to know you.</p><p>Rate a few well-known movies (skip any you haven’t seen), then name up to three you love. '
+          + 'It takes about a minute, and it makes your score guesses and <b>Picked for You</b> much better while your log is small.</p>'
+          + '<div class="hatnav"><button type="button" class="hatbtn" data-hat="later">Not now</button><button type="button" class="hatbtn on" data-hat="go">Start</button></div></div>';
+        return;
+      }
+      if (Q.step === 'rate') {
+        const h = HAT[Q.i], m = Q.info[h[0]] || {}, a = Q.ans[h[0]];
+        b.innerHTML = '<div class="hatprog"><span style="width:' + Math.round(Q.i / HAT.length * 100) + '%"></span></div><div class="hatcount">' + (Q.i + 1) + ' of ' + HAT.length + '</div>'
+          + '<div class="hatmovie">' + (m.poster ? '<img src="' + esc(m.poster) + '" alt="">' : '<div class="hatph">' + esc(h[1]) + '</div>') + '<div class="hattt">' + esc(h[1]) + ' <span>(' + h[2] + ')</span></div></div>'
+          + '<div class="hatopts">' + SC.map(o => '<button type="button" class="hatbtn' + (a === o[0] ? ' on' : '') + '" data-sc="' + o[0] + '">' + o[1] + '</button>').join('') + '</div>'
+          + '<p class="hatcalm">No wrong answers. Not sure? Tap Don’t remember. You can redo this anytime from Settings.</p>'
+          + '<div class="hatnav"><button type="button" class="hatlink" data-hat="back"' + (Q.i ? '' : ' disabled') + '>‹ Back</button><button type="button" class="hatlink" data-hat="skipall">Done rating, next part ›</button></div>';
+        const nx = HAT[Q.i + 1]; if (nx && Q.info[nx[0]] && Q.info[nx[0]].poster) { const im = new Image(); im.src = Q.info[nx[0]].poster; }
+        return;
+      }
+      if (Q.step === 'love') {
+        b.innerHTML = '<p class="hatbig">Name up to three movies you love.</p><div class="hatsearch"><input id="hatq" type="search" placeholder="Search a title…" autocomplete="off"></div>'
+          + '<div class="hatchips" id="hatchips"></div><div class="hatres" id="hatres"></div>'
+          + '<div class="hatnav"><button type="button" class="hatlink" data-hat="back">‹ Back</button><button type="button" class="hatbtn on" data-hat="save" id="hatsave">Done</button></div>';
+        const qi = $('hatq'); qi.value = Q.q || ''; setTimeout(() => qi.focus(), 50);
+        let t = 0; qi.oninput = () => { Q.q = qi.value; clearTimeout(t); t = setTimeout(find, 400); };
+        qi.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(t); find(); } };
+        loveParts(); return;
+      }
+      if (Q.step === 'done') {
+        const n = Object.values(Q.ans).filter(x => Number(x) > 0).length + Q.love.length;
+        b.innerHTML = '<div class="hatintro">' + hatSvg + '<p class="hatbig">The hat has spoken.</p><p>' + n + ' movie' + (n === 1 ? '' : 's') + ' saved to your taste. <b>Picked for You</b> is being refilled now; give it a minute.'
+          + ' You can run this again any time from Settings → Hone my picks.</p><div class="hatnav"><button type="button" class="hatbtn on" data-hat="see">See Picked for You</button></div></div>';
+      }
+    }
+    /* v51: only the chips and results redraw, so the search box keeps your typing and focus (Daniel's second search went nowhere on PC) */
+    function loveParts() {
+      const c = $('hatchips'), r = $('hatres'); if (!c || !r) return;
+      c.innerHTML = Q.love.map((m, k) => '<span class="hatchip">' + esc(m.title) + (m.year ? ' (' + esc(m.year) + ')' : '') + '<button type="button" data-unlove="' + k + '" aria-label="Remove">×</button></span>').join('')
+        + (Q.love.length >= 3 ? '<span class="hatnote">That’s three. Tap Done.</span>' : '');
+      r.innerHTML = Q.searching ? '<div class="hatnote">Searching…</div>' : Q.res.map((x, k) => '<button type="button" class="hatr" data-love="' + k + '">' + (x.poster ? '<img src="' + esc(x.poster) + '" alt="">' : '<span class="hatrph"></span>')
+        + '<span><b>' + esc(x.title) + '</b>' + (x.year ? ' (' + esc(x.year) + ')' : '') + (x.director ? '<small>' + esc(x.director) + '</small>' : '') + '</span></button>').join('')
+        + (Q.noHit ? '<div class="hatnote">Nothing found for that. Try another spelling.</div>' : '');
+      const sv = $('hatsave'); if (sv) { sv.textContent = Q.busy ? 'Saving…' : 'Done'; sv.disabled = Q.busy; }
+    }
+    function find() {
+      const q = (Q.q || '').trim(); Q.noHit = false; if (q.length < 2) { Q.res = []; Q.searching = false; loveParts(); return; }
+      Q.searching = true; loveParts();
+      google.script.run.withSuccessHandler(j => { if ((Q.q || '').trim() !== q) return; Q.searching = false; try { Q.res = JSON.parse(j).slice(0, 5); } catch (e) { Q.res = []; } Q.noHit = !Q.res.length; loveParts(); })
+        .withFailureHandler(() => { Q.searching = false; Q.res = []; loveParts(); const r = $('hatres'); if (r) r.innerHTML = '<div class="hatnote">TMDB didn’t answer. Try again in a moment.</div>'; }).searchMovies(q, '');
+    }
+    function save() {
+      if (Q.busy) return; Q.busy = true; loveParts();
+      const items = HAT.filter(h => Q.ans[h[0]] != null).map(h => ({ id: h[0], title: h[1], score: Number(Q.ans[h[0]]) })).concat(Q.love.map(m => ({ id: m.id, title: m.title, score: 9.5 })));
+      google.script.run.withSuccessHandler(() => { Q.busy = false; Q.saved = true; Q.step = 'done'; try { localStorage.setItem(seenKey(), '1'); } catch (e) {} paint(); })
+        .withFailureHandler(err => { Q.busy = false; loveParts(); const p = document.createElement('div'); p.className = 'lgmsg'; p.textContent = (err && err.message) || 'Couldn’t save. Try again.'; body().appendChild(p); })
+        .quizSave(EDIT_KEY, JSON.stringify(items));
+    }
+    $('hatoverlay').addEventListener('click', e => {
+      if (e.target.id === 'hatclose') { hatShut(); return; }
+      if (e.target.id === 'hatoverlay') return;   // v51: a stray click outside no longer closes it
+      const sc = e.target.closest('[data-sc]'); if (sc) { Q.ans[HAT[Q.i][0]] = sc.dataset.sc; if (Q.i < HAT.length - 1) Q.i++; else Q.step = 'love'; paint(); return; }
+      const lv = e.target.closest('[data-love]'); if (lv) { const r = Q.res[Number(lv.dataset.love)]; if (r && Q.love.length < 3 && !Q.love.some(x => String(x.id) === String(r.id))) Q.love.push(r); Q.res = []; Q.q = ''; Q.noHit = false;
+        const qi = $('hatq'); if (qi) { qi.value = ''; if (Q.love.length < 3) qi.focus(); } loveParts(); return; }
+      const ul = e.target.closest('[data-unlove]'); if (ul) { Q.love.splice(Number(ul.dataset.unlove), 1); loveParts(); return; }
+      const h = e.target.closest('[data-hat]'); if (!h || h.disabled) return;
+      const a = h.dataset.hat;
+      if (a === 'later') hatShut();
+      else if (a === 'go') { Q.step = 'rate'; paint(); }
+      else if (a === 'skipall') { Q.step = 'love'; paint(); }
+      else if (a === 'back') { if (Q.step === 'love') { Q.step = 'rate'; Q.i = HAT.length - 1; } else if (Q.i) Q.i--; paint(); }
+      else if (a === 'save') save();
+      else if (a === 'see') { hatShut(); showTab('ca'); const ft = document.querySelector('#overlay .tab[data-t="fresh"]'); if (ft) ft.click(); scrollTo(0, 0); }
+    });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('hatoverlay').classList.contains('open')) hatShut(); });
+    /* first visit to Coming Attractions with a small log (owner only) */
+    const st0 = showTab; showTab = function (t) { st0(t);
+      if (t === 'ca' && EDIT_KEY && MOVIES.length < 30) { let seen = '1'; try { seen = localStorage.getItem(seenKey()); } catch (e) {} if (!seen) setTimeout(hatOpen, 300); } };
+    window.rcShowTab = showTab;
+    if (/[?&]hat=1\b/.test(location.search)) setTimeout(hatOpen, 800);
+    window.rcHat = hatOpen;
+    /* Settings: Hone my picks (owner) */
+    const sn = $('setoverlay') && $('setoverlay').querySelector('.setnote');
+    if (sn) sn.insertAdjacentHTML('beforebegin', '<div class="setrow" id="sethat"><div class="setlbl">Hone my picks<small>A one-minute taste quiz that sharpens your score guesses and Picked for You.</small></div>'
+      + '<button type="button" class="skipbtn" id="sethatgo">🎩 Open the Picking Hat</button></div>');
+    const hp = () => { const r = $('sethat'); if (r) r.hidden = !EDIT_KEY; }; hp();
+    $('setbtn') && $('setbtn').addEventListener('click', () => setTimeout(hp, 0));
+    $('sethatgo').onclick = () => { $('setoverlay').classList.remove('open'); hatOpen(); };
+  }
+
+
+  /* ---- v49: FAQ (Daniel, Dec 11: "the FAQ is born"). In the ☰ menu under Settings. Add new questions to FAQ below. ---- */
+  { const FAQ = [
+      ['How does Rolling Credits pick movies for me?',
+       '<p><b>Your score guess</b> (“You’d give it 7.6”) starts from your average rating. It then moves up or down by how you’ve rated the movie’s director, its top actors, its cinematographer and its genres. People you’ve only rated once or twice count for less, so one great movie doesn’t swing everything.</p>'
+       + '<p>While your log is small (under 60 rated movies), the guess also leans on the crowd’s TMDB rating. As your log grows it leans more and more on your own taste.</p>'
+       + '<p><b>Picked for You</b> refreshes about every 3 days. It takes up to 30 of your favorites (8.5 and up, one per director) and asks TMDB which movies are recommended for each. It keeps the well-liked ones (at least 300 votes and a 6.4 TMDB rating), drops anything you’ve watched, rated or skipped, and puts them in order by your score guess. A movie that comes up for several of your favorites gets a small boost.</p>'
+       + '<p><b>Spin the wheel</b> is pure luck. It picks a decade and a genre, finds real movies on TMDB at the level you choose (Crowd pleaser, Mixed or Deep cut), skips the ones you’ve seen or already have on your list, and lands on one.</p>'],
+      ['What is the Picking Hat?',
+       '<p>A one-minute taste quiz. You rate some well-known movies (Didn’t like it, It’s complicated, Liked it, Loved it, Haven’t seen it, or Don’t remember. There are no wrong answers) and name up to three you love. Those answers count like movies in your log, so your score guesses and Picked for You get better right away. It pops up the first time you open Coming Attractions while your log is small, and you can run it again from Settings → Hone my picks.</p>'],
+    ];
+    document.body.insertAdjacentHTML('beforeend', '<div class="overlay" id="faqoverlay"><div class="npanel faqpanel" role="dialog" aria-labelledby="faqtitle">'
+      + '<div class="phead"><h2 id="faqtitle">FAQ</h2><button class="close" id="faqclose" aria-label="Close">×</button></div><div class="faqbody">'
+      + FAQ.map((f, k) => '<details class="faq"' + (k ? '' : ' open') + '><summary>' + f[0] + '</summary>' + f[1] + '</details>').join('') + '</div></div></div>');
+    const faqOpen = () => $('faqoverlay').classList.add('open'), faqShut = () => $('faqoverlay').classList.remove('open');
+    $('faqoverlay').addEventListener('click', e => { if (e.target.id === 'faqoverlay' || e.target.id === 'faqclose') faqShut(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('faqoverlay').classList.contains('open')) faqShut(); });
+    const placeFaq = () => { const g = document.querySelector('#bdtools [data-bdgo="setbtn"]'); if (g && !$('bdfaq')) g.insertAdjacentHTML('afterend', '<button class="bdi tool" id="bdfaq">FAQ</button>'); };
+    placeFaq(); new MutationObserver(placeFaq).observe($('bdtools'), { childList: true });
+    document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#bdfaq')) { $('bdscrim').click(); setTimeout(faqOpen, 50); } });
+    window.rcFaq = faqOpen;
+  }
+
+
+  /* ---- v53 (Daniel, Dec 11): an empty Coming Attractions list offers the Picking Hat (owner), Spin the wheel, and + Add a movie (owner, Watch List) ---- */
+  { const rr4 = renderRecs; renderRecs = function () { rr4();
+      const c = $('cards'); if (!c || recTab === 'skipped' || c.querySelector('.card') || ($('q').value || '').trim()) return;
+      const fresh = recTab !== 'folder'; c.querySelectorAll('.empty').forEach(x => x.remove());
+      c.insertAdjacentHTML('beforeend', '<div class="caempty"><p>' + (fresh ? (EDIT_KEY ? 'Nothing picked for you yet. The Picking Hat gives it a head start.' : 'No picks yet.') : 'Your To Be Watched list is empty.') + '</p><div class="caemptyb">'
+        + (EDIT_KEY ? '<button type="button" class="hatbtn on" data-cae="hat">🎩 Try the Picking Hat</button>' : '')
+        + (EDIT_KEY && !fresh ? '<button type="button" class="hatbtn" data-cae="add">+ Add a movie</button>' : '') + '</div></div>');
+    };
+    $('cards').addEventListener('click', e => { const b = e.target.closest('[data-cae]'); if (!b) return;
+      if (b.dataset.cae === 'hat' && window.rcHat) rcHat(); else if (b.dataset.cae === 'spin') $('caspin').click(); else if (b.dataset.cae === 'add') $('addbtn').click(); });
+  }
+
+})();
 
 </script>
 <div id="rcboot" class="rcboot"><div class="rcspin"></div><div id="rcbootmsg">Loading movies…</div></div>

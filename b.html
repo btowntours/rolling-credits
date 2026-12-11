@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="css/phone.css">
 <link rel="stylesheet" href="css/b.css">
-<script>window.RC_B = true; document.documentElement.classList.add("rcb");</script>
+<script>window.RC_TEST = true; window.RC_B = true; document.documentElement.classList.add("rcb");</script>
 
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -2851,7 +2851,7 @@ const RCSET = (() => {
     + '<div class="setrow"><div class="setlbl">Opening animation<small>Plays the first time you open the site each day</small></div>' + seg('intro', [['curtains', 'Curtains'], ['clapper', 'Clapper'], ['off', 'Off']])
     + '<button type="button" class="skipbtn" id="setplay">Play it now</button></div>'
     + '<p class="setnote">These settings are saved on this device only.</p>'
-    + '<p class="setver">Rolling Credits version ' + ((window.RCS && RCS.version) || '') + (window.RC_B ? ' (B test)' : '') + '</p></div></div>';
+    + '<p class="setver">Rolling Credits version ' + ((window.RCS && RCS.version) || '') + (window.RC_TEST ? ' (B test)' : '') + '</p></div></div>';
   document.body.appendChild(ov);
   const paint = () => ov.querySelectorAll('.setseg').forEach(s => s.querySelectorAll('button').forEach(b => b.classList.toggle('on', String(st[s.dataset.k]) === b.dataset.v)));
   const apply = () => {
@@ -2921,7 +2921,7 @@ const RCSET = (() => {
 /* ---- Phone edition: version number in the marquee, shown only on the owner's own device ---- */
 (function verTag(){
   if (!window.RCS || !RCS.mine || !RCS.version) return;
-  const v = document.createElement('span'); v.className = 'rcver'; v.textContent = 'v' + RCS.version + (window.RC_B ? ' · B' : '');
+  const v = document.createElement('span'); v.className = 'rcver'; v.textContent = 'v' + RCS.version + (window.RC_TEST ? ' · B' : '');
   document.querySelector('.htitle').appendChild(v);
 })();
 /* ---- Phone edition: posters that didn't load (TMDB busy) are tried again a little later, up to 5 times ---- */
