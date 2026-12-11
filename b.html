@@ -9,9 +9,9 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#0E0E0F">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="css/phone.css?v=78">
-<link rel="stylesheet" href="css/b.css?v=78">
-<script>window.RC_TEST = true; document.documentElement.classList.add("rct"); window.RC_B = true; window.RC_BUILD = '78'; document.documentElement.classList.add("rcb");</script>
+<link rel="stylesheet" href="css/phone.css?v=80">
+<link rel="stylesheet" href="css/b.css?v=80">
+<script>window.RC_TEST = true; document.documentElement.classList.add("rct"); window.RC_B = true; window.RC_BUILD = '80'; document.documentElement.classList.add("rcb");</script>
 
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -598,7 +598,7 @@
   .hsp { display:inline-block; width:.9em; }
 </style></head>
 <body>
-<script src="js/splash.js?v=78"></script>
+<script src="js/splash.js?v=80"></script>
 <header><div class="lbtns"><button class="chartbtn" id="chartbtn">Stats</button><button class="viewbtn" id="viewbtn">Gallery</button></div><div class="htitle"><h1>ROLLING CREDITS</h1><div class="sub" id="sub"></div><div class="byline" id="byline"></div></div>
   <div class="hbtns"><a class="tmdbcred" href="https://www.themoviedb.org/" target="_blank" rel="noopener" title="This product uses the TMDB API but is not endorsed or certified by TMDB.">Powered by <b>TMDB</b></a><div class="hrow"><button class="penbtn" id="penbtn" title="Edit notes" aria-label="Edit notes"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button><button class="triviabtn" id="triviabtn">Games</button></div>
     <button class="recbtn" id="recbtn">Coming Attractions</button></div></header>
@@ -3740,40 +3740,77 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
     $('spingo').addEventListener('click', () => { if (phone.matches) document.querySelector('.spinbody').scrollTo({ top: 0, behavior: 'smooth' }); }, true);
   }
 
-  /* ---- v70 (Daniel, Dec 11: "like A, but instead of buttons, a sliding menu, kind of like the wheel on its side"). Phone only:
-     How well known / Decade / Genre are sideways dials under the wheel. Swipe a dial (or tap an item) and whatever stops in the middle window
-     is picked; items curve away and fade toward the edges. The dials drive the original controls (.spinwild, #spinlockd, #spinlockg),
-     so saving and spinning are unchanged. Foreign films = a switch. (Replaces v69's bar + sheet.) ---- */
+  /* ---- v70 (Daniel, Dec 11: "like A, but a sliding menu, kind of like the wheel on its side"); v79 ("like a cylinder", his 3D Revolve picture):
+     Phone only. How well known / Decade / Genre are 3D drums under the wheel: the words sit around a cylinder that turns on its upright axis,
+     so the front word faces you, the side words turn away and shrink, and the back of the drum shows through mirrored, a little higher (the drum
+     is tipped toward you). Drag a drum sideways (it coasts, then settles on a word) or tap a word to turn it to the front. The word in the front
+     window is picked. Long lists wrap all the way round. The drums drive the original controls (.spinwild, #spinlockd, #spinlockg). No fading. ---- */
   { const KN = [['safe', 'Crowd pleaser'], ['mixed', 'Mixed'], ['deep', 'Deep cut']];
-    const dial = (id, lab, items) => '<div class="spdial" id="' + id + '"><div class="spdlab">' + lab + '</div><div class="spdwin"></div><div class="spdtrack">'
-      + items.map(([v, t]) => '<button type="button" class="spdi" data-v="' + v + '">' + t + '</button>').join('') + '</div></div>';
-    document.querySelector('.spinleft').insertAdjacentHTML('beforeend', '<div class="spdials">'
-      + dial('spdk', 'How well known', KN)
-      + dial('spdd', 'Decade', [['', '🎲 Any']].concat(DECS.map((x, i) => [i, "'" + String(x).slice(2) + 's']).reverse()))   // v71: newest decade first
-      + dial('spdg', 'Genre', [['', '🎲 Any']].concat(WG.map((x, i) => [i, x[0]])))
+    const D = {
+      spdk: { lab: 'How well known', items: KN },
+      spdd: { lab: 'Decade', items: [['', '🎲 Any']].concat(DECS.map((x, i) => [i, "'" + String(x).slice(2) + 's']).reverse()) },   // v71: newest decade first
+      spdg: { lab: 'Genre', items: [['', '🎲 Any']].concat(WG.map((x, i) => [i, x[0]])) } };
+    const dial = id => '<div class="spdial" id="' + id + '"><div class="spdlab">' + D[id].lab + '</div><div class="spdcyl"><div class="spdwin"></div><div class="spdring">'
+      + D[id].items.map(([v, t], k) => '<button type="button" class="spdi" data-k="' + k + '" data-v="' + v + '">' + t + '</button>').join('') + '</div></div></div>';
+    document.querySelector('.spinleft').insertAdjacentHTML('beforeend', '<div class="spdials">' + Object.keys(D).map(dial).join('')
       + '<label class="spsrow">Sometimes a foreign-language film <span class="spssw"><input type="checkbox" id="spsl"><span></span></span></label></div>');
     const cur = { spdk: () => WILD, spdd: () => $('spinlockd').value, spdg: () => $('spinlockg').value };
     const set = { spdk: v => { const w = document.querySelector('.spinwild [data-w="' + v + '"]'); if (w) w.click(); },
       spdd: v => { $('spinlockd').value = v; $('spinlockd').dispatchEvent(new Event('change')); },
       spdg: v => { $('spinlockg').value = v; $('spinlockg').dispatchEvent(new Event('change')); } };
-    const track = id => $(id).querySelector('.spdtrack');
-    /* curve + fade by distance from the middle */
-    const shade = id => { const t = track(id), mid = t.scrollLeft + t.clientWidth / 2; let best = null, bd = 1e9;
-      t.querySelectorAll('.spdi').forEach(b => { const c = b.offsetLeft + b.offsetWidth / 2, d = (c - mid) / 104, a = Math.min(Math.abs(d), 3);
-        b.style.transform = 'rotateY(' + (Math.max(-3, Math.min(3, d)) * -22) + 'deg) scale(' + (1 - a * .1) + ')'; b.style.opacity = '1';   // v78: no fading (Daniel)
-        if (Math.abs(c - mid) < bd) { bd = Math.abs(c - mid); best = b; } });
-      t.querySelectorAll('.spdi.on').forEach(b => b !== best && b.classList.remove('on')); if (best) best.classList.add('on'); return best; };
-    const goTo = (id, v, smooth) => { const t = track(id), b = t.querySelector('.spdi[data-v="' + v + '"]') || t.querySelector('.spdi'); if (!b) return;
-      t.scrollTo({ left: b.offsetLeft + b.offsetWidth / 2 - t.clientWidth / 2, behavior: smooth ? 'smooth' : 'auto' }); shade(id); };
-    Object.keys(cur).forEach(id => { const t = track(id); let tm = 0;
-      t.addEventListener('scroll', () => { shade(id); clearTimeout(tm); tm = setTimeout(() => { const b = shade(id); if (b && b.dataset.v !== String(cur[id]())) set[id](b.dataset.v); }, 140); }, { passive: true });
-      t.addEventListener('click', e => { const b = e.target.closest('.spdi'); if (b) goTo(id, b.dataset.v, true); }); });
-    const sync = () => { Object.keys(cur).forEach(id => goTo(id, cur[id](), false)); $('spsl').checked = $('spinlang').checked; };
+    const TILT = 6, WINTOP = 35;   // degrees the drum leans toward you, so its back shows above the front
+    Object.keys(D).forEach(id => {
+      const d = D[id], n = d.items.length; d.step = 360 / Math.max(n, 8); d.wrap = n * d.step >= 320; d.rot = 0;
+      d.el = $(id); d.ring = d.el.querySelector('.spdring'); d.btns = [...d.ring.children];
+    });
+    /* lay the words round the drum; R comes from the drum's width so it always fits the screen */
+    const layout = id => { const d = D[id], w = d.el.querySelector('.spdcyl').clientWidth || 300;
+      d.R = Math.max(60, Math.min(150, w / 2 - 6));
+      const iw = Math.min(124, 2 * d.R * Math.tan(d.step * Math.PI / 360) + 6);
+      d.ring.style.top = (WINTOP - d.R * Math.sin(TILT * Math.PI / 180)) + 'px';   // tipping the drum lowers its front: lift it so the front word sits in the window
+      d.el.querySelector('.spdwin').style.width = (iw + 10) + 'px';
+      d.btns.forEach((b, k) => { b.style.width = iw + 'px'; b.style.marginLeft = (-iw / 2) + 'px'; b.style.transform = 'rotateY(' + (k * d.step) + 'deg) translateZ(' + d.R + 'px)'; });
+      paint(id); };
+    const norm = a => ((a % 360) + 360) % 360;
+    const near = id => { const d = D[id], n = d.btns.length; let k = Math.round(d.rot / d.step); return d.wrap ? ((k % n) + n) % n : Math.max(0, Math.min(n - 1, k)); };
+    const paint = id => { const d = D[id];
+      d.ring.style.transform = 'translateZ(' + (-d.R) + 'px) rotateX(' + (-TILT) + 'deg) rotateY(' + (-d.rot) + 'deg)';
+      const f = near(id);
+      d.btns.forEach((b, k) => { const a = norm(k * d.step - d.rot); b.classList.toggle('on', k === f); b.classList.toggle('back', a > 90 && a < 270); }); };
+    /* turn to a word: the shortest way round on a wrapping drum */
+    const turnTo = (id, k, ms) => { const d = D[id]; let target = k * d.step;
+      if (d.wrap) { const diff = ((target - d.rot) % 360 + 540) % 360 - 180; target = d.rot + diff; }
+      anim(id, target, ms); };
+    const anim = (id, target, ms) => { const d = D[id]; cancelAnimationFrame(d.raf);
+      if (!ms || matchMedia('(prefers-reduced-motion: reduce)').matches) { d.rot = target; paint(id); return settle(id); }
+      const a0 = d.rot, t0 = performance.now();
+      const tick = t => { const x = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - x, 3); d.rot = a0 + (target - a0) * e; paint(id);
+        if (x < 1) d.raf = requestAnimationFrame(tick); else settle(id); };
+      d.raf = requestAnimationFrame(tick); };
+    const settle = id => { const b = D[id].btns[near(id)]; if (b && b.dataset.v !== String(cur[id]())) set[id](b.dataset.v); };
+    /* drag: about one word per word-width of finger travel; let go and it coasts, then lands on the nearest word */
+    Object.keys(D).forEach(id => { const d = D[id], cyl = d.el.querySelector('.spdcyl'); let drag = null;
+      cyl.addEventListener('pointerdown', e => { cancelAnimationFrame(d.raf); drag = { x: e.clientX, r: d.rot, moved: false, t: performance.now(), v: 0, lx: e.clientX }; cyl.setPointerCapture(e.pointerId); });
+      cyl.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x; if (Math.abs(dx) > 6) drag.moved = true;
+        const now = performance.now(); drag.v = (e.clientX - drag.lx) / Math.max(1, now - drag.t); drag.lx = e.clientX; drag.t = now;
+        let r = drag.r - dx * 180 / (Math.PI * d.R); if (!d.wrap) r = Math.max(-d.step * .4, Math.min((d.btns.length - 1 + .4) * d.step, r));
+        d.rot = r; paint(id); });
+      const up = e => { if (!drag) return; const g = drag; drag = null;
+        if (!g.moved) { const b = document.elementFromPoint(e.clientX, e.clientY); const t = b && b.closest && b.closest('.spdi');
+          if (t && d.el.contains(t)) return turnTo(id, +t.dataset.k, 450); return; }
+        let r = d.rot - g.v * 260 * 180 / (Math.PI * d.R);   // coast
+        let k = Math.round(r / d.step); if (!d.wrap) k = Math.max(0, Math.min(d.btns.length - 1, k));
+        anim(id, k * d.step, 500); };
+      cyl.addEventListener('pointerup', up); cyl.addEventListener('pointercancel', up);
+    });
+    const sync = () => Object.keys(D).forEach(id => { layout(id); const k = D[id].items.findIndex(x => String(x[0]) === String(cur[id]())); D[id].rot = Math.max(0, k) * D[id].step; paint(id); });
     $('spsl').onchange = () => { $('spinlang').checked = $('spsl').checked; $('spinlang').dispatchEvent(new Event('change')); };
-    /* the dials can only be placed once the wheel is on screen */
-    new MutationObserver(() => { if ($('spinoverlay').classList.contains('open')) requestAnimationFrame(sync); }).observe($('spinoverlay'), { attributes: true, attributeFilter: ['class'] });
+    /* the drums can only be measured once the wheel is on screen */
+    new MutationObserver(() => { if ($('spinoverlay').classList.contains('open')) requestAnimationFrame(() => { sync(); $('spsl').checked = $('spinlang').checked; }); })
+      .observe($('spinoverlay'), { attributes: true, attributeFilter: ['class'] });
     addEventListener('resize', () => { if ($('spinoverlay').classList.contains('open')) sync(); });
   }
+
 
   /* ---- v44 (Daniel, Dec 11): no more Owner mode / Leave Owner mode. The owner's device remembers it's theirs (rc_mine), so their buttons
      (+ Add a movie and the rest) always show. Google only lends a website a pass for about an hour; if it ran out, the next owner tap
@@ -4113,9 +4150,9 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
 
 </script>
 <div id="rcboot" class="rcboot"><div class="rcspin"></div><div id="rcbootmsg">Loading movies…</div></div>
-<script src="js/rcdata.js?v=78"></script>
-<script src="js/rcserver.js?v=78"></script>
-<script src="js/import.js?v=78"></script>
-<script src="js/setup.js?v=78"></script>
-<script src="js/boot.js?v=78"></script>
+<script src="js/rcdata.js?v=80"></script>
+<script src="js/rcserver.js?v=80"></script>
+<script src="js/import.js?v=80"></script>
+<script src="js/setup.js?v=80"></script>
+<script src="js/boot.js?v=80"></script>
 </body></html>

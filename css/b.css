@@ -646,3 +646,15 @@ html.rct #bdspin, html.rct #spintitle { -webkit-user-select:none; user-select:no
 .gctoast { position:fixed; left:50%; bottom:90px; transform:translateX(-50%); z-index:99; background:#EDEDED; color:#111; font:700 14px Inter, Arial, sans-serif; padding:10px 18px; border-radius:999px; box-shadow:0 6px 20px rgba(0,0,0,.5); }
 /* v78 (Daniel: doesn't like the dark fade at both sides of the dials): no edge fade */
 @media (max-width:700px) { html.rct .spdtrack { -webkit-mask-image:none; mask-image:none; } }
+/* v79 (Daniel, Dec 11: "like it's a cylinder", his 3D Revolve picture): the dials are 3D drums (watch.js v70/v79 block). Replaces the v70 strip. */
+@media (max-width:700px) {
+  html.rct .spdial { grid-template-columns:62px minmax(0,1fr); }
+  html.rct .spdcyl { position:relative; height:74px; perspective:520px; perspective-origin:50% 50%; overflow:hidden; touch-action:pan-y; cursor:grab; -webkit-user-select:none; user-select:none; }
+  html.rct .spdring { position:absolute; left:50%; top:30px; width:0; height:36px; transform-style:preserve-3d; }
+  html.rct .spdcyl .spdi { position:absolute; left:0; top:0; height:36px; padding:0; border:0; background:transparent; color:var(--muted); font:600 14px Inter, Arial, sans-serif;
+    white-space:nowrap; backface-visibility:visible; -webkit-backface-visibility:visible; pointer-events:auto; cursor:pointer; overflow:visible; }
+  html.rct .spdcyl .spdi.on { color:var(--ink); font-weight:800; font-size:15px; }
+  html.rct .spdwin { left:50%; top:35px; bottom:auto; transform:translateX(-50%); width:116px; height:36px; z-index:2; }
+  html.rct .spdials { gap:0; }
+  html.rct .wheelbox { width:min(88vw, calc(100dvh - 420px), 400px); height:min(88vw, calc(100dvh - 420px), 400px); min-width:240px; min-height:240px; }
+}
