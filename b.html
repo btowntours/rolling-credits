@@ -3300,6 +3300,16 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
   new MutationObserver(() => { if (!document.body.classList.contains('bdo')) $('hmenu').setAttribute('aria-expanded', 'false'); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   hdr.querySelector('.hnav').addEventListener('click', e => { const b = e.target.closest('[data-hgo]'); if (b) $(b.dataset.hgo).click(); });
   const hs = hdr.querySelector('.hsearch');
+  /* v22 (Daniel picked mockup A): one slim bar, and at the right "Now showing" above the count */
+  hdr.querySelector('.hmain').insertAdjacentHTML('afterend', '<div class="hcount" aria-live="polite"><small>Now showing</small><b id="hcountn"></b></div>');
+  function hCount(){
+    if (WTAB === 'ca') { const n = document.querySelectorAll('#cards .card').length, t = (RECS.folder || []).length;
+      $('hcountn').textContent = recTab === 'folder' ? (n === t ? t : n + ' of ' + t) + ' to watch' : n + ' picks'; return; }
+    const t = ($('sub').firstChild ? $('sub').firstChild.textContent : $('sub').textContent).replace(/^\s*Now showing\s*/i, '').trim();
+    $('hcountn').textContent = t;
+  }
+  new MutationObserver(() => hCount()).observe($('sub'), { childList: true, characterData: true, subtree: true });
+  new MutationObserver(() => hCount()).observe($('cards'), { childList: true });
   hs.append($('gsort').closest('.gsortw') || $('gsort'), $('viewbtn'), $('setbtn'));
   const pc = matchMedia('(min-width: 701px)');
   function hSpot(){ if (pc.matches && $('qwrap').parentElement !== hs) hs.prepend($('qwrap')); setBarH(); }   // phone: layoutb puts search in the top bar
@@ -3332,7 +3342,8 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
   $('viewbtn').addEventListener('click', () => { if (WTAB !== 'w') showTab('w'); });
   const rr1 = renderRecs; renderRecs = function () { rr1(); wCounts(); };
   const ps0 = window.rcPcSync; window.rcPcSync = function () { if (ps0) ps0(); wCounts(); };
-  wCounts(); setBarH();
+  wCounts(); setBarH(); hCount();
+  $('cards') && document.addEventListener('click', e => { if (e.target.closest('[data-wtab]')) setTimeout(hCount, 0); });
 
   /* ---- v21 (Dec 11, Daniel): click a Coming Attractions movie to see its details ---- */
   document.body.insertAdjacentHTML('beforeend', '<div class="overlay" id="cadoverlay"><div class="npanel cadpanel" role="dialog" aria-labelledby="cadtitle">'

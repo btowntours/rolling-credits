@@ -218,3 +218,18 @@ body.rcw #cards .card[data-ck]:hover { border-color:#48484C; }
   .cad { grid-template-columns:1fr; gap:14px; }
   .cadpost { width:150px; }
 }
+/* v22 (Dec 11, Daniel picked mockup A): one slim bar. [round menu] [small sign] [long search] [sort] [Now showing / count]; everything 46px tall */
+.hcount { display:none; }
+@media (min-width: 701px) {
+  body.rcw header { padding:12px clamp(16px, 2.4vw, 40px) !important; gap:16px !important; align-items:center; flex-wrap:nowrap; }
+  body.rcw .hmenu { width:46px; height:46px; margin:0; border:1px solid #48484C; }
+  body.rcw header .htitle { margin:13px 6px 13px 13px !important; padding:5px 18px !important; }
+  body.rcw header h1 { font-size:clamp(20px, .6vw + 17px, 27px); white-space:nowrap; }
+  body.rcw header .sub, body.rcw header .byline, body.rcw header .rcver { display:none !important; }
+  body.rcw .hmain { flex:1; }
+  body.rcw .hsearch .qwrap { max-width:none; }
+  body.rcw .hsearch input#q, body.rcw .hsearch .gsort { height:46px; box-sizing:border-box; }
+  body.rcw .hcount { display:flex; flex-direction:column; align-items:flex-end; flex:none; line-height:1.15; white-space:nowrap; }
+  body.rcw .hcount small { font:800 10.5px Inter, Arial, sans-serif; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); }
+  body.rcw .hcount b { font:600 14px Inter, Arial, sans-serif; color:var(--ink); margin-top:3px; }
+}
