@@ -338,3 +338,6 @@ body.rcw #cards .card[data-ck]:hover { border-color:#48484C; }
 /* v41: same look too, not just the same box (a dim border made Details look smaller, a filled button made + Watch List look bigger) */
 .spincard .cadbtns button, .spincard .cadbtns button.on { background:transparent !important; color:var(--ink) !important; border:1.5px solid var(--bulb) !important; font-weight:600 !important; font-family:Inter, Arial, sans-serif !important; border-radius:999px; box-shadow:none !important; }
 .spincard .cadbtns button:hover:not(:disabled) { background:var(--bulb) !important; color:#111 !important; }
+/* v42: chips above and buttons below the wheel's result, centered */
+.spinroll { justify-content:center; }
+.spincard .cadbtns { justify-content:center; }
