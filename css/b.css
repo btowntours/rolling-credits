@@ -749,3 +749,8 @@ html.rct .bobask button.bobwin { display:block; width:100%; padding:4px 2px; bor
 html.rct .bobask button.bobwin span { display:block; margin-top:10px; height:44px; line-height:44px; border-radius:999px; background:var(--bulb); color:#111; font-weight:700; }
 html.rct .bobask:has(.bobwin) { cursor:pointer; }
 html.rct .bobask button.bobwin:hover span { filter:brightness(.9); }
+/* v90 (Daniel): after a few openings the wheel's menu item and title go plain (html.plainspin, watch.js v77/v90 block) */
+html.plainspin #bdspin .gcw, html.plainspin #bdspin .gcnew, html.plainspin #bdspin .gcsp, html.plainspin #spintitle .gcw, html.plainspin #spintitle .gcsp { display:none !important; }
+html.plainspin #bdspin .gct { font:inherit !important; background:none !important; color:inherit !important; -webkit-background-clip:border-box; background-clip:border-box; filter:none !important; animation:none !important; letter-spacing:inherit !important; }
+html.plainspin #spintitle .gct { font-family:inherit !important; font-weight:inherit !important; font-size:inherit !important; letter-spacing:inherit !important; background:none !important; color:inherit !important; -webkit-background-clip:border-box; background-clip:border-box; filter:none !important; animation:none !important; }
+html.plainspin #bdspin { display:block; }

@@ -9,9 +9,9 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#0E0E0F">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="css/phone.css?v=89">
-<link rel="stylesheet" href="css/b.css?v=89">
-<script>window.RC_TEST = true; document.documentElement.classList.add("rct"); window.RC_B = true; window.RC_BUILD = '89'; document.documentElement.classList.add("rcb");</script>
+<link rel="stylesheet" href="css/phone.css?v=90">
+<link rel="stylesheet" href="css/b.css?v=90">
+<script>window.RC_TEST = true; document.documentElement.classList.add("rct"); window.RC_B = true; window.RC_BUILD = '90'; document.documentElement.classList.add("rcb");</script>
 
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -598,7 +598,7 @@
   .hsp { display:inline-block; width:.9em; }
 </style></head>
 <body>
-<script src="js/splash.js?v=89"></script>
+<script src="js/splash.js?v=90"></script>
 <header><div class="lbtns"><button class="chartbtn" id="chartbtn">Stats</button><button class="viewbtn" id="viewbtn">Gallery</button></div><div class="htitle"><h1>ROLLING CREDITS</h1><div class="sub" id="sub"></div><div class="byline" id="byline"></div></div>
   <div class="hbtns"><a class="tmdbcred" href="https://www.themoviedb.org/" target="_blank" rel="noopener" title="This product uses the TMDB API but is not endorsed or certified by TMDB.">Powered by <b>TMDB</b></a><div class="hrow"><button class="penbtn" id="penbtn" title="Edit notes" aria-label="Edit notes"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button><button class="triviabtn" id="triviabtn">Games</button></div>
     <button class="recbtn" id="recbtn">Coming Attractions</button></div></header>
@@ -3682,13 +3682,25 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
   /* v75: Comic Neue (a free Comic Sans look-alike) for phones that don't have Comic Sans */
   document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Comic+Neue:wght@700&display=swap">');
   placeSpin(); new MutationObserver(placeSpin).observe($('bdnav'), { childList: true });
-  /* v77 secret (Daniel): hold SPIN the Wheel! (menu item or the popup title) for about a second to stop or restart the bling. Saved on this device. */
-  { let lpT = 0, lpDone = false;
-    const bling = off => { document.documentElement.classList.toggle('nobling', off); try { localStorage.setItem('rc_nobling', off ? '1' : '0'); } catch (e) {} };
-    try { bling(localStorage.getItem('rc_nobling') === '1'); } catch (e) {}
+  /* v77 secret (Daniel): hold SPIN the Wheel! (menu item or the popup title) for about a second to switch the bling off or on. Saved on this device.
+     v90 (Daniel): the bling wears off by itself. After PLAIN_AFTER openings of the wheel on this device, the menu item and the title become a plain
+     "Spin the Wheel" in the normal font (html.plainspin). The long press still flips it: it brings the bling back for good, or turns it off again.
+     rc_bling = 'on' / 'off' (chosen by long press) or empty (automatic); rc_spinopens counts openings. */
+  { const PLAIN_AFTER = 5;
+    let lpT = 0, lpDone = false;
+    const get = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+    const plainNow = () => { const b = get('rc_bling'); return b === 'off' || (b !== 'on' && (+get('rc_spinopens') || 0) >= PLAIN_AFTER); };
+    const apply = () => { const plain = plainNow(); document.documentElement.classList.toggle('plainspin', plain); document.documentElement.classList.remove('nobling');
+      document.querySelectorAll('#bdspin .gct, #spintitle .gct').forEach(t => { t.textContent = plain ? 'Spin the Wheel' : 'SPIN the Wheel!'; }); };
+    if (get('rc_nobling') === '1' && !get('rc_bling')) put('rc_bling', 'off');   // the old v77 "Bling off" choice carries over
+    apply(); new MutationObserver(apply).observe($('bdnav'), { childList: true });
+    /* count each time the wheel opens */
+    let wasOpen = false;
+    new MutationObserver(() => { const o = $('spinoverlay').classList.contains('open'); if (o && !wasOpen) { put('rc_spinopens', String((+get('rc_spinopens') || 0) + 1)); setTimeout(apply, 1500); } wasOpen = o; })
+      .observe($('spinoverlay'), { attributes: true, attributeFilter: ['class'] });
     const toast = t => { const d = document.createElement('div'); d.className = 'gctoast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 1800); };
     const start = e => { if (!e.target.closest || !e.target.closest('#bdspin, #spintitle')) return; lpDone = false; clearTimeout(lpT);
-      lpT = setTimeout(() => { lpDone = true; const off = !document.documentElement.classList.contains('nobling'); bling(off); toast(off ? 'Bling off' : 'Bling on ✨'); try { navigator.vibrate && navigator.vibrate(15); } catch (er) {} }, 800); };
+      lpT = setTimeout(() => { lpDone = true; const on = plainNow(); put('rc_bling', on ? 'on' : 'off'); apply(); toast(on ? 'Bling on ✨' : 'Bling off'); try { navigator.vibrate && navigator.vibrate(15); } catch (er) {} }, 800); };
     const stop = () => clearTimeout(lpT);
     document.addEventListener('pointerdown', start); ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => document.addEventListener(t, stop));
     document.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest('#bdspin, #spintitle')) e.preventDefault(); });
@@ -4275,9 +4287,9 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
 
 </script>
 <div id="rcboot" class="rcboot"><div class="rcspin"></div><div id="rcbootmsg">Loading movies…</div></div>
-<script src="js/rcdata.js?v=89"></script>
-<script src="js/rcserver.js?v=89"></script>
-<script src="js/import.js?v=89"></script>
-<script src="js/setup.js?v=89"></script>
-<script src="js/boot.js?v=89"></script>
+<script src="js/rcdata.js?v=90"></script>
+<script src="js/rcserver.js?v=90"></script>
+<script src="js/import.js?v=90"></script>
+<script src="js/setup.js?v=90"></script>
+<script src="js/boot.js?v=90"></script>
 </body></html>
