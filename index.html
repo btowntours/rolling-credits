@@ -3754,6 +3754,44 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
         .notesUnlock('google');
     };
     syncOwnerUi();
+
+    /* ---- v61 (Daniel, Dec 11: Heartbreak Ridge "notes are gone"): private notes only load after a Google sign-in, and Google's pass
+       lasts about an hour, so a later visit quietly showed no private notes. Now: if the pass has run out on the owner's device, a bar
+       says so and one tap ("Show my notes") gets a new pass and loads them. A website can't renew the pass without a tap (Google's rule). */
+    document.body.insertAdjacentHTML('beforeend', '<div id="rcnotesbar" class="rcnotesbar" hidden><span>🔒 Your private notes are hidden because your Google sign-in ran out.</span>'
+      + '<button type="button" id="rcnotesgo">Show my notes</button><button type="button" id="rcnotesx" aria-label="Hide">×</button></div>');
+    const nb = $('rcnotesbar'), nbShow = on => { nb.hidden = !on; document.body.classList.toggle('rcnb', on); };
+    const nbCheck = () => nbShow(mineHere() && !notesIn && !!window.RCS && !!RCS.ownerDevice && !!window.RCData && !RCData.signedIn());
+    const applied0 = applyUnlock; applyUnlock = function (p, json) { applied0(p, json); nbShow(false); };
+    const lock1 = lockEdit; lockEdit = function () { lock1(); nbShow(false); };
+    $('rcnotesx').onclick = () => nbShow(false);
+    $('rcnotesgo').onclick = () => {
+      const g = $('rcnotesgo'); g.disabled = true; g.textContent = 'Signing in…';
+      google.script.run.withSuccessHandler(json => { g.disabled = false; g.textContent = 'Show my notes'; applyUnlock('google', json); })
+        .withFailureHandler(err => { g.disabled = false; g.textContent = 'Try again'; nb.querySelector('span').textContent = '⚠️ ' + ((err && err.message) || 'Google sign-in didn’t work.'); })
+        .notesUnlock('google');
+    };
+    setTimeout(nbCheck, 1500);   // after the quiet sign-in check at load (autoUnlock) has had its chance
+
+    /* the note editor says when the saved private note isn't loaded, and a save then adds to it instead of replacing it */
+    const side0 = neSide; neSide = function (side) { side0(side);
+      if (side === 'priv' && !notesIn && mineHere()) $('nehint').textContent = 'Your saved private note isn’t loaded yet (Google sign-in ran out). Anything you type here is added to it, not swapped in.'; };
+    if (window.RCServer && RCServer.saveMovieEdit) { const save0 = RCServer.saveMovieEdit;
+      RCServer.saveMovieEdit = async function (pass, title, dateText, rating, review, priv) {
+        let p = String(priv || '').trim();
+        if (!notesIn && p) {
+          if (!RCData.signedIn()) await RCData.signIn();
+          const m = (RCS.movies || []).find(x => x.title === String(title).trim() && x.dateText === String(dateText));
+          const nid = RCS.notesId || await RCData.findNotes(RCS.id).catch(() => '');
+          if (nid && m && m.row) { RCS.notesId = nid;
+            const old = String((await RCData.loadNotes(nid))[m.row] || '').trim();
+            if (old) p = old.includes(p) ? old : old + '\n\n' + p; }
+        }
+        const r = await save0.call(this, pass, title, dateText, rating, review, p);
+        if (!notesIn) google.script.run.withSuccessHandler(json => applyUnlock('google', json)).withFailureHandler(() => {}).notesUnlock('google', true);
+        return r;
+      };
+    }
   }
 
 
