@@ -914,7 +914,8 @@ function render(){
     const c = typeof x==='string' ? x.localeCompare(y) : x-y;
     if (c) return sortDir*c;
     if (sortKey==='year' && a.rel !== b.rel) return sortDir*((a.rel || '') < (b.rel || '') ? -1 : 1);   // same year: by release date
-    return (b.date||0)-(a.date||0);   // otherwise newest watched first
+    if (sortKey==='date') return sortDir*((a.row||0)-(b.row||0));   // same day: by the order they were logged
+    return ((b.date||0)-(a.date||0)) || ((b.row||0)-(a.row||0));   // otherwise newest watched first
   });
   document.getElementById('sub').innerHTML = 'Now showing ' + list.length + (q ? ' of ' + MOVIES.length : '') + ' movies';
   document.querySelectorAll('th').forEach(th=>{
