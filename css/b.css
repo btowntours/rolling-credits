@@ -689,3 +689,8 @@ html.rct #bdspin, html.rct #spintitle { -webkit-user-select:none; user-select:no
   html.rct .wheelbox { width:min(88vw, calc(100dvh - 380px), 400px); height:min(88vw, calc(100dvh - 380px), 400px); }
 }
 @media (max-width:380px) { html.rct .spdseg button { font-size:12px; } html.rct .spdcyl .spdi, html.rct .spdcyl .spdi.on { font-size:14px; } }
+/* v84 (Daniel): the wheel popup's title is centred; the × stays at the right edge without pushing it off centre */
+html.rct .spinpanel .phead { position:relative; justify-content:center; }
+html.rct #spintitle { flex:1; justify-content:center; padding:0 44px; box-sizing:border-box; }
+html.rct .spinpanel .phead #spinclose { position:absolute; right:14px; top:50%; transform:translateY(-50%); }
+html.rct #spintitle .gcw, html.rct #spintitle .gcsp { width:30px; text-align:center; flex:none; }
