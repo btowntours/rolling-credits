@@ -3574,12 +3574,18 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
     + '<div class="phead"><h2 id="spintitle">Spin the wheel</h2><button class="close" id="spinclose" aria-label="Close">×</button></div>'
     + '<div class="spinbody"><div class="spinleft"><div class="wheelbox"><div class="wheelptr"></div>' + wheelSvg() + '<button type="button" class="spinhub" id="spingo">SPIN</button></div>'
     + '<div class="setseg spinwild" role="group" aria-label="How obscure"><button type="button" data-w="safe">Crowd pleaser</button><button type="button" data-w="mixed" class="on">Mixed</button><button type="button" data-w="deep">Deep cut</button></div>'
+    + '<div class="spinlocks"><label>Decade <select id="spinlockd"><option value="">🎲 Spin it</option>' + DECS.map((d, i) => '<option value="' + i + '">🔒 ' + d + 's</option>').join('') + '</select></label>'
+    + '<label>Genre <select id="spinlockg"><option value="">🎲 Spin it</option>' + WG.map((g, i) => '<option value="' + i + '">🔒 ' + g[0] + '</option>').join('') + '</select></label></div>'
     + '<label class="spinlang"><input type="checkbox" id="spinlang"> Sometimes a foreign-language film</label></div>'
     + '<div class="spinright" id="spinres"><div class="spinhint">Press SPIN. The inner ring picks a decade, the middle ring a genre, then the outer ring fills with real movies TMDB finds for that decade and genre, and spins to pick one. Anything you’ve watched, have on your Watch List or skipped is left out.</div></div></div></div></div>');
   const ROT = { d: 0, g: 0, m: 0 }; let WILD = 'mixed', SPIN_BUSY = false, SPIN_M = null;
   try { WILD = localStorage.getItem('rc_wild') || 'mixed'; $('spinlang').checked = localStorage.getItem('rc_wlang') !== '0'; } catch (e) {}
   const wildPaint = () => document.querySelectorAll('.spinwild button').forEach(b => b.classList.toggle('on', b.dataset.w === WILD)); wildPaint();
   document.querySelector('.spinwild').addEventListener('click', e => { const b = e.target.closest('[data-w]'); if (!b) return; WILD = b.dataset.w; wildPaint(); try { localStorage.setItem('rc_wild', WILD); } catch (er) {} });
+  /* v39: lock the decade and/or genre (Daniel, Dec 11). A locked ring just turns to your pick. Remembered on this device. */
+  try { $('spinlockd').value = localStorage.getItem('rc_wlockd') || ''; $('spinlockg').value = localStorage.getItem('rc_wlockg') || ''; } catch (e) {}
+  const lockSave = () => { try { localStorage.setItem('rc_wlockd', $('spinlockd').value); localStorage.setItem('rc_wlockg', $('spinlockg').value); } catch (e) {} };
+  $('spinlockd').onchange = lockSave; $('spinlockg').onchange = lockSave;
   $('spinlang').onchange = () => { try { localStorage.setItem('rc_wlang', $('spinlang').checked ? '1' : '0'); } catch (e) {} };
   const spinOpen = () => { $('spinoverlay').classList.add('open'); };
   const spinShut = () => $('spinoverlay').classList.remove('open');
@@ -3589,11 +3595,12 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
   function spinRes(html){ $('spinres').innerHTML = html; }
   const gs = (name, ...args) => new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(rej)[name](...args));
   /* turn one ring so slice k of n stops under the pointer; resolves when it lands */
-  function turnRing(key, k, n, ms) {
+  function turnRing(key, k, n, ms, locked) {
     const g = $('ring' + key), sl = 360 / n, reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const lit = (p, on) => { for (let e = p; e && (e === p || e.tagName === 'text'); e = e.nextElementSibling) { if (!e.dataset.f) e.dataset.f = e.getAttribute('fill'); e.setAttribute('fill', on ? (e === p ? '#FFFFFF' : '#111') : e.dataset.f); } p.classList.toggle('hit', on); };
     g.querySelectorAll('path.hit').forEach(x => lit(x, false));
-    ROT[key] = ROT[key] - (ROT[key] % 360) + 360 * (reduce ? 1 : (key === 'm' ? 5 : 4)) + (360 - (k * sl + sl / 2)) + (Math.random() - .5) * sl * .6;
+    ROT[key] = ROT[key] - (ROT[key] % 360) + 360 * (reduce || locked ? 1 : (key === 'm' ? 5 : 4)) + (360 - (k * sl + sl / 2)) + (locked ? 0 : (Math.random() - .5) * sl * .6);
+    if (locked) ms = 900;
     g.style.transition = reduce ? 'none' : 'transform ' + ms + 'ms cubic-bezier(.12,.75,.12,1)'; g.style.transform = 'rotate(' + ROT[key] + 'deg)';
     return wait(reduce ? 250 : ms + 80).then(() => { const p = g.querySelector('path[data-k="' + k + '"]'); if (p) lit(p, true); });
   }
@@ -3606,14 +3613,15 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
       $('ringm').innerHTML = ringSvg('m', Array(12).fill('?'));
       spinRes('<div class="spinroll"><div class="spinchip rolling" id="spinc1">Decade</div><div class="spinchip rolling" id="spinc2">Genre</div><div class="spinchip rolling" id="spinc3" hidden></div></div><div class="spinhint">Spinning the decade…</div>');
       /* 1. inner ring: the decade */
-      const di = Math.floor(Math.random() * DECS.length), dec = DECS[di];
-      await turnRing('d', di, DECS.length, 2200); chipSet(1, dec + 's');
+      const LD = $('spinlockd').value, LG = $('spinlockg').value;
+      const di = LD !== '' ? Number(LD) : Math.floor(Math.random() * DECS.length), dec = DECS[di];
+      await turnRing('d', di, DECS.length, 2200, LD !== ''); chipSet(1, (LD !== '' ? '🔒 ' : '') + dec + 's');
       /* 2. middle ring: the genre (and sometimes a language). The movie search starts the moment the genre is decided. */
-      const gi = Math.floor(Math.random() * WG.length), lang = $('spinlang').checked && Math.random() < .3 ? LANGS[Math.floor(Math.random() * LANGS.length)] : null;
+      const gi = LG !== '' ? Number(LG) : Math.floor(Math.random() * WG.length), lang = $('spinlang').checked && Math.random() < .3 ? LANGS[Math.floor(Math.random() * LANGS.length)] : null;
       spinStatus('Spinning the genre…');
-      const listP = gs('spinList', { genre: WG[gi][1], decade: dec, lang: lang ? lang[0] : '', wild: WILD }).then(JSON.parse);
+      const listP = gs('spinList', { genre: WG[gi][1], decade: dec, lang: lang ? lang[0] : '', wild: WILD, keepDecade: LD !== '' }).then(JSON.parse);
       listP.catch(() => {});
-      await turnRing('g', gi, WG.length, 2400); chipSet(2, WG[gi][0]);
+      await turnRing('g', gi, WG.length, 2400, LG !== ''); chipSet(2, (LG !== '' ? '🔒 ' : '') + WG[gi][0]);
       if (lang) { const c3 = $('spinc3'); c3.hidden = false; chipSet(3, lang[1]); }
       /* 3. outer ring: real movies from that decade + genre, one is picked */
       spinStatus('Finding ' + [lang ? lang[1] : '', WG[gi][1] ? WG[gi][0].toLowerCase() : ''].filter(Boolean).join(' ') + (lang || WG[gi][1] ? ' ' : '') + 'movies from the ' + dec + 's…');

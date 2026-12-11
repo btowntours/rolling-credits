@@ -428,7 +428,7 @@
       /* if the slice is thin (or you've seen it all), loosen one thing at a time: language, then the obscurity floor, then no floor, then the decade */
       const noLang = base.filter(x => !/original_language/.test(x)), noFloor = x => !/vote_(count|average)/.test(x);
       const tries = [[base, ''], [noLang, 'lang'], [noLang.filter(noFloor).concat('vote_count.gte=25', 'vote_average.gte=5.8'), 'floor'],
-        [noLang.filter(noFloor).concat('vote_count.gte=5'), 'floor'], [noLang.filter(x => !/release_date/.test(x)), 'decade']];
+        [noLang.filter(noFloor).concat('vote_count.gte=5'), 'floor']].concat(o.keepDecade ? [] : [[noLang.filter(x => !/release_date/.test(x)), 'decade']]);   // a locked decade is never dropped
       const seenQ = new Set();
       for (const [q, why] of tries) {
         const key = q.join('&'); if (seenQ.has(key)) continue; seenQ.add(key);
