@@ -3669,6 +3669,49 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
   placeSpin(); new MutationObserver(placeSpin).observe($('bdnav'), { childList: true });
   document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#bdspin')) { $('bdscrim').click(); setTimeout(spinOpen, 50); } });
 
+
+  /* ---- v43 (Daniel, Dec 11): phone Coming Attractions matches the PC. Watched / Coming Attractions live in the ☰ menu (no tab row under the top bar);
+     the top bar's sort icon opens the same Sort + Time menu as the PC's; Watch List | Something new, Genre | Decade and Pick one | Spin sit in even rows. ---- */
+  { const phone = matchMedia('(max-width: 700px)');
+    const subFix = () => { if (!phone.matches) return;
+      $('btsub').textContent = WTAB === 'ca' ? 'Coming Attractions · ' + $('hcountn').textContent
+        : (($('sub').firstChild ? $('sub').firstChild.textContent : $('sub').textContent).trim() || ' '); };
+    /* phone: closing the drawer steps the browser history back, which used to undo the switch; switch once the drawer has closed */
+    $('bdwatch').addEventListener('click', e => {
+      const b = e.target.closest('[data-wtab]'); if (!b || !phone.matches) return;
+      e.stopPropagation();
+      let done = false; const f = () => { if (done) return; done = true; removeEventListener('popstate', f); setTimeout(() => { showTab(b.dataset.wtab); hCheck(); }, 0); };
+      addEventListener('popstate', f); setTimeout(f, 500);
+    });
+    const hc0 = hCount; hCount = function () { hc0(); subFix(); };
+    /* the PC keeps the Sort + Time menu in the header's search row; the phone's header is hidden, so the menu lives on the page there */
+    const sw = document.querySelector('.casortw'), home = sw.parentElement;
+    const place = () => { if (phone.matches) document.body.appendChild(sw); else home.appendChild(sw); };
+    place(); phone.addEventListener('change', () => { place(); subFix(); });
+    $('btsort').addEventListener('click', e => {
+      if (WTAB !== 'ca') return;
+      e.preventDefault(); e.stopPropagation();
+      const m = $('casortm'), o = m.hidden;
+      m.style.top = ($('bt').getBoundingClientRect().bottom + 6) + 'px';
+      $('casortb').click(); if (o) m.hidden = false;
+      $('btsort').classList.toggle('on', !m.hidden);
+    }, true);
+    new MutationObserver(() => $('btsort').classList.toggle('on', !$('casortm').hidden)).observe($('casortm'), { attributes: true, attributeFilter: ['hidden'] });
+  }
+  /* v43: on the phone the wheel's result sits under the wheel, so scroll to it when it lands; "Spin again" takes you back up to the wheel */
+  { const sp0 = spinShow, phone = matchMedia('(max-width: 700px)');
+    spinShow = function (m) { sp0(m);
+      if (!phone.matches) return;
+      $('spinres').querySelector('.spincard').insertAdjacentHTML('afterend', '<button type="button" class="spinagain" id="spinagain">🎡 Spin again</button>');
+      const body = document.querySelector('.spinbody'), r = $('spinres').getBoundingClientRect(), b = body.getBoundingClientRect();
+      body.scrollTo({ top: body.scrollTop + r.top - b.top - 10, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    };
+    $('spinres').addEventListener('click', e => { if (e.target.id !== 'spinagain') return;
+      const body = document.querySelector('.spinbody'); body.scrollTo({ top: 0, behavior: 'smooth' }); setTimeout(() => $('spingo').click(), 350); });
+    /* a new spin starts with the wheel in view */
+    $('spingo').addEventListener('click', () => { if (phone.matches) document.querySelector('.spinbody').scrollTo({ top: 0, behavior: 'smooth' }); }, true);
+  }
+
 })();
 
 </script>

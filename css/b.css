@@ -341,3 +341,40 @@ body.rcw #cards .card[data-ck]:hover { border-color:#48484C; }
 /* v42: chips above and buttons below the wheel's result, centered */
 .spinroll { justify-content:center; }
 .spincard .cadbtns { justify-content:center; }
+/* v43: phone Coming Attractions matches the PC (sections in the ☰ menu, sort + time behind the top bar's sort icon, even rows) */
+.spinagain { display:none; }
+@media (max-width: 700px) {
+  body.rcw .wtphone { display:none !important; }
+  body.rcw #bdwatch { display:block; }
+  body.catab #btsort { display:flex; visibility:visible; }
+  body.catab #btsort select { display:none !important; }
+  body.catab .casortw { display:block; position:static; }
+  body.catab .casortb { display:none; }
+  .casortm { position:fixed; right:10px; z-index:30; width:250px; max-width:calc(100vw - 20px); max-height:70vh; overflow-y:auto; box-sizing:border-box; background:#1B1B1D; border:1px solid #3A3A3E; border-radius:14px; box-shadow:0 12px 40px rgba(0,0,0,.6); padding:8px; }
+  .casortm h6 { margin:8px 10px 4px; font:800 10.5px Inter, Arial, sans-serif; letter-spacing:.12em; color:var(--muted); }
+  .casortm hr { border:0; border-top:1px solid var(--line); margin:6px 4px; }
+  .casortm button { display:flex; justify-content:space-between; width:100%; padding:11px 10px; border:0; border-radius:8px; background:transparent; color:var(--ink); font:15px Inter, Arial, sans-serif; text-align:left; cursor:pointer; }
+  .casortm button span { visibility:hidden; }
+  .casortm button.on { background:rgba(217,217,217,.14); }
+  .casortm button.on span { visibility:visible; }
+  /* the controls: four even rows, every control 44px tall */
+  body.catab #overlay .panel { padding:0; }
+  body.catab .caside { display:grid; grid-template-columns:1fr 1fr; gap:10px; padding:12px 12px 0; }
+  body.catab #overlay .tabs { grid-column:1 / -1; display:flex; gap:4px; padding:4px; margin:0; border:1px solid #3A3A3E !important; border-radius:999px; background:var(--panel); max-width:none; }
+  body.catab #overlay .tab { flex:1; height:36px; text-align:center; white-space:nowrap; padding:0 !important; border:0 !important; border-radius:999px; font:600 14px Inter, Arial, sans-serif; color:var(--muted); line-height:36px; }
+  body.catab #overlay .tab.on { background:var(--bulb); color:#111; }
+  body.catab #overlay .controls { display:contents; }
+  body.catab #overlay .controls label:has(#tlimit), body.catab #overlay .controls label:has(#rsort) { display:none !important; }
+  body.catab #overlay .controls label { display:block; font-size:0; margin:0; }
+  body.catab #overlay .controls select { width:100%; height:44px; margin:0 !important; border-radius:999px !important; padding:0 30px 0 16px; background-color:var(--panel); border:1px solid #3A3A3E; font:14px Inter, Arial, sans-serif; color:var(--ink); max-width:none; }
+  body.catab #overlay .controls .count { grid-column:1 / -1; order:9; text-align:left; font-size:13px; color:var(--muted); margin:2px 4px 0; }
+  body.catab .capick, body.catab .caspin { display:flex; align-items:center; justify-content:center; width:100%; height:44px; margin:0; padding:0 8px; box-sizing:border-box; border-radius:999px; font:700 14px Inter, Arial, sans-serif; white-space:nowrap; cursor:pointer; }
+  body.catab .capick { border:1.5px solid var(--bulb); background:var(--bulb); color:#111; }
+  body.catab .caspin { border:1.5px solid var(--bulb); background:transparent; color:var(--bulb); }
+  body.catab .capick[hidden] { display:none; }
+  body.catab .capick[hidden] + .caspin { grid-column:1 / -1; }
+  body.catab #cards .shuffle { display:none; }
+  body.catab #overlay .cards { padding-top:0; margin-top:-6px; }
+  /* wheel: Spin again under the result */
+  .spinagain { display:flex; align-items:center; justify-content:center; width:100%; height:44px; margin:12px 0 4px; border-radius:999px; border:1.5px solid var(--bulb); background:var(--bulb); color:#111; font:700 14px Inter, Arial, sans-serif; cursor:pointer; }
+}
