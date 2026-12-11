@@ -424,3 +424,20 @@ body.rcw #cards .card[data-ck]:hover { border-color:#48484C; }
 .cadpanel .cadbtns > button:hover { background:var(--bulb) !important; color:#111 !important; }
 @media (max-width: 700px) { .cadpanel .cadbtns { display:grid; grid-template-columns:1fr 1fr; gap:10px; } .cadpanel .cadbtns > * { width:100%; } }
 .cadpanel .cadbtns > [hidden] { display:none !important; }
+/* v47: Genre + Decade move into the Sort menu; Pick one for me is gone (PC + phone) */
+body.catab #overlay .controls label:has(#gfilter), body.catab #overlay .controls label:has(#dfilter) { display:none !important; }
+body.catab .capick, body.catab #cards .shuffle { display:none !important; }
+.casortm { max-height:min(74vh, 640px); overflow-y:auto; }
+.cachips { display:flex; flex-wrap:wrap; gap:6px; padding:4px 6px 8px; }
+.casortm .cachips button.cachip { display:inline-flex; width:auto; height:32px; align-items:center; padding:0 12px; border-radius:999px; border:1px solid #3A3A3E; background:transparent; font-size:13px; }
+.casortm .cachips button.cachip.on { background:var(--bulb); border-color:var(--bulb); color:#111; }
+@media (min-width: 701px) { .casortm { width:320px; } }
+#btsort.dot::after { content:""; position:absolute; top:10px; right:10px; width:7px; height:7px; border-radius:50%; background:var(--bulb); }
+@media (max-width: 700px) {
+  body.catab .caside { grid-template-columns:1fr auto !important; align-items:center; }
+  body.catab .caspin { width:auto !important; padding:0 18px !important; font-size:14px !important; border-color:var(--bulb) !important; background:transparent !important; color:var(--bulb) !important; }
+  body.catab .caspin::before { content:none !important; }
+  body.catab #overlay .controls .count { grid-column:auto; margin:0 4px; }
+  .casortm { width:300px; }
+}
+@media (max-width: 700px) { body.catab .caspin { order:10; } body.catab #overlay .cards { margin-top:4px; } }

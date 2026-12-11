@@ -3798,6 +3798,34 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
   { const rr3 = renderRecs; renderRecs = function () { rr3(); const b = $('capick'); if (b) b.classList.toggle('shuf', !!shuffled);
     if (matchMedia('(max-width: 700px)').matches) document.querySelectorAll('#cards .card .pred').forEach(x => { x.textContent = x.textContent.replace(/likely /, ''); }); }; }
 
+
+  /* ---- v47 (Daniel, Dec 11): every Coming Attractions filter lives in one menu by the search bar (PC) / behind the sort icon (phone):
+     Sort, Time I have, Genre and Decade. "Pick one for me" is gone (the wheel covers it). ---- */
+  { const m = $('casortm'), cb = $('casortb'), gf = $('gfilter'), df = $('dfilter');
+    const chips = (sel, key) => [...sel.options].map(o => '<button type="button" class="cachip' + (o.value === sel.value ? ' on' : '') + '" data-' + key + '="' + esc(o.value) + '">'
+      + esc(o.value === '' ? 'Any' : o.textContent) + '</button>').join('');
+    const extra = () => {
+      m.querySelectorAll('.caxf').forEach(x => x.remove());
+      m.insertAdjacentHTML('beforeend', '<div class="caxf"><hr><h6>GENRE</h6><div class="cachips">' + chips(gf, 'cg') + '</div>'
+        + '<hr><h6>DECADE</h6><div class="cachips">' + chips(df, 'cd') + '</div></div>');
+    };
+    const label = () => {
+      const f = [gf.value ? gf.options[gf.selectedIndex].textContent : '', df.value ? df.options[df.selectedIndex].textContent : ''].filter(Boolean);
+      if (f.length) { const a = cb.querySelector('span'); const t = a && a.previousSibling; if (t && t.nodeType === 3) t.textContent = t.textContent.replace(/\s+$/, ''); cb.insertBefore(document.createTextNode(' · ' + f.join(' · ') + ' '), a); }
+      $('btsort').classList.toggle('dot', !!(f.length || !['', '0'].includes($('tlimit').value)));
+    };
+    cb.addEventListener('click', () => { if (!m.hidden) extra(); label(); });
+    m.addEventListener('click', e => {
+      const b = e.target.closest('[data-cg],[data-cd]'); if (!b) return;
+      e.stopPropagation();
+      const sel = b.dataset.cg != null ? gf : df; sel.value = b.dataset.cg != null ? b.dataset.cg : b.dataset.cd;
+      sel.dispatchEvent(new Event('change'));
+      m.hidden = true; cb.setAttribute('aria-expanded', 'false'); $('btsort').classList.remove('on');
+    }, true);
+    [gf, df, $('rsort'), $('tlimit')].forEach(x => x.addEventListener('change', () => setTimeout(label, 0)));
+    label();
+  }
+
 })();
 
 </script>
