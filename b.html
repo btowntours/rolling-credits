@@ -3525,7 +3525,7 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
     if (n) n.insertAdjacentHTML('beforebegin', '<div class="setrow" id="setskip"><div class="setlbl">Skipped Recommendations<small id="setskipn"></small></div>'
       + '<button type="button" class="skipbtn" id="setskipgo">Show them</button></div>');
     const upd = () => { const r = $('setskip'); if (!r) return; r.hidden = !EDIT_KEY; const k = (SKIPS || []).length;
-      $('setskipn').textContent = k ? 'Movies you skipped in Something new (' + k + '). Bring any of them back.' : 'Nothing skipped right now. Use Skip on a movie in Something new to hide it for a while.'; $('setskipgo').hidden = !k; };
+      $('setskipn').textContent = k ? 'Movies you skipped in Picked for You (' + k + '). Bring any of them back.' : 'Nothing skipped right now. Use Skip on a movie in Picked for You to hide it for a while.'; $('setskipgo').hidden = !k; };
     $('setbtn').addEventListener('click', upd, true); upd();
     document.addEventListener('click', e => { if (e.target.id !== 'setskipgo') return;
       $('setoverlay').classList.remove('open'); showTab('ca'); recTab = 'skipped'; renderRecs(); scrollTo(0, 0); });
@@ -3825,6 +3825,12 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
     [gf, df, $('rsort'), $('tlimit')].forEach(x => x.addEventListener('change', () => setTimeout(label, 0)));
     label();
   }
+
+
+  /* ---- v48 (Daniel, Dec 11): no left panel on the PC. One row: COMING ATTRACTIONS, then the two lists, then Spin the wheel at the right.
+     New names: "My To Be Watched List" and "Picked for You" (was Something new). ---- */
+  { const ft = document.querySelector('#overlay .tab[data-t="folder"]'), fr = document.querySelector('#overlay .tab[data-t="fresh"]');
+    if (ft) ft.textContent = 'My To Be Watched List'; if (fr) fr.textContent = 'Picked for You'; }
 
 })();
 
