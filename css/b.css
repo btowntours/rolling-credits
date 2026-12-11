@@ -233,3 +233,5 @@ body.rcw #cards .card[data-ck]:hover { border-color:#48484C; }
   body.rcw .hcount small { font:800 10.5px Inter, Arial, sans-serif; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); }
   body.rcw .hcount b { font:600 14px Inter, Arial, sans-serif; color:var(--ink); margin-top:3px; }
 }
+/* v25: owner's version tag under the count */
+@media (min-width: 701px) { body.rcw .hcount small.hver { margin-top:3px; font-size:10px; letter-spacing:.04em; text-transform:none; font-weight:600; color:#7A7A7A; } }

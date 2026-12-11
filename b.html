@@ -3311,6 +3311,8 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
     const t = ($('sub').firstChild ? $('sub').firstChild.textContent : $('sub').textContent).replace(/^\s*Now showing\s*/i, '').trim();
     $('hcountn').textContent = t;
   }
+  /* v25: the owner's version tag (vN · B) sits under the count, since the small sign has no room for it */
+  { const rv = document.querySelector('.htitle .rcver'); if (rv) hdr.querySelector('.hcount').insertAdjacentHTML('beforeend', '<small class="hver">' + esc(rv.textContent) + '</small>'); }
   new MutationObserver(() => hCount()).observe($('sub'), { childList: true, characterData: true, subtree: true });
   new MutationObserver(() => hCount()).observe($('cards'), { childList: true });
   hs.append($('gsort').closest('.gsortw') || $('gsort'), $('viewbtn'), $('setbtn'));
