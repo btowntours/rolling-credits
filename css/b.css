@@ -619,19 +619,23 @@ html.rct .spincard img, html.rct .spincard .noimg { align-self:start; height:aut
 
 /* v75 (Daniel, Dec 11: "make Spin the wheel in the side menu look like a 1990s GeoCities site with some animated bling").
    Comic Sans rainbow text that scrolls, a spinning wheel, a blinking NEW! and a twinkle. Calm when the phone asks for less motion. Test page only (html.rct). */
-#bdspin .gcw, #bdspin .gcnew, #bdspin .gcsp { display:none; }
-html.rct #bdspin { display:flex; align-items:center; gap:8px; position:relative; overflow:visible; }
-html.rct #bdspin .gcw { display:inline-block; font-size:20px; animation:gcspin 2.4s linear infinite; }
-html.rct #bdspin .gct { font-family:"Comic Sans MS", "Comic Neue", "Chalkboard SE", cursive; font-size:1.08em; font-weight:700; letter-spacing:.02em;
+#bdspin .gcw, #bdspin .gcnew, #bdspin .gcsp, #spintitle .gcw, #spintitle .gcsp { display:none; }
+html.rct #bdspin, html.rct #spintitle { display:flex; align-items:center; gap:8px; position:relative; overflow:visible; }
+html.rct #bdspin .gcw, html.rct #spintitle .gcw { display:inline-block; font-size:20px; animation:gcspin 2.4s linear infinite; }
+html.rct #bdspin .gct, html.rct #spintitle .gct { font-family:"Comic Sans MS", "Comic Neue", "Chalkboard SE", cursive; font-size:1.08em; font-weight:700; letter-spacing:.02em;
   background:linear-gradient(90deg, #ff004c, #ff9a00, #ffe600, #2bff00, #00e5ff, #3d5cff, #c800ff, #ff004c); background-size:200% 100%;
   -webkit-background-clip:text; background-clip:text; color:transparent; animation:gcrain 2.5s linear infinite;
   text-shadow:none; filter:drop-shadow(1px 1px 0 rgba(0,0,0,.6)); }
-html.rct #bdspin .gcnew { display:inline-block; font:900 10px/1 "Comic Sans MS", "Comic Neue", cursive; color:#ff0; background:#e00000; border:1px solid #ff0; padding:3px 5px;
+html.rct #bdspin .gcnew, html.rct #spintitle .gcnew { display:inline-block; font:900 10px/1 "Comic Sans MS", "Comic Neue", cursive; color:#ff0; background:#e00000; border:1px solid #ff0; padding:3px 5px;
   border-radius:3px; transform:rotate(-8deg); animation:gcblink 1s steps(1) infinite; }
-html.rct #bdspin .gcsp { display:inline-block; position:absolute; right:6px; top:2px; font-size:12px; animation:gctwink 1.6s ease-in-out infinite; }
+html.rct #bdspin .gcsp, html.rct #spintitle .gcsp { display:inline-block; position:absolute; right:6px; top:2px; font-size:12px; animation:gctwink 1.6s ease-in-out infinite; }
 html.rct #bdspin:hover .gcw { animation-duration:.6s; }
 @keyframes gcspin { to { transform:rotate(360deg); } }
 @keyframes gcrain { to { background-position:-200% 0; } }
 @keyframes gcblink { 50% { opacity:0; } }
 @keyframes gctwink { 0%,100% { opacity:.2; transform:scale(.6) rotate(0); } 50% { opacity:1; transform:scale(1.2) rotate(30deg); } }
-@media (prefers-reduced-motion: reduce) { html.rct #bdspin .gcw, html.rct #bdspin .gct, html.rct #bdspin .gcnew, html.rct #bdspin .gcsp { animation:none; } }
+@media (prefers-reduced-motion: reduce) { html.rct #bdspin .gcw, html.rct #bdspin .gct, html.rct #bdspin .gcnew, html.rct #bdspin .gcsp, html.rct #spintitle .gcw, html.rct #spintitle .gct, html.rct #spintitle .gcsp { animation:none; } }
+html.rct #spintitle { gap:10px; letter-spacing:0; }
+html.rct #spintitle .gct { font-size:24px; }
+html.rct #spintitle .gcw { font-size:24px; }
+html.rct #spintitle .gcsp { position:static; font-size:16px; }
