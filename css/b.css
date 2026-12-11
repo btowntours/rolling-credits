@@ -742,3 +742,5 @@ html.rct .bobbtns .bobun { grid-column:1 / -1; height:38px; font-size:13.5px; bo
 html.rct .bobask.nudge { animation:bobnudge .45s; }
 @keyframes bobnudge { 0%,100% { transform:none; } 20% { transform:translateX(-8px); } 40% { transform:translateX(8px); } 60% { transform:translateX(-5px); } 80% { transform:translateX(5px); } }
 @media (max-width:700px) { html.rct .boblock { font-size:12px; margin:-4px 0 -2px; } }
+/* v88: Bob's Spin again button fills his box */
+html.rct .bobask .bobagain { width:100%; }
