@@ -138,10 +138,23 @@ body.rcw .bd [data-bdgo="recbtn"] { display:none; }       /* phone: the Coming A
   body.catab #cards .card { margin:0; padding:14px; gap:16px; }
   body.catab #cards .card img, body.catab #cards .card .noimg { width:110px; height:165px; }
 }
-@media (min-width: 701px) and (max-width: 1100px) {
-  body.rcw header { gap:10px 22px; padding-left:20px; padding-right:20px; }
-  body.rcw .hnav { gap:18px; }
-  body.rcw .hnav button { font-size:12px; letter-spacing:.08em; }
-  body.rcw header .hbtns { position:absolute; top:8px; right:20px; margin:0; }
+/* v17 (Dec 11, Daniel likes how Metacritic's header scales with the window): sizes grow and shrink smoothly between phone and big-monitor widths */
+@media (min-width: 701px) {
+  body.rcw header { gap:10px clamp(16px, 2.4vw, 40px); padding:clamp(8px, 1vw, 16px) clamp(16px, 2.4vw, 40px); }
+  body.rcw header .htitle { margin:15px 0 15px 15px; padding:clamp(5px, .6vw, 10px) clamp(12px, 1.6vw, 26px); }
+  body.rcw header h1 { font-size:clamp(20px, 1.15vw + 11px, 34px); }
+  body.rcw header .sub { font-size:clamp(10px, .3vw + 7.5px, 13px); }
+  body.rcw header .byline { font-size:clamp(9px, .2vw + 7px, 11px); }
+  body.rcw .hmain { gap:clamp(8px, 1vw, 16px); }
+  body.rcw .hnav { gap:clamp(14px, 2.2vw, 36px); }
+  body.rcw .hnav button { font-size:clamp(11.5px, .45vw + 7.5px, 15px); letter-spacing:clamp(.05em, .4vw - .2em, .12em); }
+  body.rcw .hsearch .qwrap { max-width:clamp(320px, 45vw, 760px); }
+  body.rcw .bar { padding-left:clamp(16px, 2.4vw, 40px); padding-right:clamp(16px, 2.4vw, 40px); }
+  body.catab #overlay .panel { padding:0 clamp(16px, 2.4vw, 40px); }
+  body.catab #overlay .phead h2 { font-size:clamp(28px, 2vw + 12px, 48px); }
+}
+@media (min-width: 701px) and (max-width: 1000px) {
+  body.rcw header .hbtns { position:absolute; top:6px; right:16px; margin:0; }
+  body.rcw header .sub, body.rcw header .byline { display:none; }   /* small windows: just the name in the sign, like Metacritic's compact logo */
   body.rcw .bar .tip { display:none; }
 }

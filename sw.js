@@ -1,6 +1,6 @@
 /* Rolling Credits service worker: lets the site install as a phone app and open without a connection.
    Network first for the site's own files (so updates show right away), the saved copy only when offline. */
-const CACHE = 'rc-site-v16';
+const CACHE = 'rc-site-v17';
 const FILES = ['./', 'index.html', 'css/phone.css', 'css/b.css', 'js/rcdata.js', 'js/rcserver.js', 'js/import.js', 'js/setup.js', 'js/boot.js', 'js/splash.js', 'manifest.json', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('rc-site-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
