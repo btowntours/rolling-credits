@@ -175,6 +175,11 @@
     await batch(id, ok.map(w => ({ range: "'Coming Attractions'!A" + w.row + ':M' + w.row, values: [clear ? WATCH_COLS.map(() => '') : watchRow(w)] })));
     return ok.length;
   }
+  /* write column N (File) on rows: used when two rows are the same movie and the site keeps one */
+  async function setWatchFiles(id, list) {
+    if (!list.length) return;
+    await batch(id, list.map(w => ({ range: "'Coming Attractions'!N" + w.row, values: [[w.file || '']] })));
+  }
   function recsOf(rows) {
     if (!rows.length || String(rows[0][0]).trim() !== 'Title') return [];
     return rows.slice(1).filter(r => String(r[0] || '').trim()).map(r => ({ id: String(r[2] || ''), title: r[0], year: r[1], director: r[3], genre: r[4],
@@ -344,6 +349,6 @@
   }
 
   const sheetUrl = id => 'https://docs.google.com/spreadsheets/d/' + id + '/edit' + (email ? '?authuser=' + encodeURIComponent(email) : '');
-  root.RCData = { preload: () => loadGIS().catch(() => {}), signIn, signedIn, signOut, whoAmI: () => email, loadSite, createSite, findSite, canWrite, saveCells, addMovieRow, saveSkip, saveRecs, setSetting, addWatchRow, saveWatchRows, watchOf, ensureWatchTab,
+  root.RCData = { preload: () => loadGIS().catch(() => {}), signIn, signedIn, signOut, whoAmI: () => email, loadSite, createSite, findSite, canWrite, saveCells, addMovieRow, saveSkip, saveRecs, setSetting, addWatchRow, saveWatchRows, setWatchFiles, watchOf, ensureWatchTab,
     findNotes, makeNotes, loadNotes, saveNotes, backupNow, backupList, sheetUrl, parseCSV, movieOf, rowOf, dateOf, isoOf, mdy, MOVIE_COLS, getRange, known };
 })(this);

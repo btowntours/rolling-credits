@@ -249,6 +249,7 @@
     try {
       if (!S.watch.length) await D().ensureWatchTab(S.id).catch(() => {});   // so the PC folder sync has a tab to write to
       for (let k = 0; k < 12; k++) if (!(await fillWatchBatch())) break;
+      await mergeWatchDupes();
     } catch (e) { console.warn('RC to-watch fill', e); } finally { S.fillingWatch = false; }
   };
   async function fillWatchBatch() {
@@ -262,6 +263,24 @@
       await D().saveWatchRows(S.id, done); done.forEach(w => { delete w.oldTitle; }); watchPush();
       return true;
     }
+  }
+  /* the same movie twice (you added it on the site, and the folder sync found it on your drive too): keep one row.
+     The kept row is the one you added (it has your date and note); it takes the drive's file name in column N, so it gets the
+     "On my drive" tag. The folder's copy is cleared except column N, the same way Remove works, so the sync never adds it back. */
+  async function mergeWatchDupes() {
+    const tk = w => plainTitle(w.title).toLowerCase() + '|' + (w.year || ''), byT = {};
+    S.watch.forEach(w => { if (/^\d+$/.test(w.id || '')) byT[tk(w)] = byT[tk(w)] || 'id' + w.id; });
+    const key = w => /^\d+$/.test(w.id || '') ? 'id' + w.id : (byT[tk(w)] || 't' + tk(w));
+    const groups = {}; S.watch.forEach(w => { (groups[key(w)] = groups[key(w)] || []).push(w); });
+    const drop = [], files = [];
+    Object.values(groups).filter(g => g.length > 1).forEach(g => {
+      const keep = g.find(w => !/^my folder$/i.test(w.from || '')) || g[0];
+      g.forEach(w => { if (w === keep) return; if (w.file && !keep.file) { keep.file = w.file; files.push(keep); } drop.push(w); });
+    });
+    if (!drop.length) return;
+    if (files.length) await D().setWatchFiles(S.id, files);
+    const n = await D().saveWatchRows(S.id, drop, true);
+    if (n) { S.watch = S.watch.filter(w => drop.indexOf(w) < 0); watchPush(); }
   }
   /* after a movie goes into the log, take it off the to-watch list */
   async function dropWatched(tmdbId) {
