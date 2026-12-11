@@ -3430,6 +3430,40 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
     const t = $('cards').querySelector('[data-' + b.dataset.cgo + '="' + CAD_M.row + '"]');
     cadShut(); if (t) t.click();
   });
+
+  /* ---- v27 (Daniel): the browser's Back button steps back through what you did: movie details → actor → back to the details, Coming Attractions and back, etc.
+     After each click we take a snapshot (screen, search, open movie, Coming Attractions details). A new snapshot is pushed to the browser history;
+     if it matches the step before (you closed something with ×), we go back instead, so Back and × agree. The phone drawer's own history entries are left alone. ---- */
+  const HS = [], snapNow = () => ({ tab: WTAB, q: $('q').value, open: open, cad: $('cadoverlay').classList.contains('open') && CAD_M ? { row: CAD_M.row || 0, id: String(CAD_M.id || ''), t: CAD_M.title, rt: recTab } : null });
+  const same = (a, b) => a && b && a.tab === b.tab && a.q === b.q && a.open === b.open && JSON.stringify(a.cad) === JSON.stringify(b.cad);
+  let HI = 0, H_SKIP = false;
+  HS[0] = snapNow(); try { history.replaceState(Object.assign({}, history.state || {}, { rcv: 1, i: 0 }), ''); } catch (e) {}
+  function hCheck(){
+    if (H_SKIP || document.body.classList.contains('bdo')) return;
+    const s = snapNow(); if (same(s, HS[HI])) return;
+    if (HI > 0 && same(s, HS[HI - 1])) { H_SKIP = true; HI--; history.back(); return; }   // closed with ×: same as Back
+    HS.length = HI + 1; HS.push(s); HI++;
+    try { history.pushState({ rcv: 1, i: HI }, ''); } catch (e) {}
+  }
+  function hRestore(s){
+    if (s.tab !== WTAB) showTab(s.tab);
+    if ($('q').value !== s.q) { $('q').value = s.q; syncQClear(); }
+    open = s.open; if (window.PEOPLE !== undefined) try { PEOPLE = null; } catch (e) {}
+    render();
+    if (s.tab === 'ca') { if (s.cad && recTab !== s.cad.rt) recTab = s.cad.rt; renderRecs(); }
+    if (s.cad) { const m = (RECS[s.cad.rt] || []).find(x => (s.cad.row && x.row === s.cad.row) || (String(x.id) === s.cad.id && x.title === s.cad.t)); if (m) cadOpen(m); else cadShut(); }
+    else cadShut();
+    hCount();
+  }
+  addEventListener('popstate', e => {
+    const st = e.state; if (!st || !st.rcv) return;
+    if (H_SKIP) { H_SKIP = false; return; }
+    const i = Number(st.i) || 0; if (!HS[i]) return;
+    HI = i; hRestore(HS[i]);
+  });
+  document.addEventListener('click', () => setTimeout(hCheck, 0), true);   // capture: some of the page's buttons stop the click from bubbling
+  document.addEventListener('keyup', e => { if (e.key === 'Escape' || e.key === 'Enter') setTimeout(hCheck, 0); });
+
 })();
 
 </script>
