@@ -456,7 +456,8 @@
         if (!c.length) continue;
         for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [c[i], c[j]] = [c[j], c[i]]; }
         return JSON.stringify({ relaxed: why,
-          list: c.slice(0, 12).map(r => ({ id: String(r.id), title: r.title, year: (r.release_date || '').slice(0, 4), votes: r.vote_count, rating: r.vote_average })) });
+          list: c.slice(0, 12).map(r => ({ id: String(r.id), title: r.title, year: (r.release_date || '').slice(0, 4), votes: r.vote_count, rating: r.vote_average,
+            poster: r.poster_path ? IMG + 'w342' + r.poster_path : '', overview: r.overview || '' })) });   // v72: poster + overview too, so a busy TMDB still leaves a full-looking card
       }
       throw new Error('You’ve seen everything TMDB has in that slice. Spin again.');
     },
