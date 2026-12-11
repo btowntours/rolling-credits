@@ -193,3 +193,28 @@ body.bdo .rctop { opacity:0; pointer-events:none; }
   body.hslim.rcw header .sub, body.hslim.rcw header .byline { display:none; }
   body.hslim.rcw header { padding-top:2px; padding-bottom:2px; }
 }
+/* v21: Coming Attractions details (click a card) */
+body.rcw #cards .card[data-ck] { cursor:pointer; }
+body.rcw #cards .card[data-ck]:hover { border-color:#48484C; }
+#cadoverlay { z-index:14; }
+.cadpanel { max-width:860px !important; }
+#cadbody { overflow-y:auto; padding:18px 20px 22px; color:var(--ink); }
+.cad { display:grid; grid-template-columns:230px 1fr; gap:24px; align-items:start; }
+.cadpost img, .cadpost .noimg { width:100%; aspect-ratio:2/3; height:auto; object-fit:cover; border-radius:10px; display:block; background:var(--panel2); }
+.cadtag { font-style:italic; color:var(--muted); margin:0 0 10px; }
+.cadtag:empty { display:none; }
+.cadfacts { display:grid; grid-template-columns:auto 1fr; gap:6px 14px; margin:14px 0; font-size:14px; }
+.cadfacts dt { color:var(--muted); font-weight:600; }
+.cadfacts dd { margin:0; }
+.cadfacts [hidden] { display:none; }
+.cadch { color:var(--muted); }
+.cadov { line-height:1.55; margin:0 0 10px; }
+.cadbtns { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; align-items:center; }
+.cadlink { display:inline-block; padding:6px 14px; border-radius:999px; border:1px solid #48484C; color:var(--ink); text-decoration:none; font-weight:700; font-size:13px; }
+.cadlink:hover { border-color:var(--bulb); color:var(--bulb); }
+.cadlink[hidden] { display:none; }
+@media (max-width: 700px) {
+  #cadoverlay .cadpanel { margin:0; height:100%; max-height:none; border-radius:0; border:none; }
+  .cad { grid-template-columns:1fr; gap:14px; }
+  .cadpost { width:150px; }
+}

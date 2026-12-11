@@ -3128,10 +3128,11 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
   const ft = document.querySelector('.tab[data-t="folder"]'); if (ft) ft.textContent = 'To watch';
   recTab = 'folder';
   const fmtAdded = d => { const t = Date.parse(d + 'T12:00'); return isNaN(t) ? '' : new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }); };
-  let W_ASK = null;   // row waiting for "Remove it?"
+  let W_ASK = null, CM = [];   // row waiting for "Remove it?"
   const card0 = card;
   card = function (m) {
-    if (recTab !== 'folder') return card0(m);
+    const ck = CM.push(m) - 1;   // v21: remember which movie each card is, for the details panel
+    if (recTab !== 'folder') return card0(m).replace('<div class="card"', '<div class="card" data-ck="' + ck + '"');
     const img = m.poster ? '<img src="' + esc(m.poster) + '" alt="">' : '<div class="noimg"></div>';
     const from = m.from && m.from !== 'Me' ? 'From ' + (/^my /i.test(m.from) ? m.from.toLowerCase() : m.from) : '';
     const added = fmtAdded(m.added);
@@ -3140,7 +3141,7 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
       : '<div class="skiprow">' + (m.id && /^\d+$/.test(m.id) ? '<button class="skipbtn on" data-wseen="' + m.row + '">Watched it</button>' : '')
         + '<button class="skipbtn' + (m.pred == null ? ' on' : '') + '" data-wfix="' + m.row + '">Fix match</button>'
         + '<button class="skipbtn" data-wask="' + m.row + '">Remove</button></div>') : '';
-    return '<div class="card">' + img + '<div>'
+    return '<div class="card" data-ck="' + ck + '">' + img + '<div>'
       + '<div class="ctitle">' + esc(m.title) + (m.year ? ' (' + esc(m.year) + ')' : '') + '</div>'
       + '<div class="meta">' + esc(m.director || '') + (m.genre ? (m.director ? ' · ' : '') + esc(m.genre) : '') + '</div>'
       + '<div>' + (m.pred != null ? '<span class="pred" style="background:' + scoreColor(m.pred) + '">You\'d likely give it ' + m.pred + '</span>'
@@ -3157,6 +3158,7 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
   const qv = () => ($('q').value || '').trim().toLowerCase();
   const rrq = renderRecs;
   renderRecs = function () {
+    CM = [];
     const q = qv(), key = recTab;
     if (!q || !window.RC_CA_ON || key === 'skipped') return rrq();
     const all = RECS[key];
@@ -3331,6 +3333,65 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
   const rr1 = renderRecs; renderRecs = function () { rr1(); wCounts(); };
   const ps0 = window.rcPcSync; window.rcPcSync = function () { if (ps0) ps0(); wCounts(); };
   wCounts(); setBarH();
+
+  /* ---- v21 (Dec 11, Daniel): click a Coming Attractions movie to see its details ---- */
+  document.body.insertAdjacentHTML('beforeend', '<div class="overlay" id="cadoverlay"><div class="npanel cadpanel" role="dialog" aria-labelledby="cadtitle">'
+    + '<div class="phead"><h2 id="cadtitle"></h2><button class="close" id="cadclose" aria-label="Close">×</button></div><div id="cadbody"></div></div></div>');
+  const cadShut = () => $('cadoverlay').classList.remove('open');
+  $('cadoverlay').addEventListener('click', e => { if (e.target.id === 'cadoverlay' || e.target.id === 'cadclose') cadShut(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('cadoverlay').classList.contains('open') && !$('trloverlay').classList.contains('open')) cadShut(); });
+  const big = u => String(u || '').replace(/\/w\d+\//, '/w342/');
+  let CAD_M = null;
+  function cadOpen(m){
+    CAD_M = m;
+    const tid = m.id && /^\d+$/.test(String(m.id)) ? String(m.id) : '';
+    const from = m.from && m.from !== 'Me' ? 'From ' + (/^my /i.test(m.from) ? m.from.toLowerCase() : m.from) : '';
+    const added = fmtAdded(m.added);
+    $('cadtitle').textContent = m.title + (m.year ? ' (' + m.year + ')' : '');
+    const own = EDIT_KEY && m.row ? (tid ? '<button class="skipbtn on" data-cgo="wseen">Watched it</button>' : '') + '<button class="skipbtn" data-cgo="wfix">Fix match</button>' : '';
+    $('cadbody').innerHTML = '<div class="cad"><div class="cadpost">' + (m.poster ? '<img src="' + esc(big(m.poster)) + '" alt="">' : '<div class="noimg"></div>') + '</div><div class="cadinfo">'
+      + '<div class="cadtag" id="cadtag"></div>'
+      + '<div>' + (m.pred != null ? '<span class="pred" style="background:' + scoreColor(m.pred) + '">You\'d likely give it ' + m.pred + '</span>' : '')
+      + (m.runtime ? '<span class="rt">' + fmtRt(m.runtime) + '</span>' : '') + '</div>'
+      + '<dl class="cadfacts">' + (m.director ? '<dt>Directed by</dt><dd>' + esc(m.director) + '</dd>' : '') + '<dt class="cadw" hidden>Written by</dt><dd class="cadw" hidden></dd>'
+      + (m.genre ? '<dt>Genre</dt><dd>' + esc(m.genre) + '</dd>' : '') + '<dt class="cadr" hidden>Released</dt><dd class="cadr" hidden></dd>'
+      + '<dt class="cadc" hidden>Starring</dt><dd class="cadc" hidden></dd></dl>'
+      + '<p class="cadov" id="cadov">' + esc(m.overview || '') + '</p>'
+      + (m.why ? '<div class="why">' + esc(m.why) + '</div>' : '')
+      + (m.note ? '<div class="why">“' + esc(m.note) + '”</div>' : '')
+      + ((from || added) ? '<div class="why wfrom">' + [from, added ? 'added ' + added : ''].filter(Boolean).join(', ').replace(/^a/, 'A') + '</div>' : '')
+      + '<div class="cadbtns">' + (SHOW_TRAILERS && tid ? '<button class="trlbtn" data-tid="' + esc(tid) + '" data-tt="' + esc(m.title) + '" data-ty="' + esc(m.year || '') + '">▶ Trailer</button>' : '')
+      + (tid ? '<a class="cadlink" target="_blank" rel="noopener" href="https://www.themoviedb.org/movie/' + tid + '">TMDB</a><a class="cadlink" id="cadimdb" target="_blank" rel="noopener" hidden>IMDb</a>' : '')
+      + own + '</div></div></div>';
+    $('cadoverlay').classList.add('open');
+    if (!tid || !window.RCS || !RCS.tm) return;
+    Promise.all([RCS.tm('/movie/' + tid).catch(() => null), RCS.tm('/movie/' + tid + '/credits').catch(() => null)]).then(([d, c]) => {
+      if (CAD_M !== m || !$('cadoverlay').classList.contains('open')) return;
+      const show = (cls, html) => { if (!html) return; document.querySelectorAll('#cadbody .' + cls).forEach(e => { e.hidden = false; if (e.tagName === 'DD') e.innerHTML = html; }); };
+      if (d) {
+        if (d.tagline) $('cadtag').textContent = d.tagline;
+        if (d.overview && d.overview.length > ($('cadov').textContent || '').length) $('cadov').textContent = d.overview;
+        if (d.release_date) { const t = Date.parse(d.release_date + 'T12:00'); show('cadr', esc(isNaN(t) ? d.release_date : new Date(t).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' }))); }
+        if (d.imdb_id) { const a = $('cadimdb'); a.href = 'https://www.imdb.com/title/' + d.imdb_id + '/'; a.hidden = false; }
+        if (!m.poster && d.poster_path) document.querySelector('#cadbody .cadpost').innerHTML = '<img src="https://image.tmdb.org/t/p/w342' + d.poster_path + '" alt="">';
+      }
+      if (c) {
+        show('cadc', (c.cast || []).slice(0, 8).map(p => esc(p.name) + (p.character ? ' <span class="cadch">as ' + esc(p.character) + '</span>' : '')).join('<br>'));
+        const w = [...new Set((c.crew || []).filter(p => p.department === 'Writing').map(p => p.name))].slice(0, 4);
+        show('cadw', esc(w.join(', ')));
+      }
+    });
+  }
+  $('cards').addEventListener('click', e => {
+    if (e.target.closest('button, a, select, input, textarea, label')) return;
+    const c = e.target.closest('.card[data-ck]'); if (!c) return;
+    const m = CM[Number(c.dataset.ck)]; if (m) cadOpen(m);
+  });
+  $('cadbody').addEventListener('click', e => {
+    const b = e.target.closest('[data-cgo]'); if (!b || !CAD_M) return;
+    const t = $('cards').querySelector('[data-' + b.dataset.cgo + '="' + CAD_M.row + '"]');
+    cadShut(); if (t) t.click();
+  });
 })();
 
 </script>
