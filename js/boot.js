@@ -4,7 +4,7 @@
   'use strict';
   const D = window.RCData, S = window.RCS;
   const msg = t => { const el = document.getElementById('rcbootmsg'); if (el) el.textContent = t; };
-  const VERSION = '72';   // shown in the marquee on the owner's own device; bump with every push (and sw.js CACHE)
+  const VERSION = '73';   // shown in the marquee on the owner's own device; bump with every push (and sw.js CACHE)
   const q = new URLSearchParams(location.search);
   let mine = ''; try { mine = JSON.parse(localStorage.getItem('rc_mine') || '""'); } catch (e) {}
   /* v63 (Daniel, Dec 11: "refresh in Chrome doesn't actually refresh"). New builds take over by themselves:
@@ -18,7 +18,7 @@
   const go = v => { try { sessionStorage.setItem(SK, JSON.stringify({ from: BUILT, to: v, t: Date.now() })); } catch (e) {} location.reload(); };
   try { const u = JSON.parse(sessionStorage.getItem(SK) || 'null');
     if (u && BUILT > u.from) { sessionStorage.removeItem(SK); addEventListener('load', () => note('Updated to v' + BUILT)); } } catch (e) {}
-  const checkVer = first => fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
+  const checkVer = first => fetch((window.RC_TEST ? 'version-b.json' : 'version.json') + '?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
     const v = j && +j.v; if (!v || v <= BUILT) return;
     let u = null; try { u = JSON.parse(sessionStorage.getItem(SK) || 'null'); } catch (e) {}
     const tried = u && u.to === v && Date.now() - u.t < 60000;   // GitHub can take a minute to publish: don't loop, try again later
