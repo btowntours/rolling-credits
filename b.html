@@ -3153,6 +3153,18 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
       + (SHOW_TRAILERS && m.id && /^\d+$/.test(m.id) ? '<button class="trlbtn" data-tid="' + esc(m.id) + '" data-tt="' + esc(m.title) + '" data-ty="' + esc(m.year || '') + '">▶ Trailer</button>' : '')
       + owner + '</div></div>';
   };
+  /* v19: the search box also searches Coming Attractions (title, director, genre, note, overview) */
+  const qv = () => ($('q').value || '').trim().toLowerCase();
+  const rrq = renderRecs;
+  renderRecs = function () {
+    const q = qv(), key = recTab;
+    if (!q || !window.RC_CA_ON || key === 'skipped') return rrq();
+    const all = RECS[key];
+    RECS[key] = (all || []).filter(m => [m.title, m.year, m.director, m.genre, m.note, m.overview, m.from].join(' ').toLowerCase().includes(q));
+    try { rrq(); } finally { RECS[key] = all; }
+    const e = document.querySelector('#cards .empty');
+    if (e) e.innerHTML = 'Nothing here matches “' + esc(q) + '”.';
+  };
   const rr0 = renderRecs;
   renderRecs = function () {
     rr0();
@@ -3268,6 +3280,20 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
      (List/Gallery, Stats, Games, Share, Settings, Owner mode, TMDB credit), so the header keeps just the sign, the two tabs and search */
   hdr.insertAdjacentHTML('afterbegin', '<button type="button" class="hmenu" id="hmenu" aria-label="Open menu" aria-controls="bd">'
     + '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h11M4 17h16"/></svg></button>');
+  $('bdnav').insertAdjacentHTML('beforebegin', '<div id="bdwatch"><button class="bdi" data-wtab="w">Watched<span class="wn" data-wn="w"></span></button>'
+    + '<button class="bdi" data-wtab="ca">Coming Attractions<span class="wn" data-wn="ca"></span></button></div>');
+  $('bdwatch').addEventListener('click', () => setTimeout(() => $('bdscrim').click(), 0));
+  /* v19: header stays at the top while scrolling (PC); it slims down once you scroll (the sign drops its second line) */
+  const bar = document.querySelector('.bar');
+  window.rcTopH = () => !pc.matches ? $('bt').offsetHeight : hdr.offsetHeight + (bar.offsetParent ? bar.offsetHeight : 0);
+  const hset = () => { document.documentElement.style.setProperty('--hdrh', (pc.matches ? hdr.offsetHeight : 0) + 'px'); setBarH(); };
+  if (window.ResizeObserver) new ResizeObserver(hset).observe(hdr);
+  let slim = false;
+  addEventListener('scroll', () => { const y = scrollY, n = slim ? y > 20 : y > 140; if (n !== slim) { slim = n; document.body.classList.toggle('hslim', n); hset(); }
+    document.body.classList.toggle('showtop', y > 600); }, { passive: true });
+  document.body.insertAdjacentHTML('beforeend', '<button type="button" class="rctop" id="rctop" aria-label="Back to the top" title="Back to the top">'
+    + '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>');
+  $('rctop').onclick = () => scrollTo({ top: 0, behavior: 'smooth' });
   $('hmenu').onclick = () => { document.body.classList.add('bdo'); $('hmenu').setAttribute('aria-expanded', 'true'); };
   new MutationObserver(() => { if (!document.body.classList.contains('bdo')) $('hmenu').setAttribute('aria-expanded', 'false'); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   hdr.querySelector('.hnav').addEventListener('click', e => { const b = e.target.closest('[data-hgo]'); if (b) $(b.dataset.hgo).click(); });
@@ -3288,11 +3314,16 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
     document.querySelectorAll('[data-wtab]').forEach(b => { const on = b.dataset.wtab === WTAB; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
   }
   function showTab(t){
-    WTAB = t; document.body.classList.toggle('catab', t === 'ca');
-    if (t === 'ca') { if (window.innerWidth <= 700 && $('bt').classList.contains('so')) $('btsearch').click(); shuffled = false; renderRecs(); }
+    const was = WTAB; WTAB = t; window.RC_CA_ON = t === 'ca'; document.body.classList.toggle('catab', t === 'ca');
+    $('q').placeholder = t === 'ca' ? 'Search Coming Attractions...' : 'Search titles, people, genres...';
+    if (was !== t && $('q').value) { const wq = t === 'ca'; $('q').value = ''; syncQClear(); if (wq) render(); }   // each screen starts with an empty search
+    if (t === 'ca') { shuffled = false; renderRecs(); }
     wCounts(); setBarH(); scrollTo(0, 0);
   }
   window.rcShowTab = showTab;
+  /* on the Coming Attractions screen the search box only searches that list (the Watched list and the sign's count stay as they are) */
+  document.addEventListener('input', e => { if (e.target.id === 'q' && WTAB === 'ca') { e.stopPropagation(); syncQClear(); renderRecs(); } }, true);
+  $('qclear').addEventListener('click', () => { if (WTAB === 'ca') renderRecs(); });
   document.addEventListener('click', e => { const b = e.target.closest('[data-wtab]'); if (b) showTab(b.dataset.wtab); });
   $('recbtn').onclick = () => showTab('ca');
   $('close').onclick = () => showTab('w');

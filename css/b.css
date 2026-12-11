@@ -88,7 +88,7 @@ body.catab #overlay .cards { overflow:visible; padding-bottom:90px; }
   body.rcw .wtpc { display:none; }
   body.rcw .wtphone { display:flex; padding:0 12px 10px; }
   body.rcw .wtphone button { flex:1; padding:8px 6px; font-size:13px; }
-  body.catab #btsearch, body.catab #btsort { visibility:hidden; }
+  body.catab #btsort { visibility:hidden; }
 }
 @media (max-width: 700px) { body.catab #overlay .tab { font-size:14px; padding:10px 4px; } }
 /* ---- Dec 11: PC header like Letterboxd / Rotten Tomatoes / Metacritic: marquee far left, then the sections, Share + Owner mode at the right ---- */
@@ -122,7 +122,7 @@ body.rcw .bd [data-bdgo="recbtn"] { display:none; }       /* phone: the Coming A
   body.rcw .hsearch .viewbtn:hover, body.rcw .hsearch .viewbtn:focus-visible { border-color:var(--bulb); outline:none; }
   body.rcw.grid .bar { display:none !important; }   /* the bar keeps only the rating key, for List Mode */
   body.rcw .bar { padding-left:28px; padding-right:28px; }
-  body.catab .hsearch > :not(.setbtn) { display:none !important; }
+  body.catab .hsearch .gsortw { display:none !important; }
   /* Coming Attractions = its own full-width screen */
   body.catab .bar { display:none !important; }
   body.catab #overlay .panel { max-width:none; padding:0 28px; box-sizing:border-box; }
@@ -165,7 +165,6 @@ body.rcw .bd [data-bdgo="recbtn"] { display:none; }       /* phone: the Coming A
     background:transparent; color:var(--ink); cursor:pointer; }
   body.rcw .hmenu:hover, body.rcw .hmenu:focus-visible { background:var(--panel); color:var(--bulb); outline:none; }
   body.rcw .hsearch .viewbtn, body.rcw .hsearch .setbtn, body.rcw header .hbtns { display:none !important; }   /* these live in the menu now */
-  body.catab .hsearch { display:none; }
   body.lb .bdscrim { display:block; position:fixed; inset:0; z-index:20; background:rgba(0,0,0,.5); opacity:0; pointer-events:none; transition:opacity .3s; }
   body.bdo .bdscrim { opacity:1; pointer-events:auto; }
   body.lb .bd { display:flex; position:fixed; left:0; top:0; bottom:0; z-index:21; width:300px; padding:22px 12px 18px; border-right:1px solid var(--line);
@@ -173,4 +172,24 @@ body.rcw .bd [data-bdgo="recbtn"] { display:none; }       /* phone: the Coming A
     transition:transform .3s cubic-bezier(.2,.9,.3,1), visibility 0s linear .3s; }
   body.bdo .bd { transform:none; visibility:visible; transition:transform .3s cubic-bezier(.2,.9,.3,1), visibility 0s; }
   body.lb .bd .bdh { padding-top:6px; }
+}
+/* v19: Watched + Coming Attractions live in the ☰ menu on PC; header sticks to the top; back-to-top arrow */
+#bdwatch { display:none; }
+.bd .wn { margin-left:8px; font-weight:500; color:var(--muted); font-size:13px; }
+.bd button.bdi.on { background:color-mix(in srgb, var(--bulb) 14%, transparent); }
+.rctop { position:fixed; left:18px; bottom:18px; z-index:9; width:48px; height:48px; border-radius:50%; border:1.5px solid var(--bulb); background:rgba(17,17,17,.92);
+  color:var(--bulb); display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; box-shadow:0 4px 14px rgba(0,0,0,.45);
+  opacity:0; pointer-events:none; transform:translateY(10px); transition:opacity .2s, transform .2s; -webkit-tap-highlight-color:transparent; }
+body.showtop .rctop { opacity:1; pointer-events:auto; transform:none; }
+.rctop:hover, .rctop:focus-visible { background:var(--bulb); color:#111; outline:none; }
+body.bdo .rctop { opacity:0; pointer-events:none; }
+@media (max-width: 700px) { .rctop { left:12px; bottom:calc(22px + env(safe-area-inset-bottom)); } }
+@media (min-width: 701px) {
+  body.rcw #bdwatch { display:block; }
+  body.rcw .hnav { display:none !important; }
+  body.rcw .hmain { justify-content:center; }
+  body.rcw header { position:sticky; top:0; z-index:8; }
+  body.rcw .bar { top:var(--hdrh, 0px); }
+  body.hslim.rcw header .sub, body.hslim.rcw header .byline { display:none; }
+  body.hslim.rcw header { padding-top:2px; padding-bottom:2px; }
 }
