@@ -3748,6 +3748,44 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
     syncOwnerUi();
   }
 
+
+  /* ---- v45 (Daniel, Dec 11: "it doesn't really slide"): on phones the menu follows your finger. Drag from the left edge to pull it out,
+     drag it back to put it away; let go past halfway (or flick) and it finishes, otherwise it springs back. ☰ still opens it. ---- */
+  { const phone = matchMedia('(max-width: 700px)'), bd = $('bd'), scrim = $('bdscrim');
+    let G = null;
+    const isOpen = () => document.body.classList.contains('bdo');
+    const otherOpen = () => [...document.querySelectorAll('.overlay.open')].some(o => o.id !== 'overlay');
+    addEventListener('touchstart', e => {
+      G = null; if (!phone.matches || e.touches.length > 1 || otherOpen()) return;
+      const t = e.touches[0], o = isOpen();
+      if (!o && t.clientX > 28) return;
+      G = { x: t.clientX, y: t.clientY, o, t: Date.now(), h: false, lx: t.clientX, lt: Date.now(), v: 0, W: bd.offsetWidth || 300 };
+      e.stopPropagation();   // the old swipe check (open/close on lift only) stays out of it
+    }, { capture: true, passive: true });
+    addEventListener('touchmove', e => {
+      if (!G) return; const t = e.touches[0], dx = t.clientX - G.x, dy = t.clientY - G.y;
+      if (!G.h) {
+        if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { G = null; return; }   // scrolling up and down
+        if (Math.abs(dx) < 8) return;
+        if (G.o && dx > 0) return;   // already open: only a pull to the left closes it
+        G.h = true; document.body.classList.add('bddrag');
+      }
+      e.preventDefault(); e.stopPropagation();
+      const now = Date.now(); if (now > G.lt) { G.v = (t.clientX - G.lx) / (now - G.lt); G.lx = t.clientX; G.lt = now; }
+      const off = Math.max(-G.W, Math.min(0, (G.o ? 0 : -G.W) + dx));
+      G.off = off; bd.style.transform = 'translateX(' + off + 'px)'; scrim.style.opacity = String(1 + off / G.W);
+    }, { capture: true, passive: false });
+    const end = e => {
+      if (!G) return; const g = G; G = null; if (!g.h) return;
+      e.stopPropagation();
+      const want = g.v > .35 ? true : g.v < -.35 ? false : g.off > -g.W / 2;
+      document.body.classList.remove('bddrag'); void bd.offsetWidth;   // let it glide from where your finger left it
+      bd.style.transform = ''; scrim.style.opacity = '';
+      if (want && !g.o) $('btmenu').click(); else if (!want && g.o) scrim.click();
+    };
+    addEventListener('touchend', end, { capture: true }); addEventListener('touchcancel', end, { capture: true });
+  }
+
 })();
 
 </script>
