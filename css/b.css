@@ -774,4 +774,3 @@ html.rct .rshbtns { display:grid; grid-template-columns:repeat(auto-fit, minmax(
 html.rct .rshbtns button { height:40px; background:transparent; color:var(--ink); border:1.5px solid var(--bulb); border-radius:999px; font:600 14px Inter, Arial, sans-serif; cursor:pointer; padding:0 8px; white-space:nowrap; }
 html.rct .rshbtns button:hover:not(:disabled) { background:var(--bulb); color:#111; }
 html.rct .rshmsg { margin-top:12px; font-size:14px; font-weight:600; color:var(--bulb); min-height:1em; }
-@media (max-width:420px) { html.rct .rshbtns:has(.rshgo[data-rsh]) { grid-template-columns:1fr 1fr 1fr; } html.rct .rshbtns .rshgo[data-rsh] { grid-column:1 / -1; } }
