@@ -4,7 +4,7 @@
   'use strict';
   const D = window.RCData, S = window.RCS;
   const msg = t => { const el = document.getElementById('rcbootmsg'); if (el) el.textContent = t; };
-  const VERSION = '49';   // shown in the marquee on the owner's own device; bump with every push (and sw.js CACHE)
+  const VERSION = '50';   // shown in the marquee on the owner's own device; bump with every push (and sw.js CACHE)
   const q = new URLSearchParams(location.search);
   let mine = ''; try { mine = JSON.parse(localStorage.getItem('rc_mine') || '""'); } catch (e) {}
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost') && !q.has('mock'))

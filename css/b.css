@@ -503,3 +503,7 @@ body.catab .capick, body.catab #cards .shuffle { display:none !important; }
 .faq[open] summary::after { content:"–"; }
 .faq p { line-height:1.55; color:#CFCFCF; margin:0 0 12px; }
 @media (max-width: 700px) { #faqoverlay .faqpanel { margin:0; height:100%; max-height:none; border-radius:0; border:none; } }
+/* v50 (Daniel): version tag one size bigger and white */
+@media (min-width: 701px) { body.rcw .hcount small.hver { font-size:11px; color:#FFFFFF; } }
+.rcver { font-size:11px !important; color:#FFFFFF !important; }
+.setver { font-size:13px !important; color:#FFFFFF !important; opacity:1 !important; }
