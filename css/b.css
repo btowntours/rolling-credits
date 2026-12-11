@@ -644,3 +644,5 @@ html.nobling #bdspin .gcw, html.nobling #bdspin .gct, html.nobling #bdspin .gcne
 html.nobling #spintitle .gcw, html.nobling #spintitle .gct, html.nobling #spintitle .gcsp { animation:none !important; }
 html.rct #bdspin, html.rct #spintitle { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
 .gctoast { position:fixed; left:50%; bottom:90px; transform:translateX(-50%); z-index:99; background:#EDEDED; color:#111; font:700 14px Inter, Arial, sans-serif; padding:10px 18px; border-radius:999px; box-shadow:0 6px 20px rgba(0,0,0,.5); }
+/* v78 (Daniel: doesn't like the dark fade at both sides of the dials): no edge fade */
+@media (max-width:700px) { html.rct .spdtrack { -webkit-mask-image:none; mask-image:none; } }
