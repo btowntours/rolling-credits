@@ -9,9 +9,9 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#0E0E0F">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="css/phone.css?v=80">
-<link rel="stylesheet" href="css/b.css?v=80">
-<script>window.RC_TEST = true; document.documentElement.classList.add("rct"); window.RC_B = true; window.RC_BUILD = '80'; document.documentElement.classList.add("rcb");</script>
+<link rel="stylesheet" href="css/phone.css?v=82">
+<link rel="stylesheet" href="css/b.css?v=82">
+<script>window.RC_TEST = true; document.documentElement.classList.add("rct"); window.RC_B = true; window.RC_BUILD = '82'; document.documentElement.classList.add("rcb");</script>
 
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -598,7 +598,7 @@
   .hsp { display:inline-block; width:.9em; }
 </style></head>
 <body>
-<script src="js/splash.js?v=80"></script>
+<script src="js/splash.js?v=82"></script>
 <header><div class="lbtns"><button class="chartbtn" id="chartbtn">Stats</button><button class="viewbtn" id="viewbtn">Gallery</button></div><div class="htitle"><h1>ROLLING CREDITS</h1><div class="sub" id="sub"></div><div class="byline" id="byline"></div></div>
   <div class="hbtns"><a class="tmdbcred" href="https://www.themoviedb.org/" target="_blank" rel="noopener" title="This product uses the TMDB API but is not endorsed or certified by TMDB.">Powered by <b>TMDB</b></a><div class="hrow"><button class="penbtn" id="penbtn" title="Edit notes" aria-label="Edit notes"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button><button class="triviabtn" id="triviabtn">Games</button></div>
     <button class="recbtn" id="recbtn">Coming Attractions</button></div></header>
@@ -3747,18 +3747,20 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
      window is picked. Long lists wrap all the way round. The drums drive the original controls (.spinwild, #spinlockd, #spinlockg). No fading. ---- */
   { const KN = [['safe', 'Crowd pleaser'], ['mixed', 'Mixed'], ['deep', 'Deep cut']];
     const D = {
-      spdk: { lab: 'How well known', items: KN },
       spdd: { lab: 'Decade', items: [['', '🎲 Any']].concat(DECS.map((x, i) => [i, "'" + String(x).slice(2) + 's']).reverse()) },   // v71: newest decade first
       spdg: { lab: 'Genre', items: [['', '🎲 Any']].concat(WG.map((x, i) => [i, x[0]])) } };
     const dial = id => '<div class="spdial" id="' + id + '"><div class="spdlab">' + D[id].lab + '</div><div class="spdcyl"><div class="spdwin"></div><div class="spdring">'
       + D[id].items.map(([v, t], k) => '<button type="button" class="spdi" data-k="' + k + '" data-v="' + v + '">' + t + '</button>').join('') + '</div></div></div>';
-    document.querySelector('.spinleft').insertAdjacentHTML('beforeend', '<div class="spdials">' + Object.keys(D).map(dial).join('')
+    /* v82 (Daniel): How well known is three plain buttons side by side, not a drum */
+    const seg = '<div class="spdial spdsegrow"><div class="spdlab">How well known</div><div class="spdseg" id="spdk">' + KN.map(([v, t]) => '<button type="button" data-v="' + v + '">' + t + '</button>').join('') + '</div></div>';
+    document.querySelector('.spinleft').insertAdjacentHTML('beforeend', '<div class="spdials">' + seg + Object.keys(D).map(dial).join('')
       + '<label class="spsrow">Sometimes a foreign-language film <span class="spssw"><input type="checkbox" id="spsl"><span></span></span></label></div>');
-    const cur = { spdk: () => WILD, spdd: () => $('spinlockd').value, spdg: () => $('spinlockg').value };
-    const set = { spdk: v => { const w = document.querySelector('.spinwild [data-w="' + v + '"]'); if (w) w.click(); },
-      spdd: v => { $('spinlockd').value = v; $('spinlockd').dispatchEvent(new Event('change')); },
+    const segPaint = () => $('spdk').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === WILD));
+    $('spdk').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; const w = document.querySelector('.spinwild [data-w="' + b.dataset.v + '"]'); if (w) w.click(); segPaint(); });
+    const cur = { spdd: () => $('spinlockd').value, spdg: () => $('spinlockg').value };
+    const set = { spdd: v => { $('spinlockd').value = v; $('spinlockd').dispatchEvent(new Event('change')); },
       spdg: v => { $('spinlockg').value = v; $('spinlockg').dispatchEvent(new Event('change')); } };
-    const TILT = 6, WINTOP = 35;   // degrees the drum leans toward you, so its back shows above the front
+    const TILT = 0, WINTOP = 4;   // v81 (Daniel): seen edge-on at eye level, no tilt; the back half is hidden   // degrees the drum leans toward you, so its back shows above the front
     Object.keys(D).forEach(id => {
       const d = D[id], n = d.items.length; d.step = 360 / Math.max(n, 8); d.wrap = n * d.step >= 320; d.rot = 0;
       d.el = $(id); d.ring = d.el.querySelector('.spdring'); d.btns = [...d.ring.children];
@@ -3776,7 +3778,7 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
     const paint = id => { const d = D[id];
       d.ring.style.transform = 'translateZ(' + (-d.R) + 'px) rotateX(' + (-TILT) + 'deg) rotateY(' + (-d.rot) + 'deg)';
       const f = near(id);
-      d.btns.forEach((b, k) => { const a = norm(k * d.step - d.rot); b.classList.toggle('on', k === f); b.classList.toggle('back', a > 90 && a < 270); }); };
+      d.btns.forEach((b, k) => { const a = norm(k * d.step - d.rot); b.classList.toggle('on', k === f); b.classList.toggle('back', a > 88 && a < 272); }); };
     /* turn to a word: the shortest way round on a wrapping drum */
     const turnTo = (id, k, ms) => { const d = D[id]; let target = k * d.step;
       if (d.wrap) { const diff = ((target - d.rot) % 360 + 540) % 360 - 180; target = d.rot + diff; }
@@ -3803,7 +3805,7 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
         anim(id, k * d.step, 500); };
       cyl.addEventListener('pointerup', up); cyl.addEventListener('pointercancel', up);
     });
-    const sync = () => Object.keys(D).forEach(id => { layout(id); const k = D[id].items.findIndex(x => String(x[0]) === String(cur[id]())); D[id].rot = Math.max(0, k) * D[id].step; paint(id); });
+    const sync = () => { segPaint(); Object.keys(D).forEach(id => { layout(id); const k = D[id].items.findIndex(x => String(x[0]) === String(cur[id]())); D[id].rot = Math.max(0, k) * D[id].step; paint(id); }); };
     $('spsl').onchange = () => { $('spinlang').checked = $('spsl').checked; $('spinlang').dispatchEvent(new Event('change')); };
     /* the drums can only be measured once the wheel is on screen */
     new MutationObserver(() => { if ($('spinoverlay').classList.contains('open')) requestAnimationFrame(() => { sync(); $('spsl').checked = $('spinlang').checked; }); })
@@ -4150,9 +4152,9 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
 
 </script>
 <div id="rcboot" class="rcboot"><div class="rcspin"></div><div id="rcbootmsg">Loading movies…</div></div>
-<script src="js/rcdata.js?v=80"></script>
-<script src="js/rcserver.js?v=80"></script>
-<script src="js/import.js?v=80"></script>
-<script src="js/setup.js?v=80"></script>
-<script src="js/boot.js?v=80"></script>
+<script src="js/rcdata.js?v=82"></script>
+<script src="js/rcserver.js?v=82"></script>
+<script src="js/import.js?v=82"></script>
+<script src="js/setup.js?v=82"></script>
+<script src="js/boot.js?v=82"></script>
 </body></html>

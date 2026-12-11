@@ -658,3 +658,20 @@ html.rct #bdspin, html.rct #spintitle { -webkit-user-select:none; user-select:no
   html.rct .spdials { gap:0; }
   html.rct .wheelbox { width:min(88vw, calc(100dvh - 420px), 400px); height:min(88vw, calc(100dvh - 420px), 400px); min-width:240px; min-height:240px; }
 }
+/* v81 (Daniel: "edge on, not tilted", hide the back side): drums seen straight on; words on the back half are hidden */
+@media (max-width:700px) {
+  html.rct .spdcyl { height:44px; perspective:600px; perspective-origin:50% 50%; }
+  html.rct .spdwin { top:4px; }
+  html.rct .spdcyl .spdi { backface-visibility:hidden; -webkit-backface-visibility:hidden; }
+  html.rct .spdcyl .spdi.back { visibility:hidden; }
+  html.rct .spdials { gap:8px; }
+  html.rct .wheelbox { width:min(88vw, calc(100dvh - 340px), 400px); height:min(88vw, calc(100dvh - 340px), 400px); }
+}
+/* v82 (Daniel): How well known = three plain buttons side by side, same look as before (segmented pill) */
+@media (max-width:700px) {
+  html.rct .spdseg { display:flex; border:var(--bw,1.5px) solid var(--bob,var(--bulb)); border-radius:999px; overflow:hidden; min-width:0; }
+  html.rct .spdseg button { flex:1 1 0; min-width:0; height:40px; border:0; background:transparent; color:var(--ink); font:600 13px Inter, Arial, sans-serif; white-space:nowrap; cursor:pointer; padding:0 4px; }
+  html.rct .spdseg button + button { border-left:1px solid #3A3A3E; }
+  html.rct .spdseg button.on { background:var(--bulb); color:#111; font-weight:700; }
+}
+@media (max-width:380px) { html.rct .spdseg button { font-size:11.5px; padding:0 2px; } }
