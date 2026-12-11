@@ -4025,6 +4025,17 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
       if (b.dataset.cae === 'hat' && window.rcHat) rcHat(); else if (b.dataset.cae === 'spin') $('caspin').click(); else if (b.dataset.cae === 'add') $('addbtn').click(); });
   }
 
+  /* ---- v62 (Daniel, Dec 11): a small line under the Coming Attractions heading that says where the list comes from.
+     Watchlist = the sheet's "Coming Attractions" tab; Recommendations = the taste model in rcserver.js crunching the owner's ratings.
+     The line sits right after the Watchlist/Recommendations switch: PC grid puts it under the heading (row 2), phones under the switch. ---- */
+  { const tb = document.querySelector('#overlay .tabs');
+    if (tb) tb.insertAdjacentHTML('afterend', '<p class="cawhat" id="cawhat"></p>');
+    const say = () => { const w = $('cawhat'); if (!w) return; const me = !!EDIT_KEY;
+      w.textContent = recTab === 'folder' ? 'Straight from the Coming Attractions tab of ' + (me ? 'your' : 'this') + ' spreadsheet.'
+        : recTab === 'fresh' ? 'Picked by our taste algorithm, crunched from ' + (me ? 'your' : 'these') + ' ratings.' : '';
+      w.hidden = !w.textContent; };
+    const rr5 = renderRecs; renderRecs = function () { rr5(); say(); }; say(); }
+
 })();
 
 </script>
