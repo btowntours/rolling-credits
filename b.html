@@ -3524,33 +3524,58 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
   }
 
 
-  /* ---- v32 (Daniel, Dec 11): the wheel. A prize wheel of genres picks the slice, then a random decade (and sometimes a language);
-     rcserver spinPick finds a random movie in all of TMDB inside that slice, skipping anything watched, on the Watch List or skipped. ---- */
+  /* ---- v32 (Daniel, Dec 11): the wheel (v34: three rings, see below);
+     rcserver spinList finds a random movie in all of TMDB inside that slice, skipping anything watched, on the Watch List or skipped. ---- */
   const WG = [['Action', 28], ['Comedy', 35], ['Drama', 18], ['Horror', 27], ['Sci-Fi', 878], ['Thriller', 53], ['Romance', 10749], ['Animation', 16],
     ['Crime', 80], ['Mystery', 9648], ['Western', 37], ['Wild card', '']];
   const LANGS = [['fr', 'French'], ['ja', 'Japanese'], ['ko', 'Korean'], ['it', 'Italian'], ['de', 'German'], ['es', 'Spanish'], ['sv', 'Swedish'], ['zh', 'Chinese'],
     ['hi', 'Hindi'], ['da', 'Danish'], ['pt', 'Portuguese'], ['ru', 'Russian'], ['cn', 'Cantonese'], ['fa', 'Persian'], ['pl', 'Polish']];
   const DECS = [1930, 1940, 1950, 1960, 1970, 1980, 1990, 2000, 2010, 2020];
-  const wheelSvg = () => {
-    const n = WG.length, R = 150, c = 160, pt = (a, r) => [c + r * Math.sin(a * Math.PI / 180), c - r * Math.cos(a * Math.PI / 180)];
-    let g = '';
-    WG.forEach(([name], k) => {
-      const a0 = k * 360 / n, a1 = (k + 1) * 360 / n, [x0, y0] = pt(a0, R), [x1, y1] = pt(a1, R), dark = k % 2;
-      g += '<path d="M' + c + ' ' + c + ' L' + x0.toFixed(1) + ' ' + y0.toFixed(1) + ' A' + R + ' ' + R + ' 0 0 1 ' + x1.toFixed(1) + ' ' + y1.toFixed(1) + ' Z" fill="' + (dark ? '#1B1B1D' : '#EDEDED') + '" stroke="#0E0E0F" stroke-width="2"/>';
-      const am = (a0 + a1) / 2, [tx, ty] = pt(am, R * .62);
-      g += '<text x="' + tx.toFixed(1) + '" y="' + ty.toFixed(1) + '" transform="rotate(' + (am - 90) + ' ' + tx.toFixed(1) + ' ' + ty.toFixed(1) + ')" fill="' + (dark ? '#EDEDED' : '#111') + '" font-family="Anton, Impact, sans-serif" font-size="17" letter-spacing="1" text-anchor="middle" dominant-baseline="middle">' + name.toUpperCase() + '</text>';
+  /* v34: a wheel within a wheel. Inner ring = decade, middle = genre, outer = real movies TMDB found for that decade + genre.
+     Each ring is decided and spun in turn: the movie ring is only filled after the genre ring lands. */
+  const WC = 200, WPT = (a, r) => [WC + r * Math.sin(a * Math.PI / 180), WC - r * Math.cos(a * Math.PI / 180)];
+  const RINGS = { d: [42, 82, 10.5], g: [82, 128, 10.5], m: [128, 190, 9] };
+  function ringSvg(key, labels) {
+    const [r0, r1, fs0] = RINGS[key], n = labels.length, fs = key === 'm' && n <= 8 ? 11.5 : fs0, f = v => v.toFixed(1); let g = '';
+    labels.forEach((lab, k) => {
+      const a0 = k * 360 / n, a1 = (k + 1) * 360 / n, big = a1 - a0 > 180 ? 1 : 0, dark = (k + (key === 'g' ? 1 : 0)) % 2;
+      const [x0, y0] = WPT(a0, r1), [x1, y1] = WPT(a1, r1), [x2, y2] = WPT(a1, r0), [x3, y3] = WPT(a0, r0);
+      g += '<path data-k="' + k + '" d="M' + f(x0) + ' ' + f(y0) + ' A' + r1 + ' ' + r1 + ' 0 ' + big + ' 1 ' + f(x1) + ' ' + f(y1) + ' L' + f(x2) + ' ' + f(y2)
+        + ' A' + r0 + ' ' + r0 + ' 0 ' + big + ' 0 ' + f(x3) + ' ' + f(y3) + ' Z" fill="' + (dark ? '#1B1B1D' : '#EDEDED') + '" stroke="#0E0E0F" stroke-width="1.5"/>';
+      const am = (a0 + a1) / 2, lines = Array.isArray(lab) ? lab : [lab], mid = (r0 + r1) / 2, gap = fs * 1.15;
+      lines.forEach((t, i) => {
+        const [tx, ty] = WPT(am, mid + ((lines.length - 1) / 2 - i) * gap);
+        g += '<text x="' + f(tx) + '" y="' + f(ty) + '" transform="rotate(' + f(am) + ' ' + f(tx) + ' ' + f(ty) + ')" fill="' + (dark ? '#EDEDED' : '#111') + '" font-family="'
+          + (key === 'm' ? 'Inter, Arial, sans-serif" font-weight="700' : 'Anton, Impact, sans-serif" letter-spacing=".5') + '" font-size="' + fs + '" text-anchor="middle" dominant-baseline="middle">' + esc(t) + '</text>';
+      });
     });
-    let bulbs = ''; for (let k = 0; k < 36; k++) { const [x, y] = pt(k * 10, R + 6); bulbs += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="2.6" fill="#D9D9D9"/>'; }
-    return '<svg class="wheel" viewBox="0 0 320 320" aria-hidden="true"><circle cx="160" cy="160" r="158" fill="#0E0E0F" stroke="#D9D9D9" stroke-width="2"/>' + bulbs
-      + '<g id="wheelg">' + g + '</g><circle cx="160" cy="160" r="30" fill="#0E0E0F" stroke="#D9D9D9" stroke-width="3"/></svg>';
+    return g;
+  }
+  /* a title on the movie ring: up to two short lines */
+  function ringTitle(t) {
+    t = String(t || ''); if (t.length <= 15) return [t];
+    const w = t.split(' '); let l1 = '';
+    while (w.length && (l1 + ' ' + w[0]).trim().length <= 15) l1 = (l1 + ' ' + w.shift()).trim();
+    if (!l1) { l1 = t.slice(0, 14) + '-'; return [l1, t.slice(14, 27) + (t.length > 27 ? '…' : '')]; }
+    let l2 = w.join(' '); if (l2.length > 15) l2 = l2.slice(0, 14) + '…';
+    return [l1, l2];
+  }
+  const wheelSvg = () => {
+    let bulbs = ''; for (let k = 0; k < 40; k++) { const [x, y] = WPT(k * 9, 195); bulbs += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="2.6" fill="#D9D9D9"/>'; }
+    return '<svg class="wheel" viewBox="0 0 400 400" aria-hidden="true"><circle cx="200" cy="200" r="199" fill="#0E0E0F" stroke="#D9D9D9" stroke-width="2"/>' + bulbs
+      + '<g id="ringm" class="ring">' + ringSvg('m', Array(12).fill('?')) + '</g>'
+      + '<g id="ringg" class="ring">' + ringSvg('g', WG.map(x => x[0].toUpperCase())) + '</g>'
+      + '<g id="ringd" class="ring">' + ringSvg('d', DECS.map(d => d + 's')) + '</g>'
+      + '<circle cx="200" cy="200" r="190" fill="none" stroke="#0E0E0F" stroke-width="3"/><circle cx="200" cy="200" r="128" fill="none" stroke="#0E0E0F" stroke-width="3"/>'
+      + '<circle cx="200" cy="200" r="82" fill="none" stroke="#0E0E0F" stroke-width="3"/><circle cx="200" cy="200" r="40" fill="#0E0E0F" stroke="#D9D9D9" stroke-width="3"/></svg>';
   };
   document.body.insertAdjacentHTML('beforeend', '<div class="overlay" id="spinoverlay"><div class="npanel spinpanel" role="dialog" aria-labelledby="spintitle">'
     + '<div class="phead"><h2 id="spintitle">Spin the wheel</h2><button class="close" id="spinclose" aria-label="Close">×</button></div>'
     + '<div class="spinbody"><div class="spinleft"><div class="wheelbox"><div class="wheelptr"></div>' + wheelSvg() + '<button type="button" class="spinhub" id="spingo">SPIN</button></div>'
     + '<div class="setseg spinwild" role="group" aria-label="How obscure"><button type="button" data-w="safe">Crowd pleaser</button><button type="button" data-w="mixed" class="on">Mixed</button><button type="button" data-w="deep">Deep cut</button></div>'
     + '<label class="spinlang"><input type="checkbox" id="spinlang"> Sometimes a foreign-language film</label></div>'
-    + '<div class="spinright" id="spinres"><div class="spinhint">Spin to pick a genre, a decade and a random movie from all of TMDB. Anything you’ve watched or already have on your Watch List is skipped.</div></div></div></div></div>');
-  let WROT = 0, WILD = 'mixed', SPIN_BUSY = false, SPIN_M = null;
+    + '<div class="spinright" id="spinres"><div class="spinhint">Press SPIN. The inner ring picks a decade, the middle ring a genre, then the outer ring fills with real movies TMDB finds for that decade and genre, and spins to pick one. Anything you’ve watched, have on your Watch List or skipped is left out.</div></div></div></div></div>');
+  const ROT = { d: 0, g: 0, m: 0 }; let WILD = 'mixed', SPIN_BUSY = false, SPIN_M = null;
   try { WILD = localStorage.getItem('rc_wild') || 'mixed'; $('spinlang').checked = localStorage.getItem('rc_wlang') !== '0'; } catch (e) {}
   const wildPaint = () => document.querySelectorAll('.spinwild button').forEach(b => b.classList.toggle('on', b.dataset.w === WILD)); wildPaint();
   document.querySelector('.spinwild').addEventListener('click', e => { const b = e.target.closest('[data-w]'); if (!b) return; WILD = b.dataset.w; wildPaint(); try { localStorage.setItem('rc_wild', WILD); } catch (er) {} });
@@ -3561,25 +3586,54 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('spinoverlay').classList.contains('open') && !$('cadoverlay').classList.contains('open') && !$('trloverlay').classList.contains('open')) spinShut(); });
   const wait = ms => new Promise(r => setTimeout(r, ms));
   function spinRes(html){ $('spinres').innerHTML = html; }
+  const gs = (name, ...args) => new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(rej)[name](...args));
+  /* turn one ring so slice k of n stops under the pointer; resolves when it lands */
+  function turnRing(key, k, n, ms) {
+    const g = $('ring' + key), sl = 360 / n, reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const lit = (p, on) => { for (let e = p; e && (e === p || e.tagName === 'text'); e = e.nextElementSibling) { if (!e.dataset.f) e.dataset.f = e.getAttribute('fill'); e.setAttribute('fill', on ? (e === p ? '#FFFFFF' : '#111') : e.dataset.f); } p.classList.toggle('hit', on); };
+    g.querySelectorAll('path.hit').forEach(x => lit(x, false));
+    ROT[key] = ROT[key] - (ROT[key] % 360) + 360 * (reduce ? 1 : (key === 'm' ? 5 : 4)) + (360 - (k * sl + sl / 2)) + (Math.random() - .5) * sl * .6;
+    g.style.transition = reduce ? 'none' : 'transform ' + ms + 'ms cubic-bezier(.12,.75,.12,1)'; g.style.transform = 'rotate(' + ROT[key] + 'deg)';
+    return wait(reduce ? 250 : ms + 80).then(() => { const p = g.querySelector('path[data-k="' + k + '"]'); if (p) lit(p, true); });
+  }
+  const spinStatus = t => { const h = $('spinres').querySelector('.spinhint'); if (h) h.textContent = t; };
+  const chipSet = (i, t) => { const c = $('spinc' + i); if (c) { c.textContent = t; c.classList.remove('rolling'); } };
   async function spin(){
-    if (SPIN_BUSY) return; SPIN_BUSY = true; $('spingo').disabled = true;
-    const k = Math.floor(Math.random() * WG.length), slice = 360 / WG.length;
-    const dec = DECS[Math.floor(Math.random() * DECS.length)], lang = $('spinlang').checked && Math.random() < .3 ? LANGS[Math.floor(Math.random() * LANGS.length)] : null;
-    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    WROT = WROT - (WROT % 360) + 360 * (reduce ? 1 : 6) + (360 - (k * slice + slice / 2)) + (Math.random() - .5) * slice * .6;
-    const g = $('wheelg'); g.style.transition = reduce ? 'none' : 'transform 4.2s cubic-bezier(.12,.75,.12,1)'; g.style.transform = 'rotate(' + WROT + 'deg)';
-    spinRes('<div class="spinroll"><div class="spinchip" id="spinc1">…</div><div class="spinchip" id="spinc2">…</div>' + (lang ? '<div class="spinchip" id="spinc3">…</div>' : '') + '</div><div class="spinhint">Rolling the reel…</div>');
-    const pick = new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(rej).spinPick({ genre: WG[k][1], decade: dec, lang: lang ? lang[0] : '', wild: WILD }));
-    const roll = setInterval(() => { const c = $('spinc2'); if (c) c.textContent = DECS[Math.floor(Math.random() * DECS.length)] + 's'; const l = $('spinc3'); if (l) l.textContent = LANGS[Math.floor(Math.random() * LANGS.length)][1]; }, 90);
-    await wait(reduce ? 300 : 4300);
-    clearInterval(roll);
-    const c1 = $('spinc1'), c2 = $('spinc2'), c3 = $('spinc3'); if (c1) c1.textContent = WG[k][0]; if (c2) c2.textContent = dec + 's'; if (c3) c3.textContent = lang[1];
-    let m = null, err = null; try { m = JSON.parse(await pick); } catch (e) { err = e; }
+    if (SPIN_BUSY) return; SPIN_BUSY = true; $('spingo').disabled = true; SPIN_M = null;
+    const fail = e => { spinRes('<div class="spinroll">' + (($('spinres').querySelector('.spinroll') || {}).innerHTML || '') + '</div><div class="lgmsg">' + esc((e && e.message) || 'TMDB didn’t answer. Try again.') + '</div>'); };
+    try {
+      $('ringm').innerHTML = ringSvg('m', Array(12).fill('?'));
+      spinRes('<div class="spinroll"><div class="spinchip rolling" id="spinc1">Decade</div><div class="spinchip rolling" id="spinc2">Genre</div><div class="spinchip rolling" id="spinc3" hidden></div></div><div class="spinhint">Spinning the decade…</div>');
+      /* 1. inner ring: the decade */
+      const di = Math.floor(Math.random() * DECS.length), dec = DECS[di];
+      await turnRing('d', di, DECS.length, 2200); chipSet(1, dec + 's');
+      /* 2. middle ring: the genre (and sometimes a language). The movie search starts the moment the genre is decided. */
+      const gi = Math.floor(Math.random() * WG.length), lang = $('spinlang').checked && Math.random() < .3 ? LANGS[Math.floor(Math.random() * LANGS.length)] : null;
+      spinStatus('Spinning the genre…');
+      const listP = gs('spinList', { genre: WG[gi][1], decade: dec, lang: lang ? lang[0] : '', wild: WILD }).then(JSON.parse);
+      listP.catch(() => {});
+      await turnRing('g', gi, WG.length, 2400); chipSet(2, WG[gi][0]);
+      if (lang) { const c3 = $('spinc3'); c3.hidden = false; chipSet(3, lang[1]); }
+      /* 3. outer ring: real movies from that decade + genre, one is picked */
+      spinStatus('Finding ' + [lang ? lang[1] : '', WG[gi][1] ? WG[gi][0].toLowerCase() : ''].filter(Boolean).join(' ') + (lang || WG[gi][1] ? ' ' : '') + 'movies from the ' + dec + 's…');
+      const L = await listP, list = L.list.slice();
+      if (L.relaxed === 'decade') chipSet(1, 'Any decade');
+      if (L.relaxed && lang) $('spinc3').hidden = true;
+      const ring = list.slice(); while (ring.length < 6) ring.push(...list); ring.length = Math.min(ring.length, 12);
+      $('ringm').innerHTML = ringSvg('m', ring.map(m => ringTitle(m.title)));
+      const mi = Math.floor(Math.random() * ring.length), pick = ring[mi];
+      spinStatus(ring.length + ' movies on the outer ring. Spinning…');
+      const infoP = gs('spinInfo', pick.id).then(JSON.parse); infoP.catch(() => {});
+      await turnRing('m', mi, ring.length, 3000);
+      spinStatus('It landed on ' + pick.title + (pick.year ? ' (' + pick.year + ')' : '') + '…');
+      const m = Object.assign({}, pick, await infoP);
+      SPIN_M = m; spinShow(m);
+    } catch (e) { fail(e); }
     SPIN_BUSY = false; $('spingo').disabled = false;
-    if (!m) { spinRes('<div class="spinroll">' + $('spinres').querySelector('.spinroll').innerHTML + '</div><div class="lgmsg">' + esc((err && err.message) || 'TMDB didn’t answer. Try again.') + '</div>'); return; }
-    SPIN_M = m;
-    const chips = [WG[k][0], m.relaxed === 'decade' ? 'Any decade' : dec + 's'].concat(lang && !m.relaxed ? [lang[1]] : []);
-    spinRes('<div class="spinroll">' + chips.map(t => '<div class="spinchip">' + esc(t) + '</div>').join('') + '</div>'
+  }
+  function spinShow(m) {
+    const chips = $('spinres').querySelector('.spinroll').outerHTML;
+    spinRes(chips
       + '<div class="spincard">' + (m.poster ? '<img src="' + esc(m.poster) + '" alt="">' : '<div class="noimg"></div>') + '<div>'
       + '<div class="ctitle">' + esc(m.title) + (m.year ? ' (' + esc(m.year) + ')' : '') + '</div>'
       + '<div class="meta">' + esc(m.director || '') + (m.genre ? (m.director ? ' · ' : '') + esc(m.genre) : '') + '</div>'
@@ -3587,9 +3641,9 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
       + '<div class="why">' + esc(m.why || '') + '</div>'
       + '<div class="why">TMDB ' + (Math.round(m.rating * 10) / 10) + '/10 from ' + Number(m.votes).toLocaleString() + ' votes</div>'
       + '<p class="ov">' + esc(String(m.overview || '').slice(0, 320)) + (String(m.overview || '').length > 320 ? '…' : '') + '</p>'
-      + '<div class="cadbtns"><button type="button" class="skipbtn" id="spindet">Details</button>'
+      + '</div><div class="cadbtns"><button type="button" class="skipbtn" id="spindet">Details</button>'
       + (SHOW_TRAILERS ? '<button class="trlbtn" data-tid="' + esc(m.id) + '" data-tt="' + esc(m.title) + '" data-ty="' + esc(m.year || '') + '">▶ Trailer</button>' : '')
-      + (EDIT_KEY ? '<button type="button" class="skipbtn on" id="spinadd">+ Watch List</button>' : '') + '</div></div></div>');
+      + (EDIT_KEY ? '<button type="button" class="skipbtn on" id="spinadd">+ Watch List</button>' : '') + '</div></div>');
   }
   $('spingo').onclick = spin;
   $('spinres').addEventListener('click', e => {
@@ -3601,8 +3655,10 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
   });
   document.querySelector('.caside').insertAdjacentHTML('beforeend', '<button type="button" class="caspin" id="caspin">🎡 Spin the wheel</button>');
   $('caspin').onclick = spinOpen;
-  $('bdwatch').insertAdjacentHTML('beforeend', '<button class="bdi" id="bdspin">Spin the wheel</button>');
-  $('bdspin').onclick = () => { $('bdscrim').click(); setTimeout(spinOpen, 50); };
+  /* menu: "Spin the wheel" right below Games (the menu list is rebuilt now and then, so put it back each time) */
+  const placeSpin = () => { const g = document.querySelector('#bdnav [data-bdgo="triviabtn"]'); if (g && !$('bdspin')) g.insertAdjacentHTML('afterend', '<button class="bdi" id="bdspin">Spin the wheel</button>'); };
+  placeSpin(); new MutationObserver(placeSpin).observe($('bdnav'), { childList: true });
+  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#bdspin')) { $('bdscrim').click(); setTimeout(spinOpen, 50); } });
 
 })();
 

@@ -308,6 +308,18 @@ body.rcw #cards .card[data-ck]:hover { border-color:#48484C; }
 
 /* v33: wheel result buttons line up along the bottom right */
 .spincard { align-items:stretch; }
-.spincard > div:last-child { display:flex; flex-direction:column; min-width:0; }
-.spincard .cadbtns { margin-top:auto; padding-top:12px; display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end; align-items:center; }
+.spincard > div:nth-child(2) { min-width:0; }
+.spincard .cadbtns { grid-column:1 / -1; margin-top:0; padding-top:4px; display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end; align-items:center; }
 .spincard .cadbtns button { margin:0; height:36px; display:inline-flex; align-items:center; justify-content:center; box-sizing:border-box; padding:0 14px; vertical-align:middle; line-height:1; }
+
+/* v34: wheel within a wheel (decade, genre, movie rings) */
+.wheelbox { width:360px; height:360px; }
+.spinbody { grid-template-columns:380px 1fr; }
+.wheel .ring { transform-origin:200px 200px; transform-box:view-box; }
+.wheel path.hit { stroke:#0E0E0F; stroke-width:2.5; filter:drop-shadow(0 0 6px rgba(255,255,255,.7)); }
+.spinhub { width:19%; height:19%; font-size:15px; }
+.spinchip.rolling { opacity:.45; border-style:dashed; }
+@media (max-width:700px) {
+  .spinbody { grid-template-columns:1fr; }
+  .wheelbox { width:320px; height:320px; max-width:88vw; max-height:88vw; }
+}

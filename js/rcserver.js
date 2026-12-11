@@ -394,7 +394,9 @@
     },
     /* The wheel (b.html, Dec 11): a truly random movie from all of TMDB, not the same 100 popular ones. A random page of a random slice
        (genre from the wheel, random decade, sometimes a random language, a random sort), with a quality floor. About 3 TMDB calls a spin. */
-    async spinPick(o) {
+    /* the wheel, step by step: the decade and genre rings are already decided; this finds up to 12 real movies in that slice
+       for the outer ring (random sort + random page of TMDB discover, skipping watched / Watch List / skipped) */
+    async spinList(o) {
       o = o || {}; const T = taste();
       const inWatch = new Set(S.watch.map(w => String(w.id))), skipped = new Set(S.skips.map(x => String(x.id)));
       const floor = { safe: [800, 6.6], mixed: [150, 6.3], deep: [25, 6.0] }[o.wild] || [150, 6.3];
@@ -412,14 +414,17 @@
         const d = pg === 1 ? first : (await tm(qs + '&page=' + pg, 0, true).catch(() => null)) || first;
         const c = (d.results || []).filter(r => r.poster_path && !inWatch.has(String(r.id)) && !skipped.has(String(r.id)) && !isWatched(T, r.title, (r.release_date || '').slice(0, 4)));
         if (!c.length) continue;
-        const r = c[Math.floor(Math.random() * c.length)];
-        const i = await info(r.id, true); if (!i) continue;
-        const p = predict(T, i);
-        return JSON.stringify({ id: String(r.id), title: i.title, year: i.year, director: i.directors.join(', '), genre: i.genres.join(', '), runtime: i.runtime,
-          poster: String(i.poster || '').replace('/w185/', '/w342/'), overview: i.overview, pred: p.pred, why: p.why, votes: r.vote_count, rating: r.vote_average, lang: i.lang,
-          relaxed: q === base ? '' : (q === tries[1] ? 'lang' : 'decade') });
+        for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [c[i], c[j]] = [c[j], c[i]]; }
+        return JSON.stringify({ relaxed: q === base ? '' : (q === tries[1] ? 'lang' : 'decade'),
+          list: c.slice(0, 12).map(r => ({ id: String(r.id), title: r.title, year: (r.release_date || '').slice(0, 4), votes: r.vote_count, rating: r.vote_average })) });
       }
       throw new Error('The wheel came up empty. Give it another spin.');
+    },
+    async spinInfo(id) {
+      const i = await info(String(id), true); if (!i) throw new Error('TMDB didn’t answer. Try again.');
+      const p = predict(taste(), i);
+      return JSON.stringify({ id: String(id), title: i.title, year: i.year, director: i.directors.join(', '), genre: i.genres.join(', '), runtime: i.runtime,
+        poster: String(i.poster || '').replace('/w185/', '/w342/'), overview: i.overview, pred: p.pred, why: p.why, lang: i.lang });
     },
     async watchAdd(pass, id, note) {
       await needOwner(); id = String(id || '').trim(); if (!/^\d+$/.test(id)) throw new Error('Pick a movie first.');
