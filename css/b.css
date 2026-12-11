@@ -379,7 +379,7 @@ body.rcw #cards .card[data-ck]:hover { border-color:#48484C; }
   .spinagain { display:flex; align-items:center; justify-content:center; width:100%; height:44px; margin:12px 0 4px; border-radius:999px; border:1.5px solid var(--bulb); background:var(--bulb); color:#111; font:700 14px Inter, Arial, sans-serif; cursor:pointer; }
 }
 /* v44: no Owner mode item in the menu (owner devices stay signed in; Settings has Sign in / Sign out) */
-.bd [data-bdgo="owner"] { display:none !important; }
+.rcb .bd [data-bdgo="owner"] { display:none !important; }
 #setacct .setlbl small { overflow-wrap:anywhere; }
 /* v45: the phone menu follows your finger while you drag it */
 @media (max-width: 700px) {
@@ -390,10 +390,10 @@ body.rcw #cards .card[data-ck]:hover { border-color:#48484C; }
 /* v46 (Daniel picked mockup B, Dec 11): phone Watch List = a tidy list. One slim row per movie (small poster, title + year, director · length,
    score + On my drive); tap a row for details and its buttons. Filters in one row (Genre, Decade, 🎲, 🎡). Round + button, thin edge line. */
 @media (max-width: 700px) {
-  body.lb .btedge { width:6px; height:72px; border-radius:0 4px 4px 0; background:rgba(217,217,217,.38); box-shadow:none; }
-  body.lb .btedge span { display:none; }
-  body.lb .addpill:not(.owner) { width:58px; height:58px; min-width:0; padding:0; border-radius:50%; font-size:0 !important; display:flex; align-items:center; justify-content:center; box-shadow:0 6px 18px rgba(0,0,0,.6); }
-  body.lb .addpill:not(.owner)::before { content:"+"; font:300 34px/1 Inter, Arial, sans-serif; margin-top:-3px; }
+  .rcb body.lb .btedge { width:6px; height:72px; border-radius:0 4px 4px 0; background:rgba(217,217,217,.38); box-shadow:none; }
+  .rcb body.lb .btedge span { display:none; }
+  .rcb body.lb .addpill:not(.owner) { width:58px; height:58px; min-width:0; padding:0; border-radius:50%; font-size:0 !important; display:flex; align-items:center; justify-content:center; box-shadow:0 6px 18px rgba(0,0,0,.6); }
+  .rcb body.lb .addpill:not(.owner)::before { content:"+"; font:300 34px/1 Inter, Arial, sans-serif; margin-top:-3px; }
   body.catab .caside { grid-template-columns:1fr 1fr 44px 44px; }
   body.catab .capick, body.catab .caspin { width:44px; padding:0; font-size:0 !important; border-color:#3A3A3E; background:var(--panel); color:var(--ink); }
   body.catab .capick::before { content:"🎲"; font-size:19px; }
@@ -427,7 +427,7 @@ body.rcw #cards .card[data-ck]:hover { border-color:#48484C; }
 /* v47: Genre + Decade move into the Sort menu; Pick one for me is gone (PC + phone) */
 body.catab #overlay .controls label:has(#gfilter), body.catab #overlay .controls label:has(#dfilter) { display:none !important; }
 body.catab .capick, body.catab #cards .shuffle { display:none !important; }
-.casortm { max-height:min(74vh, 640px); overflow-y:auto; }
+.rcb .casortm { max-height:min(74vh, 640px); overflow-y:auto; }
 .cachips { display:flex; flex-wrap:wrap; gap:6px; padding:4px 6px 8px; }
 .casortm .cachips button.cachip { display:inline-flex; width:auto; height:32px; align-items:center; padding:0 12px; border-radius:999px; border:1px solid #3A3A3E; background:transparent; font-size:13px; }
 .casortm .cachips button.cachip.on { background:var(--bulb); border-color:var(--bulb); color:#111; }
@@ -505,8 +505,8 @@ body.catab .capick, body.catab #cards .shuffle { display:none !important; }
 @media (max-width: 700px) { #faqoverlay .faqpanel { margin:0; height:100%; max-height:none; border-radius:0; border:none; } }
 /* v50 (Daniel): version tag one size bigger and white */
 @media (min-width: 701px) { body.rcw .hcount small.hver { font-size:11px; color:#FFFFFF; } }
-.rcver { font-size:11px !important; color:#FFFFFF !important; }
-.setver { font-size:13px !important; color:#FFFFFF !important; opacity:1 !important; }
+.rcb .rcver { font-size:11px !important; color:#FFFFFF !important; }
+.rcb .setver { font-size:13px !important; color:#FFFFFF !important; opacity:1 !important; }
 /* v51: Hat options = Didn't like | It's complicated / Liked | Loved, then Haven't seen it across */
 .hatopts .hatbtn:first-child { border-color:var(--bulb); color:var(--ink); }
 .hatopts .hatbtn:last-child { grid-column:1 / -1; border-color:#48484C; color:var(--muted); }
@@ -523,8 +523,8 @@ body.catab .capick, body.catab #cards .shuffle { display:none !important; }
 .caemptyb .hatbtn { min-width:200px; }
 @media (max-width: 700px) { .caemptyb { flex-direction:column; align-items:stretch; } }
 /* v54: the loading screen and opening animation backdrops are black, not the old burgundy */
-.rcboot { background:#0E0E0F !important; color:#EDEDED !important; }
-#rcspl.curtains, #rcspl.clapper { background:#0E0E0F !important; }
-#rcspl.curtains.open { background:transparent !important; }
-html, body { background-color:#0E0E0F; }
-.rcspin { border-color:#D9D9D9 !important; border-top-color:transparent !important; }
+.rcb .rcboot { background:#0E0E0F !important; color:#EDEDED !important; }
+.rcb #rcspl.curtains, .rcb #rcspl.clapper { background:#0E0E0F !important; }
+.rcb #rcspl.curtains.open { background:transparent !important; }
+html.rcb, .rcb body { background-color:#0E0E0F; }
+.rcb .rcspin { border-color:#D9D9D9 !important; border-top-color:transparent !important; }
