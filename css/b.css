@@ -757,20 +757,20 @@ html.plainspin #bdspin { display:block; }
 
 /* v92 (b.html): Recommend to a friend (button at the bottom of movie details, the send panel, and the "X recommends" panel) */
 /* v94: a small Share chip beside IMDb / TMDB / Wikipedia (same size as them) */
-html.rct .links .rsharebtn { font:700 13px Inter, Arial, sans-serif; padding:7px 12px; border-radius:8px; background:transparent; color:var(--ink); border:1px solid #6A6A6E; cursor:pointer; line-height:normal; }
-html.rct .links .rsharebtn:hover { border-color:var(--bulb); }
-html.rct .cadpanel .cadbtns > .cadlink.rsharebtn { background:transparent !important; color:var(--ink) !important; cursor:pointer; font-family:Inter, Arial, sans-serif; }
-html.rct .rshpanel { max-width:460px; }
-html.rct .rshbody { padding:16px 18px 20px; overflow:auto; }
-html.rct .rshtop { display:flex; gap:14px; align-items:flex-start; margin-bottom:14px; }
-html.rct .rshtop img { width:84px; border-radius:6px; flex:none; }
-html.rct .rshmt { font-weight:700; font-size:18px; margin-bottom:6px; }
-html.rct .rshhelp { font-size:13.5px; color:var(--dim, #A3A3A3); line-height:1.45; }
-html.rct .rshnote { font-style:italic; font-size:15.5px; margin-bottom:8px; }
-html.rct .rshfld { display:block; font-weight:600; font-size:14px; margin:10px 0 0; }
-html.rct .rshfld small { font-weight:400; color:#A3A3A3; }
-html.rct .rshfld input, html.rct .rshfld textarea { display:block; width:100%; box-sizing:border-box; margin-top:5px; background:#1B1B1D; color:var(--ink); border:1px solid #48484C; border-radius:8px; padding:9px 11px; font:15px Inter, Arial, sans-serif; resize:vertical; }
-html.rct .rshbtns { display:grid; grid-template-columns:repeat(auto-fit, minmax(0, 1fr)); gap:8px; margin-top:16px; }
-html.rct .rshbtns button { height:40px; background:transparent; color:var(--ink); border:1.5px solid var(--bulb); border-radius:999px; font:600 14px Inter, Arial, sans-serif; cursor:pointer; padding:0 8px; white-space:nowrap; }
-html.rct .rshbtns button:hover:not(:disabled) { background:var(--bulb); color:#111; }
-html.rct .rshmsg { margin-top:12px; font-size:14px; font-weight:600; color:var(--bulb); min-height:1em; }
+html.rcb .links .rsharebtn { font:700 13px Inter, Arial, sans-serif; padding:7px 12px; border-radius:8px; background:transparent; color:var(--ink); border:1px solid #6A6A6E; cursor:pointer; line-height:normal; }
+html.rcb .links .rsharebtn:hover { border-color:var(--bulb); }
+html.rcb .cadpanel .cadbtns > .cadlink.rsharebtn { background:transparent !important; color:var(--ink) !important; cursor:pointer; font-family:Inter, Arial, sans-serif; }
+html.rcb .rshpanel { max-width:460px; }
+html.rcb .rshbody { padding:16px 18px 20px; overflow:auto; }
+html.rcb .rshtop { display:flex; gap:14px; align-items:flex-start; margin-bottom:14px; }
+html.rcb .rshtop img { width:84px; border-radius:6px; flex:none; }
+html.rcb .rshmt { font-weight:700; font-size:18px; margin-bottom:6px; }
+html.rcb .rshhelp { font-size:13.5px; color:var(--dim, #A3A3A3); line-height:1.45; }
+html.rcb .rshnote { font-style:italic; font-size:15.5px; margin-bottom:8px; }
+html.rcb .rshfld { display:block; font-weight:600; font-size:14px; margin:10px 0 0; }
+html.rcb .rshfld small { font-weight:400; color:#A3A3A3; }
+html.rcb .rshfld input, html.rcb .rshfld textarea { display:block; width:100%; box-sizing:border-box; margin-top:5px; background:#1B1B1D; color:var(--ink); border:1px solid #48484C; border-radius:8px; padding:9px 11px; font:15px Inter, Arial, sans-serif; resize:vertical; }
+html.rcb .rshbtns { display:grid; grid-template-columns:repeat(auto-fit, minmax(0, 1fr)); gap:8px; margin-top:16px; }
+html.rcb .rshbtns button { height:40px; background:transparent; color:var(--ink); border:1.5px solid var(--bulb); border-radius:999px; font:600 14px Inter, Arial, sans-serif; cursor:pointer; padding:0 8px; white-space:nowrap; }
+html.rcb .rshbtns button:hover:not(:disabled) { background:var(--bulb); color:#111; }
+html.rcb .rshmsg { margin-top:12px; font-size:14px; font-weight:600; color:var(--bulb); min-height:1em; }
