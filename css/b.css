@@ -274,3 +274,34 @@ body.rcw #cards .card[data-ck]:hover { border-color:#48484C; }
   .casortm button.on { background:rgba(217,217,217,.14); }
   .casortm button.on span { visibility:visible; }
 }
+/* v32: the wheel */
+#spinoverlay { z-index:13; }
+.spinpanel { max-width:900px !important; }
+.spinbody { display:grid; grid-template-columns:340px 1fr; gap:26px; padding:18px 22px 24px; overflow-y:auto; color:var(--ink); }
+.spinleft { display:flex; flex-direction:column; align-items:center; gap:14px; }
+.wheelbox { position:relative; width:320px; height:320px; }
+.wheel { width:100%; height:100%; display:block; }
+#wheelg { transform-origin:160px 160px; transform-box:view-box; }
+.wheelptr { position:absolute; left:50%; top:-6px; transform:translateX(-50%); width:0; height:0; border-left:13px solid transparent; border-right:13px solid transparent; border-top:26px solid var(--bulb); z-index:2; filter:drop-shadow(0 2px 3px rgba(0,0,0,.6)); }
+.spinhub { position:absolute; left:50%; top:50%; transform:translate(-50%, -50%); width:62px; height:62px; border-radius:50%; border:3px solid var(--bulb); background:#0E0E0F; color:var(--bulb);
+  font:400 16px Anton, Impact, sans-serif; letter-spacing:.08em; cursor:pointer; }
+.spinhub:hover:not(:disabled) { background:var(--bulb); color:#111; }
+.spinhub:disabled { opacity:.6; cursor:default; }
+.spinwild { display:flex; }
+.spinlang { font-size:13px; color:var(--muted); display:flex; gap:8px; align-items:center; cursor:pointer; }
+.spinhint { color:var(--muted); line-height:1.5; margin-top:8px; }
+.spinroll { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; }
+.spinchip { padding:7px 14px; border-radius:999px; border:1.5px solid var(--bulb); font:400 16px Anton, Impact, sans-serif; letter-spacing:.06em; text-transform:uppercase; min-width:60px; text-align:center; }
+.spincard { display:grid; grid-template-columns:150px 1fr; gap:16px; align-items:start; }
+.spincard img, .spincard .noimg { width:150px; aspect-ratio:2/3; height:auto; object-fit:cover; border-radius:10px; background:var(--panel2); }
+.spincard .ov { line-height:1.5; margin:8px 0 0; }
+.caspin { display:block; width:100%; height:46px; border-radius:999px; border:1.5px solid var(--bulb); background:transparent; color:var(--bulb); font:700 14px Inter, Arial, sans-serif; cursor:pointer; }
+.caspin:hover { background:var(--bulb); color:#111; }
+@media (max-width: 700px) {
+  body.catab .caspin { width:auto; margin:0 12px 10px; padding:0 18px; }
+  #spinoverlay .spinpanel { margin:0; height:100%; max-height:none; border-radius:0; border:none; }
+  .spinbody { grid-template-columns:1fr; padding:14px; }
+  .wheelbox { width:270px; height:270px; }
+  .spincard { grid-template-columns:110px 1fr; }
+  .spincard img, .spincard .noimg { width:110px; }
+}

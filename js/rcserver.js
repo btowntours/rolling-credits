@@ -388,6 +388,36 @@
       dropWatched(m.tmdbId);
       return JSON.stringify(m);
     },
+    /* The wheel (b.html, Dec 11): a truly random movie from all of TMDB, not the same 100 popular ones. A random page of a random slice
+       (genre from the wheel, random decade, sometimes a random language, a random sort), with a quality floor. About 3 TMDB calls a spin. */
+    async spinPick(o) {
+      o = o || {}; const T = taste();
+      const inWatch = new Set(S.watch.map(w => String(w.id))), skipped = new Set(S.skips.map(x => String(x.id)));
+      const floor = { safe: [800, 6.6], mixed: [150, 6.3], deep: [25, 6.0] }[o.wild] || [150, 6.3];
+      const base = ['include_adult=false', 'include_video=false', 'without_genres=10770', 'vote_count.gte=' + floor[0], 'vote_average.gte=' + floor[1]];
+      if (/^\d+$/.test(String(o.genre || ''))) base.push('with_genres=' + o.genre);
+      const dec = parseInt(o.decade, 10); if (dec) base.push('primary_release_date.gte=' + dec + '-01-01', 'primary_release_date.lte=' + (dec + 9) + '-12-31');
+      if (/^[a-z]{2}$/.test(String(o.lang || ''))) base.push('with_original_language=' + o.lang);
+      const tries = [base, base.filter(x => !/original_language/.test(x)), base.filter(x => !/original_language|release_date/.test(x))];
+      for (const q of tries) {
+        const sort = ['popularity.desc', 'vote_average.desc', 'primary_release_date.desc', 'vote_count.desc', 'revenue.desc'][Math.floor(Math.random() * 5)];
+        const qs = '/discover/movie?' + q.concat('sort_by=' + sort).join('&');
+        const first = await tm(qs + '&page=1', 0, true).catch(() => null);
+        if (!first || !first.total_results) continue;
+        const pg = 1 + Math.floor(Math.random() * Math.min(first.total_pages || 1, 500));
+        const d = pg === 1 ? first : (await tm(qs + '&page=' + pg, 0, true).catch(() => null)) || first;
+        const c = (d.results || []).filter(r => r.poster_path && !inWatch.has(String(r.id)) && !skipped.has(String(r.id)) && !isWatched(T, r.title, (r.release_date || '').slice(0, 4)));
+        if (!c.length) continue;
+        const r = c[Math.floor(Math.random() * c.length)];
+        await tm('/movie/' + r.id + '?append_to_response=credits', 0, true).catch(() => null);
+        const i = await info(r.id); if (!i) continue;
+        const p = predict(T, i);
+        return JSON.stringify({ id: String(r.id), title: i.title, year: i.year, director: i.directors.join(', '), genre: i.genres.join(', '), runtime: i.runtime,
+          poster: String(i.poster || '').replace('/w185/', '/w342/'), overview: i.overview, pred: p.pred, why: p.why, votes: r.vote_count, rating: r.vote_average, lang: i.lang,
+          relaxed: q === base ? '' : (q === tries[1] ? 'lang' : 'decade') });
+      }
+      throw new Error('The wheel came up empty. Give it another spin.');
+    },
     async watchAdd(pass, id, note) {
       await needOwner(); id = String(id || '').trim(); if (!/^\d+$/.test(id)) throw new Error('Pick a movie first.');
       if (S.watch.some(w => w.id === id)) throw new Error('That one is already in your Coming Attractions.');
