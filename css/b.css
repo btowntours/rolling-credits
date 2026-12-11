@@ -563,3 +563,11 @@ html.rct body.lb .bd { transition:transform .75s cubic-bezier(.45,0,.25,1), visi
 html.rct body.lb .bdscrim { transition:opacity .75s ease; }
 html.rct body.lb.bdo .bdscrim { transition:opacity .3s; }
 html.rct body.lb.bdo .bd { transition:transform .3s cubic-bezier(.2,.9,.3,1), visibility 0s; }
+
+/* v67 (Daniel, Dec 11): the menu's left bar follows the mouse (watch.js .bdbar); replaces v64's fixed bar and hover underline. Test page only (html.rct). */
+html.rct .bd button.bdi.on::before { display:none; }
+html.rct .bd button.bdi:hover { text-decoration:none; background:transparent; }
+html.rct .bd { position:fixed; }
+.bdbar { display:none; }
+html.rct .bdbar { display:block; position:absolute; left:3px; top:0; width:3px; height:24px; border-radius:2px; background:var(--bulb); opacity:0; pointer-events:none;
+  transition:top .22s cubic-bezier(.3,.8,.3,1), height .22s, opacity .15s; }
