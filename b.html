@@ -3174,7 +3174,7 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
     }
     if (b.dataset.wfix && m) {   // search TMDB again and pick the right movie
       AD = { mode: 'wfix', target: m, q: m.title, year: String(m.year || ''), results: [], picked: null, msg: '', busy: false };
-      $('addoverlay').classList.add('open'); adSearch(); return;
+      renderAdd(); $('addoverlay').classList.add('open'); adSearch(); return;
     }
     if (b.dataset.wseen && m) {   // straight to the Watched form with this movie picked
       AD = { mode: 'add', q: m.title, year: String(m.year || ''), results: [], picked: { id: Number(m.id), title: m.title, year: m.year, director: m.director, poster: m.poster, overview: String(m.overview || '').slice(0, 220) }, msg: '', busy: false };
@@ -3221,10 +3221,11 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
     if (b.dataset.wto) { AD.mode = 'add'; AD.msg = ''; renderAdd(); return; }
     if (b.id === 'wfixsave') {
       const p = AD.picked, t = AD.target; if (!p || AD.busy) return;
-      AD.busy = true; AD.msg = 'Saving…'; renderAdd();
+      AD.busy = true; AD.msg = 'Saving… (TMDB can take a little while, please wait)'; renderAdd();
       google.script.run.withSuccessHandler(json => {
         const w = JSON.parse(json); AD.busy = false; AD.picked = null; AD.results = [];
-        AD.msg = 'Saved. ' + t.title + ' is now ' + w.title + (w.year ? ' (' + w.year + ')' : '') + '. You can close this.'; renderAdd();
+        AD.msg = 'Saved. ' + t.title + ' is now ' + w.title + (w.year ? ' (' + w.year + ')' : '') + '.'; renderAdd();
+        setTimeout(() => { if (AD.mode === 'wfix' && AD.target === t) $('addoverlay').classList.remove('open'); }, 1500);
       }).withFailureHandler(adFail).watchFix(EDIT_KEY, t.row, p.id);
       return;
     }

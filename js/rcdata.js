@@ -170,7 +170,7 @@
   async function saveWatchRows(id, list, clear) {
     if (!list.length) return;
     const col = await getRange(id, "'Coming Attractions'!A:A");
-    const ok = list.filter(w => String((col[w.row - 1] || [])[0] || '').trim() === String(w.oldTitle || w.title).trim());
+    const ok = list.filter(w => { const t = String((col[w.row - 1] || [])[0] || '').trim(); return t === String(w.oldTitle || w.title).trim() || t === String(w.title).trim(); });   // either: a slow earlier save may already be in
     if (!ok.length) return;
     await batch(id, ok.map(w => ({ range: "'Coming Attractions'!A" + w.row + ':M' + w.row, values: [clear ? WATCH_COLS.map(() => '') : watchRow(w)] })));
     return ok.length;
