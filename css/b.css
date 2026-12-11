@@ -235,3 +235,42 @@ body.rcw #cards .card[data-ck]:hover { border-color:#48484C; }
 }
 /* v25: owner's version tag under the count */
 @media (min-width: 701px) { body.rcw .hcount small.hver { margin-top:3px; font-size:10px; letter-spacing:.04em; text-transform:none; font-weight:600; color:#7A7A7A; } }
+/* v29: Coming Attractions side panel (mockup C) */
+.caside { display:contents; }
+.capick { display:none; }
+@media (min-width: 701px) {
+  body.catab #overlay .panel { display:grid !important; grid-template-columns:260px 1fr; column-gap:32px; align-items:start; }
+  body.catab #overlay .phead { grid-column:1 / -1; }
+  body.catab .caside { grid-column:1; grid-row:2; position:sticky; top:calc(var(--hdrh, 80px) + 16px); display:flex; flex-direction:column; gap:18px;
+    background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:16px; margin-top:14px; }
+  body.catab #overlay .cards { grid-column:2; grid-row:2; grid-template-columns:repeat(auto-fill, minmax(360px, 1fr)) !important; }
+  body.catab #overlay .tabs { flex-direction:column; border:0 !important; gap:4px; max-width:none !important; }
+  body.catab #overlay .tab { flex:none; text-align:left; padding:11px 14px; border-radius:12px; border:0 !important; }
+  body.catab #overlay .tab:hover { color:var(--ink); }
+  body.catab #overlay .tab.on { background:color-mix(in srgb, var(--bulb) 14%, transparent); color:var(--ink); }
+  body.catab #overlay .controls { flex-direction:column; align-items:stretch; padding:0 !important; gap:14px; }
+  body.catab #overlay .controls label { display:flex; flex-direction:column; gap:6px; font:800 10.5px Inter, Arial, sans-serif; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  body.catab #overlay .controls select { width:100%; height:46px; margin:0 !important; border-radius:999px !important; padding:0 34px 0 16px; background-color:var(--bg); border:1px solid #3A3A3E; font-size:14px; }
+  body.catab #overlay .controls .count { text-align:right; }
+  body.catab .capick { display:block; height:46px; border-radius:999px; border:1.5px solid var(--bulb); background:var(--bulb); color:#111; font:700 14px Inter, Arial, sans-serif; cursor:pointer; }
+  body.catab .capick[hidden] { display:none; }
+  body.catab #cards .shuffle { display:none; }
+}
+/* v30: Watch List side panel; Sort + Time menu by the search bar; Skipped lives in Settings */
+#skiptab { display:none !important; }
+.casortw { display:none; position:relative; flex:none; }
+#setskip[hidden], #setskipgo[hidden] { display:none; }
+@media (min-width: 701px) {
+  body.catab #overlay .controls label:has(#tlimit), body.catab #overlay .controls label:has(#rsort) { display:none !important; }
+  body.catab .casortw { display:block; }
+  .casortb { height:46px; border-radius:999px; background:var(--panel); border:1px solid #3A3A3E; color:var(--ink); padding:0 18px; font:14px Inter, Arial, sans-serif; white-space:nowrap; cursor:pointer; }
+  .casortb:hover, .casortb[aria-expanded="true"] { border-color:var(--bulb); }
+  .casortm { position:absolute; right:0; top:calc(100% + 6px); z-index:30; width:250px; background:#1B1B1D; border:1px solid #3A3A3E; border-radius:14px; box-shadow:0 12px 40px rgba(0,0,0,.6); padding:8px; }
+  .casortm h6 { margin:8px 10px 4px; font:800 10.5px Inter, Arial, sans-serif; letter-spacing:.12em; color:var(--muted); }
+  .casortm hr { border:0; border-top:1px solid var(--line); margin:6px 4px; }
+  .casortm button { display:flex; justify-content:space-between; width:100%; padding:9px 10px; border:0; border-radius:8px; background:transparent; color:var(--ink); font:14px Inter, Arial, sans-serif; text-align:left; cursor:pointer; }
+  .casortm button:hover { background:rgba(217,217,217,.08); }
+  .casortm button span { visibility:hidden; }
+  .casortm button.on { background:rgba(217,217,217,.14); }
+  .casortm button.on span { visibility:visible; }
+}

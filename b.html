@@ -1094,7 +1094,9 @@ function renderRecs(){
   const gsel = document.getElementById('gfilter').value, dsel = document.getElementById('dfilter').value;
   let list = (RECS[recTab]||[]).filter(m => (!limit || (m.runtime && m.runtime <= limit)) && genreMatch(m, gsel) && decadeMatch(m, dsel)
     && !(recTab === 'fresh' && skipOf(m)));
-  if (sort==='short') list.sort((a,b)=>(a.runtime||999)-(b.runtime||999));
+  if (sort==='added') list.sort((a,b)=>String(b.added||'').localeCompare(String(a.added||'')));
+  else if (sort==='title') list.sort((a,b)=>String(a.title||'').localeCompare(String(b.title||''), undefined, { sensitivity: 'base' }));
+  else if (sort==='short') list.sort((a,b)=>(a.runtime||999)-(b.runtime||999));
   else if (sort==='long') list.sort((a,b)=>(b.runtime||0)-(a.runtime||0));
   else { const pv = x => x.pred == null ? (recTab === 'folder' && EDIT_KEY ? 99 : -1) : x.pred; list.sort((a,b)=>pv(b)-pv(a)); }
   document.getElementById('rcount').textContent = list.length + (list.length===1?' movie':' movies');
@@ -3135,7 +3137,7 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
 (function watchB(){
   const $ = id => document.getElementById(id);
   document.body.classList.add('rcw');
-  const ft = document.querySelector('.tab[data-t="folder"]'); if (ft) ft.textContent = 'To watch';
+  const ft = document.querySelector('.tab[data-t="folder"]'); if (ft) ft.textContent = 'Watch List';   // Daniel's name for it (Dec 11)
   recTab = 'folder';
   const fmtAdded = d => { const t = Date.parse(d + 'T12:00'); return isNaN(t) ? '' : new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }); };
   let W_ASK = null, CM = [];   // row waiting for "Remove it?"
@@ -3473,6 +3475,52 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
   });
   document.addEventListener('click', () => setTimeout(hCheck, 0), true);   // capture: some of the page's buttons stop the click from bubbling
   document.addEventListener('keyup', e => { if (e.key === 'Escape' || e.key === 'Enter') setTimeout(hCheck, 0); });
+
+
+  /* ---- v29 (Daniel picked mockup C): on PC the Coming Attractions tabs, filters and "Pick one for me" sit in a panel on the left; movies fill the right.
+     Phones keep the old stacked layout (.caside is display:contents there). ---- */
+  { const pn = document.querySelector('#overlay .panel'), side = document.createElement('div');
+    side.className = 'caside'; pn.insertBefore(side, $('cards'));
+    side.append(pn.querySelector('.tabs'), pn.querySelector('.controls'));
+    side.insertAdjacentHTML('beforeend', '<button type="button" class="capick" id="capick">🎲 Pick one for me</button>');
+    $('capick').onclick = () => { shuffled = !shuffled; renderRecs(); };
+    const rr2 = renderRecs; renderRecs = function () { rr2(); const b = $('capick'); if (b) { b.textContent = shuffled ? '↩ Show the whole list' : '🎲 Pick one for me'; b.hidden = recTab === 'skipped' || !document.querySelector('#cards .card'); if (shuffled) b.hidden = false; } };
+  }
+
+
+  /* ---- v30 (Daniel, Dec 11): side panel = Watch List, Something new, Genre, Decade, count, Pick one. Sort + Time I have move into one menu by the
+     search bar (PC), like Watched's sort. Skipped moves to Settings as "Skipped Recommendations" (owner only). ---- */
+  { const rs = $('rsort');
+    rs.insertAdjacentHTML('beforeend', '<option value="added">Recently added</option><option value="title">Title A–Z</option>');
+    hs.insertAdjacentHTML('beforeend', '<div class="casortw"><button type="button" class="casortb" id="casortb" aria-haspopup="menu" aria-expanded="false"></button><div class="casortm" id="casortm" role="menu" hidden></div></div>');
+    const opts = (sel, cls) => [...$(sel).options].map(o => '<button type="button" role="menuitemradio" data-' + cls + '="' + o.value + '">' + esc(o.textContent) + '<span>✓</span></button>').join('');
+    $('casortm').innerHTML = '<h6>SORT BY</h6>' + opts('rsort', 'cs') + '<hr><h6>TIME I HAVE</h6>' + opts('tlimit', 'ct');
+    const paint = () => {
+      $('casortb').innerHTML = esc(rs.options[rs.selectedIndex].textContent) + ' · ' + esc($('tlimit').options[$('tlimit').selectedIndex].textContent) + ' <span aria-hidden="true">▾</span>';
+      $('casortm').querySelectorAll('[data-cs]').forEach(b => b.classList.toggle('on', b.dataset.cs === rs.value));
+      $('casortm').querySelectorAll('[data-ct]').forEach(b => b.classList.toggle('on', b.dataset.ct === $('tlimit').value));
+    };
+    const shut = () => { $('casortm').hidden = true; $('casortb').setAttribute('aria-expanded', 'false'); };
+    $('casortb').onclick = e => { e.stopPropagation(); const o = $('casortm').hidden; $('casortm').hidden = !o; $('casortb').setAttribute('aria-expanded', o); paint(); };
+    $('casortm').addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      const el = b.dataset.cs != null ? rs : $('tlimit'); el.value = b.dataset.cs != null ? b.dataset.cs : b.dataset.ct;
+      el.onchange(); paint(); shut();
+    });
+    document.addEventListener('click', e => { if (!e.target.closest('.casortw')) shut(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') shut(); });
+    [rs, $('tlimit')].forEach(x => x.addEventListener('change', paint));
+    paint();
+  }
+  { const n = $('setoverlay') && $('setoverlay').querySelector('.setnote');
+    if (n) n.insertAdjacentHTML('beforebegin', '<div class="setrow" id="setskip"><div class="setlbl">Skipped Recommendations<small id="setskipn"></small></div>'
+      + '<button type="button" class="skipbtn" id="setskipgo">Show them</button></div>');
+    const upd = () => { const r = $('setskip'); if (!r) return; r.hidden = !EDIT_KEY; const k = (SKIPS || []).length;
+      $('setskipn').textContent = k ? 'Movies you skipped in Something new (' + k + '). Bring any of them back.' : 'Nothing skipped right now. Use Skip on a movie in Something new to hide it for a while.'; $('setskipgo').hidden = !k; };
+    $('setbtn').addEventListener('click', upd, true); upd();
+    document.addEventListener('click', e => { if (e.target.id !== 'setskipgo') return;
+      $('setoverlay').classList.remove('open'); showTab('ca'); recTab = 'skipped'; renderRecs(); scrollTo(0, 0); });
+  }
 
 })();
 
