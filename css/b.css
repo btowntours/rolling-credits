@@ -576,37 +576,29 @@ html.rcb .bdbar { display:block; position:absolute; left:3px; top:0; width:3px; 
    Keep the poster's own shape. Test page only (html.rct); on "push it" change html.rct → html.rcb. */
 html.rct .spincard img, html.rct .spincard .noimg { align-self:start; height:auto; aspect-ratio:2/3; object-fit:contain; }
 
-/* v69 (Daniel, Dec 11, mockup B): phone wheel = bigger wheel + one filter bar under it that opens a bottom sheet (watch.js v69 block).
-   Test page only (html.rct); on "push it" change html.rct → html.rcb. */
-.spinbar, .spsheet, .spsdim { display:none; }
+/* v70 (Daniel, Dec 11: "like A, but a sliding menu, kind of like the wheel on its side"): phone wheel = bigger wheel + three sideways dials
+   (watch.js v70 block) + foreign switch. Replaces v69's bar + sheet. Test page only (html.rct); on "push it" change html.rct → html.rcb. */
+.spdials { display:none; }
 @media (max-width:700px) {
   html.rct .spinbody { grid-template-columns:minmax(0,1fr); }
-  html.rct .spinleft { align-items:stretch; min-width:0; gap:16px; }
-  html.rct .wheelbox { align-self:center; width:350px; height:350px; max-width:92vw; max-height:92vw; }
+  html.rct .spinleft { align-items:stretch; min-width:0; gap:14px; }
+  html.rct .wheelbox { align-self:center; width:340px; height:340px; max-width:88vw; max-height:88vw; }
   html.rct .spinleft > .spinwild, html.rct .spinleft > .spinlocks, html.rct .spinleft > .spinlang { display:none; }
-  html.rct .spinbar { display:flex; align-items:center; gap:10px; width:100%; height:52px; border-radius:999px; border:var(--bw,1.5px) solid var(--bob,var(--bulb)); background:transparent;
-    padding:0 7px 0 18px; box-sizing:border-box; color:var(--ink); font:600 14px Inter, Arial, sans-serif; cursor:pointer; min-width:0; text-align:left; }
-  html.rct .spinbar b { flex:1; min-width:0; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  html.rct .spinbar i { font-style:normal; background:var(--bulb); color:#111; border-radius:999px; padding:9px 14px; font-weight:700; }
-  html.rct .spsdim { display:block; position:fixed; inset:0; background:rgba(0,0,0,.55); z-index:20; opacity:0; pointer-events:none; transition:opacity .25s; }
-  html.rct .spsdim.open { opacity:1; pointer-events:auto; }
-  html.rct .spsheet { display:flex; flex-direction:column; position:fixed; left:0; right:0; bottom:0; z-index:21; max-height:88vh; overflow-y:auto; background:var(--panel); border-radius:18px 18px 0 0;
-    padding:10px 16px calc(20px + env(safe-area-inset-bottom)); box-sizing:border-box; box-shadow:0 -10px 40px rgba(0,0,0,.7); transform:translateY(105%); transition:transform .3s cubic-bezier(.2,.9,.3,1); color:var(--ink); }
-  html.rct .spsheet.open { transform:none; }
-  html.rct .spsgrab { width:40px; height:4px; border-radius:9px; background:#555; margin:0 auto 6px; flex:none; }
-  html.rct .spslab { font:600 11px Inter, Arial, sans-serif; letter-spacing:.12em; color:var(--muted); text-transform:uppercase; margin:14px 0 8px 2px; }
-  html.rct .spsseg { display:flex; border:1.5px solid var(--bulb); border-radius:999px; overflow:hidden; }
-  html.rct .spsseg .spsc { flex:1; border:0; border-radius:0; height:42px; padding:0; }
-  html.rct .spsseg .spsc + .spsc { border-left:1.5px solid #3A3A3E; }
-  html.rct .spschips { display:flex; flex-wrap:wrap; gap:8px; }
-  html.rct .spsc { height:38px; padding:0 14px; border-radius:999px; border:1.5px solid #3A3A3E; background:var(--panel); color:var(--ink); font:600 14px Inter, Arial, sans-serif; cursor:pointer; }
-  html.rct .spsc.on { background:var(--bulb); color:#111; border-color:var(--bulb); }
-  html.rct .spsrow { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:18px 2px 4px; font:600 14px Inter, Arial, sans-serif; cursor:pointer; }
+  html.rct .spdials { display:flex; flex-direction:column; gap:10px; min-width:0; }
+  html.rct .spdial { position:relative; min-width:0; }
+  html.rct .spdlab { font:600 11px Inter, Arial, sans-serif; letter-spacing:.12em; color:var(--muted); text-transform:uppercase; text-align:center; margin-bottom:4px; }
+  html.rct .spdwin { position:absolute; left:50%; bottom:0; transform:translateX(-50%); width:124px; height:44px; border-radius:999px; border:var(--bw,1.5px) solid var(--bob,var(--bulb)); pointer-events:none; z-index:1; }
+  html.rct .spdtrack { display:flex; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none; perspective:420px; height:44px; align-items:center;
+    -webkit-mask-image:linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); mask-image:linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); }
+  html.rct .spdtrack::-webkit-scrollbar { display:none; }
+  html.rct .spdtrack::before, html.rct .spdtrack::after { content:''; flex:0 0 calc(50% - 52px); }
+  html.rct .spdi { flex:0 0 104px; height:44px; scroll-snap-align:center; border:0; background:transparent; color:var(--muted); font:600 14px Inter, Arial, sans-serif; white-space:nowrap; cursor:pointer; padding:0 2px; }
+  html.rct .spdi.on { color:var(--ink); font-weight:700; font-size:15px; }
+  html.rct .spsrow { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:6px 4px 0; font:600 14px Inter, Arial, sans-serif; color:var(--ink); cursor:pointer; }
   html.rct .spssw { position:relative; flex:none; width:48px; height:28px; }
   html.rct .spssw input { position:absolute; opacity:0; inset:0; margin:0; }
   html.rct .spssw span { position:absolute; inset:0; border-radius:999px; background:#3A3A3E; transition:background .2s; }
   html.rct .spssw span::after { content:''; position:absolute; left:3px; top:3px; width:22px; height:22px; border-radius:50%; background:#EDEDED; transition:transform .2s; }
   html.rct .spssw input:checked + span { background:var(--bulb); }
   html.rct .spssw input:checked + span::after { transform:translateX(20px); background:#111; }
-  html.rct .spsdone { margin-top:18px; height:48px; flex:none; border-radius:999px; border:0; background:var(--bulb); color:#111; font:700 15px Inter, Arial, sans-serif; cursor:pointer; }
 }
