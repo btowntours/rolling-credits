@@ -511,3 +511,8 @@ body.catab .capick, body.catab #cards .shuffle { display:none !important; }
 .hatopts .hatbtn:first-child { border-color:var(--bulb); color:var(--ink); }
 .hatopts .hatbtn:last-child { grid-column:1 / -1; border-color:#48484C; color:var(--muted); }
 .hatnote { color:var(--muted); font-size:13.5px; padding:6px 2px; }
+/* v52: Haven't seen it | Don't remember share the last row; a calm note under the buttons */
+.hatopts .hatbtn:nth-child(5) { grid-column:auto; }
+.hatopts .hatbtn:nth-child(5), .hatopts .hatbtn:nth-child(6) { border-color:#48484C; color:var(--muted); }
+.hatcalm { text-align:center; font-size:13px; color:var(--muted) !important; margin:14px 0 0; }
+.hatopts .hatbtn:last-child { grid-column:auto; }

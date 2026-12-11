@@ -3839,7 +3839,7 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
   { const HAT = [[278, 'The Shawshank Redemption', 1994], [238, 'The Godfather', 1972], [680, 'Pulp Fiction', 1994], [155, 'The Dark Knight', 2008], [13, 'Forrest Gump', 1994],
       [129, 'Spirited Away', 2001], [597, 'Titanic', 1997], [603, 'The Matrix', 1999], [329, 'Jurassic Park', 1993], [289, 'Casablanca', 1942], [348, 'Alien', 1979],
       [10625, 'Mean Girls', 2004], [419430, 'Get Out', 2017], [313369, 'La La Land', 2016], [76341, 'Mad Max: Fury Road', 2015], [194, 'Amélie', 2001], [496243, 'Parasite', 2019], [105, 'Back to the Future', 1985]];
-    const SC = [['4', 'Didn’t like it'], ['6', 'It’s complicated'], ['7.5', 'Liked it'], ['9.5', 'Loved it'], ['0', 'Haven’t seen it']];
+    const SC = [['4', 'Didn’t like it'], ['6', 'It’s complicated'], ['7.5', 'Liked it'], ['9.5', 'Loved it'], ['0', 'Haven’t seen it'], ['00', 'Don’t remember']];
     const seenKey = () => 'rc_hat_' + ((window.RCS && RCS.id) || '');
     let Q = null;
     document.body.insertAdjacentHTML('beforeend', '<div class="overlay" id="hatoverlay"><div class="npanel hatpanel" role="dialog" aria-labelledby="hattitle">'
@@ -3875,6 +3875,7 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
         b.innerHTML = '<div class="hatprog"><span style="width:' + Math.round(Q.i / HAT.length * 100) + '%"></span></div><div class="hatcount">' + (Q.i + 1) + ' of ' + HAT.length + '</div>'
           + '<div class="hatmovie">' + (m.poster ? '<img src="' + esc(m.poster) + '" alt="">' : '<div class="hatph">' + esc(h[1]) + '</div>') + '<div class="hattt">' + esc(h[1]) + ' <span>(' + h[2] + ')</span></div></div>'
           + '<div class="hatopts">' + SC.map(o => '<button type="button" class="hatbtn' + (a === o[0] ? ' on' : '') + '" data-sc="' + o[0] + '">' + o[1] + '</button>').join('') + '</div>'
+          + '<p class="hatcalm">No wrong answers. Not sure? Tap Don’t remember. You can redo this anytime from Settings.</p>'
           + '<div class="hatnav"><button type="button" class="hatlink" data-hat="back"' + (Q.i ? '' : ' disabled') + '>‹ Back</button><button type="button" class="hatlink" data-hat="skipall">Done rating, next part ›</button></div>';
         const nx = HAT[Q.i + 1]; if (nx && Q.info[nx[0]] && Q.info[nx[0]].poster) { const im = new Image(); im.src = Q.info[nx[0]].poster; }
         return;
@@ -3889,7 +3890,7 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
         loveParts(); return;
       }
       if (Q.step === 'done') {
-        const n = Object.values(Q.ans).filter(x => x !== '0').length + Q.love.length;
+        const n = Object.values(Q.ans).filter(x => Number(x) > 0).length + Q.love.length;
         b.innerHTML = '<div class="hatintro">' + hatSvg + '<p class="hatbig">The hat has spoken.</p><p>' + n + ' movie' + (n === 1 ? '' : 's') + ' saved to your taste. <b>Picked for You</b> is being refilled now; give it a minute.'
           + ' You can run this again any time from Settings → Hone my picks.</p><div class="hatnav"><button type="button" class="hatbtn on" data-hat="see">See Picked for You</button></div></div>';
       }
@@ -3957,7 +3958,7 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
        + '<p><b>Picked for You</b> refreshes about every 3 days. It takes up to 30 of your favorites (8.5 and up, one per director) and asks TMDB which movies are recommended for each. It keeps the well-liked ones (at least 300 votes and a 6.4 TMDB rating), drops anything you’ve watched, rated or skipped, and puts them in order by your score guess. A movie that comes up for several of your favorites gets a small boost.</p>'
        + '<p><b>Spin the wheel</b> is pure luck. It picks a decade and a genre, finds real movies on TMDB at the level you choose (Crowd pleaser, Mixed or Deep cut), skips the ones you’ve seen or already have on your list, and lands on one.</p>'],
       ['What is the Picking Hat?',
-       '<p>A one-minute taste quiz. You rate some well-known movies (Didn’t like it, It’s complicated, Liked it, Loved it, or Haven’t seen it) and name up to three you love. Those answers count like movies in your log, so your score guesses and Picked for You get better right away. It pops up the first time you open Coming Attractions while your log is small, and you can run it again from Settings → Hone my picks.</p>'],
+       '<p>A one-minute taste quiz. You rate some well-known movies (Didn’t like it, It’s complicated, Liked it, Loved it, Haven’t seen it, or Don’t remember. There are no wrong answers) and name up to three you love. Those answers count like movies in your log, so your score guesses and Picked for You get better right away. It pops up the first time you open Coming Attractions while your log is small, and you can run it again from Settings → Hone my picks.</p>'],
     ];
     document.body.insertAdjacentHTML('beforeend', '<div class="overlay" id="faqoverlay"><div class="npanel faqpanel" role="dialog" aria-labelledby="faqtitle">'
       + '<div class="phead"><h2 id="faqtitle">FAQ</h2><button class="close" id="faqclose" aria-label="Close">×</button></div><div class="faqbody">'
