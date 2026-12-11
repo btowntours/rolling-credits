@@ -675,3 +675,17 @@ html.rct #bdspin, html.rct #spintitle { -webkit-user-select:none; user-select:no
   html.rct .spdseg button.on { background:var(--bulb); color:#111; font-weight:700; }
 }
 @media (max-width:380px) { html.rct .spdseg button { font-size:11.5px; padding:0 2px; } }
+/* v83 (Daniel: "everything needs to align vertically"): one column. Each label sits centred above its row; the How well known buttons are
+   equal thirds of the full width, and the Decade / Genre front windows are exactly the middle third, so every pick lines up under the wheel's centre. */
+@media (max-width:700px) {
+  html.rct .spdials { gap:6px; }
+  html.rct .spdial, html.rct .spdsegrow { display:block; }
+  html.rct .spdlab { text-align:center; margin:0 0 4px; font-size:11px; letter-spacing:.12em; }
+  html.rct .spdseg button { padding:0; font-size:14px; }
+  html.rct .spdcyl { height:42px; }
+  html.rct .spdwin { top:3px; height:36px; box-sizing:border-box; }
+  html.rct .spdcyl .spdi { font-size:15px; text-align:center; overflow:hidden; text-overflow:clip; }
+  html.rct .spdcyl .spdi.on { font-size:15px; }
+  html.rct .wheelbox { width:min(88vw, calc(100dvh - 380px), 400px); height:min(88vw, calc(100dvh - 380px), 400px); }
+}
+@media (max-width:380px) { html.rct .spdseg button { font-size:12px; } html.rct .spdcyl .spdi, html.rct .spdcyl .spdi.on { font-size:14px; } }
