@@ -64,7 +64,7 @@ body.rcw .wfrom { font-style:normal; }
 body.rcw .wwhere { display:flex; flex-direction:column; gap:12px; }
 body.rcw .wq { font-family:Anton, Impact, sans-serif; letter-spacing:.04em; font-size:20px; color:var(--ink); }
 body.rcw .wbig { display:flex; flex-direction:column; align-items:flex-start; gap:4px; width:100%; text-align:left; cursor:pointer; padding:16px 18px; border-radius:14px;
-  background:var(--panel); border:1.5px solid var(--line); color:var(--ink); font:inherit; -webkit-tap-highlight-color:transparent; }
+  background:var(--panel); border:var(--bw,1.5px) solid var(--line); color:var(--ink); font:inherit; -webkit-tap-highlight-color:transparent; }
 body.rcw .wbig b { font-family:Anton, Impact, sans-serif; font-weight:400; font-size:22px; letter-spacing:.05em; }
 body.rcw .wbig span { font-size:14px; color:var(--muted); }
 body.rcw .wbig:hover, body.rcw .wbig:focus-visible { border-color:var(--bulb); outline:none; }
@@ -73,7 +73,7 @@ body.rcw .addpill { -webkit-touch-callout:none; -webkit-user-select:none; user-s
 /* Coming Attractions tab beside Watched */
 body.rcw .wtabs { display:flex; gap:6px; }
 body.rcw .wtabs button { font-family:Inter, Arial, sans-serif; font-weight:700; font-size:14px; padding:8px 14px; border-radius:999px; cursor:pointer; white-space:nowrap;
-  background:transparent; color:var(--muted); border:1.5px solid var(--line); -webkit-tap-highlight-color:transparent; }
+  background:transparent; color:var(--muted); border:var(--bw,1.5px) solid var(--line); -webkit-tap-highlight-color:transparent; }
 body.rcw .wtabs button.on { background:var(--bulb); border-color:var(--bulb); color:#111; }
 body.rcw .wtabs .wn { font-weight:500; opacity:.7; }
 body.rcw .wtphone { display:none; }
@@ -177,7 +177,7 @@ body.rcw .bd [data-bdgo="recbtn"] { display:none; }       /* phone: the Coming A
 #bdwatch { display:none; }
 .bd .wn { margin-left:8px; font-weight:500; color:var(--muted); font-size:13px; }
 .bd button.bdi.on { background:color-mix(in srgb, var(--bulb) 14%, transparent); }
-.rctop { position:fixed; left:18px; bottom:18px; z-index:9; width:48px; height:48px; border-radius:50%; border:1.5px solid var(--bulb); background:rgba(17,17,17,.92);
+.rctop { position:fixed; left:18px; bottom:18px; z-index:9; width:48px; height:48px; border-radius:50%; border:var(--bw,1.5px) solid var(--bob,var(--bulb)); background:rgba(17,17,17,.92);
   color:var(--bulb); display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; box-shadow:0 4px 14px rgba(0,0,0,.45);
   opacity:0; pointer-events:none; transform:translateY(10px); transition:opacity .2s, transform .2s; -webkit-tap-highlight-color:transparent; }
 body.showtop .rctop { opacity:1; pointer-events:auto; transform:none; }
@@ -252,7 +252,7 @@ body.rcw #cards .card[data-ck]:hover { border-color:#48484C; }
   body.catab #overlay .controls label { display:flex; flex-direction:column; gap:6px; font:800 10.5px Inter, Arial, sans-serif; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
   body.catab #overlay .controls select { width:100%; height:46px; margin:0 !important; border-radius:999px !important; padding:0 34px 0 16px; background-color:var(--bg); border:1px solid #3A3A3E; font-size:14px; }
   body.catab #overlay .controls .count { text-align:right; }
-  body.catab .capick { display:block; height:46px; border-radius:999px; border:1.5px solid var(--bulb); background:var(--bulb); color:#111; font:700 14px Inter, Arial, sans-serif; cursor:pointer; }
+  body.catab .capick { display:block; height:46px; border-radius:999px; border:var(--bw,1.5px) solid var(--bob,var(--bulb)); background:var(--bulb); color:#111; font:700 14px Inter, Arial, sans-serif; cursor:pointer; }
   body.catab .capick[hidden] { display:none; }
   body.catab #cards .shuffle { display:none; }
 }
@@ -291,11 +291,11 @@ body.rcw #cards .card[data-ck]:hover { border-color:#48484C; }
 .spinlang { font-size:13px; color:var(--muted); display:flex; gap:8px; align-items:center; cursor:pointer; }
 .spinhint { color:var(--muted); line-height:1.5; margin-top:8px; }
 .spinroll { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; }
-.spinchip { padding:7px 14px; border-radius:999px; border:1.5px solid var(--bulb); font:400 16px Anton, Impact, sans-serif; letter-spacing:.06em; text-transform:uppercase; min-width:60px; text-align:center; }
+.spinchip { padding:7px 14px; border-radius:999px; border:var(--bw,1.5px) solid var(--bob,var(--bulb)); font:400 16px Anton, Impact, sans-serif; letter-spacing:.06em; text-transform:uppercase; min-width:60px; text-align:center; }
 .spincard { display:grid; grid-template-columns:150px 1fr; gap:16px; align-items:start; }
 .spincard img, .spincard .noimg { width:150px; aspect-ratio:2/3; height:auto; object-fit:cover; border-radius:10px; background:var(--panel2); }
 .spincard .ov { line-height:1.5; margin:8px 0 0; }
-.caspin { display:block; width:100%; height:46px; border-radius:999px; border:1.5px solid var(--bulb); background:transparent; color:var(--bulb); font:700 14px Inter, Arial, sans-serif; cursor:pointer; }
+.caspin { display:block; width:100%; height:46px; border-radius:999px; border:var(--bw,1.5px) solid var(--bob,var(--bulb)); background:transparent; color:var(--bulb); font:700 14px Inter, Arial, sans-serif; cursor:pointer; }
 .caspin:hover { background:var(--bulb); color:#111; }
 @media (max-width: 700px) {
   body.catab .caspin { width:auto; margin:0 12px 10px; padding:0 18px; }
@@ -330,13 +330,13 @@ body.rcw #cards .card[data-ck]:hover { border-color:#48484C; }
 /* v39: lock the decade / genre */
 .spinlocks { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
 .spinlocks label { display:flex; align-items:center; gap:6px; font:600 13px Inter, Arial, sans-serif; color:var(--muted); }
-.spinlocks select { height:34px; border-radius:999px; border:1.5px solid var(--line, #444); background:#0E0E0F; color:var(--ink); padding:0 10px; font:600 13px Inter, Arial, sans-serif; cursor:pointer; }
+.spinlocks select { height:34px; border-radius:999px; border:var(--bw,1.5px) solid var(--line, #444); background:#0E0E0F; color:var(--ink); padding:0 10px; font:600 13px Inter, Arial, sans-serif; cursor:pointer; }
 
 /* v40: wheel result buttons all the same size */
 .spincard .cadbtns button { flex:0 0 128px; width:128px; padding:0 8px; font-size:14px; }
 @media (max-width:700px) { .spincard .cadbtns { flex-wrap:nowrap; } .spincard .cadbtns button { flex:1 1 0; width:auto; min-width:0; font-size:13px; } }
 /* v41: same look too, not just the same box (a dim border made Details look smaller, a filled button made + Watch List look bigger) */
-.spincard .cadbtns button, .spincard .cadbtns button.on { background:transparent !important; color:var(--ink) !important; border:1.5px solid var(--bulb) !important; font-weight:600 !important; font-family:Inter, Arial, sans-serif !important; border-radius:999px; box-shadow:none !important; }
+.spincard .cadbtns button, .spincard .cadbtns button.on { background:transparent !important; color:var(--ink) !important; border:var(--bw,1.5px) solid var(--bob,var(--bulb)) !important; font-weight:600 !important; font-family:Inter, Arial, sans-serif !important; border-radius:999px; box-shadow:none !important; }
 .spincard .cadbtns button:hover:not(:disabled) { background:var(--bulb) !important; color:#111 !important; }
 /* v42: chips above and buttons below the wheel's result, centered */
 .spinroll { justify-content:center; }
@@ -369,14 +369,14 @@ body.rcw #cards .card[data-ck]:hover { border-color:#48484C; }
   body.catab #overlay .controls select { width:100%; height:44px; margin:0 !important; border-radius:999px !important; padding:0 30px 0 16px; background-color:var(--panel); border:1px solid #3A3A3E; font:14px Inter, Arial, sans-serif; color:var(--ink); max-width:none; }
   body.catab #overlay .controls .count { grid-column:1 / -1; order:9; text-align:left; font-size:13px; color:var(--muted); margin:2px 4px 0; }
   body.catab .capick, body.catab .caspin { display:flex; align-items:center; justify-content:center; width:100%; height:44px; margin:0; padding:0 8px; box-sizing:border-box; border-radius:999px; font:700 14px Inter, Arial, sans-serif; white-space:nowrap; cursor:pointer; }
-  body.catab .capick { border:1.5px solid var(--bulb); background:var(--bulb); color:#111; }
-  body.catab .caspin { border:1.5px solid var(--bulb); background:transparent; color:var(--bulb); }
+  body.catab .capick { border:var(--bw,1.5px) solid var(--bob,var(--bulb)); background:var(--bulb); color:#111; }
+  body.catab .caspin { border:var(--bw,1.5px) solid var(--bob,var(--bulb)); background:transparent; color:var(--bulb); }
   body.catab .capick[hidden] { display:none; }
   body.catab .capick[hidden] + .caspin { grid-column:1 / -1; }
   body.catab #cards .shuffle { display:none; }
   body.catab #overlay .cards { padding-top:0; margin-top:-6px; }
   /* wheel: Spin again under the result */
-  .spinagain { display:flex; align-items:center; justify-content:center; width:100%; height:44px; margin:12px 0 4px; border-radius:999px; border:1.5px solid var(--bulb); background:var(--bulb); color:#111; font:700 14px Inter, Arial, sans-serif; cursor:pointer; }
+  .spinagain { display:flex; align-items:center; justify-content:center; width:100%; height:44px; margin:12px 0 4px; border-radius:999px; border:var(--bw,1.5px) solid var(--bob,var(--bulb)); background:var(--bulb); color:#111; font:700 14px Inter, Arial, sans-serif; cursor:pointer; }
 }
 /* v44: no Owner mode item in the menu (owner devices stay signed in; Settings has Sign in / Sign out) */
 .rcb .bd [data-bdgo="owner"] { display:none !important; }
@@ -420,7 +420,7 @@ body.rcw #cards .card[data-ck]:hover { border-color:#48484C; }
 }
 /* v46: details buttons all look the same (outlined, same height) */
 .cadpanel .cadbtns > button, .cadpanel .cadbtns > a { height:40px; box-sizing:border-box; display:inline-flex; align-items:center; justify-content:center; margin:0 !important; padding:0 16px !important;
-  border-radius:999px !important; border:1.5px solid var(--bulb) !important; background:transparent !important; color:var(--ink) !important; font:600 14px Inter, Arial, sans-serif !important; text-decoration:none; box-shadow:none !important; }
+  border-radius:999px !important; border:var(--bw,1.5px) solid var(--bob,var(--bulb)) !important; background:transparent !important; color:var(--ink) !important; font:600 14px Inter, Arial, sans-serif !important; text-decoration:none; box-shadow:none !important; }
 .cadpanel .cadbtns > button:hover { background:var(--bulb) !important; color:#111 !important; }
 @media (max-width: 700px) { .cadpanel .cadbtns { display:grid; grid-template-columns:1fr 1fr; gap:10px; } .cadpanel .cadbtns > * { width:100%; } }
 .cadpanel .cadbtns > [hidden] { display:none !important; }
@@ -468,7 +468,7 @@ body.catab .capick, body.catab #cards .shuffle { display:none !important; }
 .hatbody p { line-height:1.5; color:#CFCFCF; }
 .hatnav { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:18px; }
 .hatintro .hatnav { justify-content:center; }
-.hatbtn { height:44px; padding:0 22px; border-radius:999px; border:1.5px solid var(--bulb); background:transparent; color:var(--ink); font:600 15px Inter, Arial, sans-serif; cursor:pointer; }
+.hatbtn { height:44px; padding:0 22px; border-radius:999px; border:var(--bw,1.5px) solid var(--bob,var(--bulb)); background:transparent; color:var(--ink); font:600 15px Inter, Arial, sans-serif; cursor:pointer; }
 .hatbtn.on { background:var(--bulb); color:#111; }
 .hatlink { background:none; border:0; color:var(--muted); font:600 14px Inter, Arial, sans-serif; cursor:pointer; padding:8px 2px; }
 .hatlink:disabled { visibility:hidden; }
@@ -528,3 +528,9 @@ body.catab .capick, body.catab #cards .shuffle { display:none !important; }
 .rcb #rcspl.curtains.open { background:transparent !important; }
 html.rcb, .rcb body { background-color:#0E0E0F; }
 .rcb .rcspin { border-color:#D9D9D9 !important; border-top-color:transparent !important; }
+
+/* v58 (test page only, html.rct): smoother outlined buttons on PC screens.
+   Whole-pixel 2px outline in a softer white so the round corners don't look jagged or rainbow-edged. */
+@media (min-width: 900px) {
+  html.rct { --bw: 2px; --bob: #BDBDBD; }
+}
