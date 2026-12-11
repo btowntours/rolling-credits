@@ -3940,6 +3940,7 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
       if (t === 'ca' && EDIT_KEY && MOVIES.length < 30) { let seen = '1'; try { seen = localStorage.getItem(seenKey()); } catch (e) {} if (!seen) setTimeout(hatOpen, 300); } };
     window.rcShowTab = showTab;
     if (/[?&]hat=1\b/.test(location.search)) setTimeout(hatOpen, 800);
+    window.rcHat = hatOpen;
     /* Settings: Hone my picks (owner) */
     const sn = $('setoverlay') && $('setoverlay').querySelector('.setnote');
     if (sn) sn.insertAdjacentHTML('beforebegin', '<div class="setrow" id="sethat"><div class="setlbl">Hone my picks<small>A one-minute taste quiz that sharpens your score guesses and Picked for You.</small></div>'
@@ -3970,6 +3971,19 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
     placeFaq(); new MutationObserver(placeFaq).observe($('bdtools'), { childList: true });
     document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#bdfaq')) { $('bdscrim').click(); setTimeout(faqOpen, 50); } });
     window.rcFaq = faqOpen;
+  }
+
+
+  /* ---- v53 (Daniel, Dec 11): an empty Coming Attractions list offers the Picking Hat (owner), Spin the wheel, and + Add a movie (owner, Watch List) ---- */
+  { const rr4 = renderRecs; renderRecs = function () { rr4();
+      const c = $('cards'); if (!c || recTab === 'skipped' || c.querySelector('.card') || ($('q').value || '').trim()) return;
+      const fresh = recTab !== 'folder'; c.querySelectorAll('.empty').forEach(x => x.remove());
+      c.insertAdjacentHTML('beforeend', '<div class="caempty"><p>' + (fresh ? (EDIT_KEY ? 'Nothing picked for you yet. The Picking Hat gives it a head start.' : 'No picks yet.') : 'Your To Be Watched list is empty.') + '</p><div class="caemptyb">'
+        + (EDIT_KEY ? '<button type="button" class="hatbtn on" data-cae="hat">🎩 Try the Picking Hat</button>' : '')
+        + (EDIT_KEY && !fresh ? '<button type="button" class="hatbtn" data-cae="add">+ Add a movie</button>' : '') + '</div></div>');
+    };
+    $('cards').addEventListener('click', e => { const b = e.target.closest('[data-cae]'); if (!b) return;
+      if (b.dataset.cae === 'hat' && window.rcHat) rcHat(); else if (b.dataset.cae === 'spin') $('caspin').click(); else if (b.dataset.cae === 'add') $('addbtn').click(); });
   }
 
 })();

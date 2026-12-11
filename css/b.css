@@ -516,3 +516,9 @@ body.catab .capick, body.catab #cards .shuffle { display:none !important; }
 .hatopts .hatbtn:nth-child(5), .hatopts .hatbtn:nth-child(6) { border-color:#48484C; color:var(--muted); }
 .hatcalm { text-align:center; font-size:13px; color:var(--muted) !important; margin:14px 0 0; }
 .hatopts .hatbtn:last-child { grid-column:auto; }
+/* v53: empty Coming Attractions */
+.caempty { grid-column:1 / -1; text-align:center; padding:28px 12px 10px; }
+.caempty p { color:var(--muted); margin:0 0 16px; font-size:15px; }
+.caemptyb { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; }
+.caemptyb .hatbtn { min-width:200px; }
+@media (max-width: 700px) { .caemptyb { flex-direction:column; align-items:stretch; } }
