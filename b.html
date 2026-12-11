@@ -3400,7 +3400,7 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
     const from = m.from && m.from !== 'Me' ? 'From ' + (/^my /i.test(m.from) ? m.from.toLowerCase() : m.from) : '';
     const added = fmtAdded(m.added);
     $('cadtitle').textContent = m.title + (m.year ? ' (' + m.year + ')' : '');
-    const own = EDIT_KEY && m.row ? (tid ? '<button class="skipbtn on" data-cgo="wseen">Watched it</button>' : '') + '<button class="skipbtn" data-cgo="wfix">Fix match</button>' : '';
+    const own = EDIT_KEY && m.row ? (tid ? '<button class="skipbtn on" data-cgo="wseen">Watched it</button>' : '') + '<button class="skipbtn" data-cgo="wfix">Fix match</button>' + (recTab === 'folder' ? '<button class="skipbtn" data-cdrm="1">Remove</button>' : '') : '';
     $('cadbody').innerHTML = '<div class="cad"><div class="cadpost">' + (m.poster ? '<img src="' + esc(big(m.poster)) + '" alt="">' : '<div class="noimg"></div>') + '</div><div class="cadinfo">'
       + '<div class="cadtag" id="cadtag"></div>'
       + '<div>' + (m.pred != null ? '<span class="pred" style="background:' + scoreColor(m.pred) + '">You\'d likely give it ' + m.pred + '</span>' : '')
@@ -3438,6 +3438,13 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
     if (e.target.closest('button, a, select, input, textarea, label')) return;
     const c = e.target.closest('.card[data-ck]'); if (!c) return;
     const m = CM[Number(c.dataset.ck)]; if (m) cadOpen(m);
+  });
+  /* v46: Remove from the details too (on phones the list rows have no buttons). First tap asks, second tap removes. */
+  $('cadbody').addEventListener('click', e => {
+    const b = e.target.closest('[data-cdrm]'); if (!b || !CAD_M || !CAD_M.row) return;
+    if (b.dataset.cdrm === '1') { b.dataset.cdrm = '2'; b.textContent = 'Tap again to remove'; b.classList.add('on'); return; }
+    const row = CAD_M.row; W_ASK = row; renderRecs(); cadShut();
+    const g = $('cards').querySelector('[data-wgone="' + row + '"]'); if (g) g.click();
   });
   $('cadbody').addEventListener('click', e => {
     const b = e.target.closest('[data-cgo]'); if (!b || !CAD_M) return;
@@ -3785,6 +3792,11 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
     };
     addEventListener('touchend', end, { capture: true }); addEventListener('touchcancel', end, { capture: true });
   }
+
+
+  /* v46: phone Pick one shows ↩ while shuffled (the button is just an icon there) */
+  { const rr3 = renderRecs; renderRecs = function () { rr3(); const b = $('capick'); if (b) b.classList.toggle('shuf', !!shuffled);
+    if (matchMedia('(max-width: 700px)').matches) document.querySelectorAll('#cards .card .pred').forEach(x => { x.textContent = x.textContent.replace(/likely /, ''); }); }; }
 
 })();
 

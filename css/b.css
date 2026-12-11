@@ -387,3 +387,40 @@ body.rcw #cards .card[data-ck]:hover { border-color:#48484C; }
   body.bddrag .bdscrim { transition:none !important; pointer-events:none !important; }
   body.bddrag .btedge { opacity:0; }
 }
+/* v46 (Daniel picked mockup B, Dec 11): phone Watch List = a tidy list. One slim row per movie (small poster, title + year, director · length,
+   score + On my drive); tap a row for details and its buttons. Filters in one row (Genre, Decade, 🎲, 🎡). Round + button, thin edge line. */
+@media (max-width: 700px) {
+  body.lb .btedge { width:6px; height:72px; border-radius:0 4px 4px 0; background:rgba(217,217,217,.38); box-shadow:none; }
+  body.lb .btedge span { display:none; }
+  body.lb .addpill:not(.owner) { width:58px; height:58px; min-width:0; padding:0; border-radius:50%; font-size:0 !important; display:flex; align-items:center; justify-content:center; box-shadow:0 6px 18px rgba(0,0,0,.6); }
+  body.lb .addpill:not(.owner)::before { content:"+"; font:300 34px/1 Inter, Arial, sans-serif; margin-top:-3px; }
+  body.catab .caside { grid-template-columns:1fr 1fr 44px 44px; }
+  body.catab .capick, body.catab .caspin { width:44px; padding:0; font-size:0 !important; border-color:#3A3A3E; background:var(--panel); color:var(--ink); }
+  body.catab .capick::before { content:"🎲"; font-size:19px; }
+  body.catab .capick.shuf { border-color:var(--bulb); background:var(--bulb); }
+  body.catab .capick.shuf::before { content:"↩"; color:#111; font-size:20px; font-weight:700; }
+  body.catab .caspin::before { content:"🎡"; font-size:19px; }
+  body.catab .capick[hidden] + .caspin { grid-column:auto; }
+  body.catab #overlay .cards { gap:0 !important; padding-left:12px; padding-right:12px; }
+  body.catab #cards > br { display:none; }
+  body.catab #cards .card { display:flex; align-items:center; gap:12px; padding:10px 22px 10px 0; margin:0; background:none !important; border:0 !important; border-bottom:1px solid var(--line) !important; border-radius:0; box-shadow:none; position:relative; }
+  body.catab #cards .card::after { content:"›"; position:absolute; right:2px; top:50%; transform:translateY(-50%); font-size:24px; color:#77777B; }
+  body.catab #cards .card img, body.catab #cards .card .noimg { width:64px; height:96px; border-radius:7px; }
+  body.catab #cards .card > div:last-child { min-width:0; flex:1; }
+  body.catab #cards .card .ctitle { font-size:16px; line-height:1.25; }
+  body.catab #cards .card .meta { margin:3px 0 7px; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  body.catab #cards .card .why, body.catab #cards .card .ov, body.catab #cards .card .skiprow, body.catab #cards .card .trlbtn, body.catab #cards .card .cabtns, body.catab #cards .card button { display:none !important; }
+  body.catab #cards .card .pred { font-size:13px; }
+  body.catab #cards .card .wdrive { font-size:0; }
+  body.catab #cards .card .wdrive::before { content:"💾"; font-size:14px; }
+}
+@media (max-width: 700px) {
+  body.catab #overlay .controls select { padding:0 24px 0 13px; background-position:right 9px center; font-size:14px; }
+  body.catab #cards .card .wdrive { border:0 !important; background:none !important; padding:0 2px !important; }
+}
+/* v46: details buttons all look the same (outlined, same height) */
+.cadpanel .cadbtns > button, .cadpanel .cadbtns > a { height:40px; box-sizing:border-box; display:inline-flex; align-items:center; justify-content:center; margin:0 !important; padding:0 16px !important;
+  border-radius:999px !important; border:1.5px solid var(--bulb) !important; background:transparent !important; color:var(--ink) !important; font:600 14px Inter, Arial, sans-serif !important; text-decoration:none; box-shadow:none !important; }
+.cadpanel .cadbtns > button:hover { background:var(--bulb) !important; color:#111 !important; }
+@media (max-width: 700px) { .cadpanel .cadbtns { display:grid; grid-template-columns:1fr 1fr; gap:10px; } .cadpanel .cadbtns > * { width:100%; } }
+.cadpanel .cadbtns > [hidden] { display:none !important; }
