@@ -388,6 +388,17 @@
       S.watch.push(w); watchPush();
       return JSON.stringify({ title: w.title, year: w.year });
     },
+    /* Fix match on a Coming Attractions card: point the row at the movie the owner picked */
+    async watchFix(pass, row, id) {
+      needOwner(); id = String(id || '').trim(); if (!/^\d+$/.test(id)) throw new Error('Pick a movie first.');
+      const w = S.watch.find(x => x.row === Number(row)); if (!w) throw new Error('Couldn’t find that movie. Reload the page and try again.');
+      const i = await info(id); if (!i) throw new Error('TMDB doesn’t know that movie.');
+      const before = Object.assign({}, w); fillWatch(w, i);
+      const n = await D().saveWatchRows(S.id, [w]).catch(e => { Object.assign(w, before); throw e; });
+      if (!n) { Object.assign(w, before); throw new Error('Your spreadsheet changed since this page opened. Reload the page and try again.'); }
+      delete w.oldTitle; watchPush();
+      return JSON.stringify({ title: w.title, year: w.year });
+    },
     async watchRemove(pass, row) {
       needOwner(); const w = S.watch.find(x => x.row === Number(row)); if (!w) return 'ok';
       const n = await D().saveWatchRows(S.id, [w], true);

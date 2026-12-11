@@ -3138,6 +3138,7 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
     const owner = EDIT_KEY && m.row ? (W_ASK === m.row
       ? '<div class="skiprow"><span class="skipq">Take it off your list?</span><button class="skipbtn on" data-wgone="' + m.row + '">Remove</button><button class="skipbtn" data-wkeep="1">Keep it</button></div>'
       : '<div class="skiprow">' + (m.id && /^\d+$/.test(m.id) ? '<button class="skipbtn on" data-wseen="' + m.row + '">Watched it</button>' : '')
+        + '<button class="skipbtn' + (m.pred == null ? ' on' : '') + '" data-wfix="' + m.row + '">Fix match</button>'
         + '<button class="skipbtn" data-wask="' + m.row + '">Remove</button></div>') : '';
     return '<div class="card">' + img + '<div>'
       + '<div class="ctitle">' + esc(m.title) + (m.year ? ' (' + esc(m.year) + ')' : '') + '</div>'
@@ -3161,7 +3162,7 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
   };
   $('cards').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || b.disabled) return;
-    const row = Number(b.dataset.wseen || b.dataset.wask || b.dataset.wgone || 0), m = row ? (RECS.folder || []).find(x => x.row === row) : null;
+    const row = Number(b.dataset.wseen || b.dataset.wask || b.dataset.wgone || b.dataset.wfix || 0), m = row ? (RECS.folder || []).find(x => x.row === row) : null;
     if (b.dataset.wask) { W_ASK = row; renderRecs(); return; }
     if (b.dataset.wkeep) { W_ASK = null; renderRecs(); return; }
     if (b.dataset.wgone && m) {
@@ -3170,6 +3171,10 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
         .withFailureHandler(err => { $('rcount').textContent = 'Couldn’t remove that: ' + ((err && err.message) || 'try again'); renderRecs(); })
         .watchRemove(EDIT_KEY, row);
       return;
+    }
+    if (b.dataset.wfix && m) {   // search TMDB again and pick the right movie
+      AD = { mode: 'wfix', target: m, q: m.title, year: String(m.year || ''), results: [], picked: null, msg: '', busy: false };
+      $('addoverlay').classList.add('open'); adSearch(); return;
     }
     if (b.dataset.wseen && m) {   // straight to the Watched form with this movie picked
       AD = { mode: 'add', q: m.title, year: String(m.year || ''), results: [], picked: { id: Number(m.id), title: m.title, year: m.year, director: m.director, poster: m.poster, overview: String(m.overview || '').slice(0, 220) }, msg: '', busy: false };
@@ -3181,15 +3186,20 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
   function openWhere(){ AD = { mode: 'where', q: '', year: '', results: [], picked: null, msg: '', busy: false }; renderAdd(); $('addoverlay').classList.add('open'); }
   const ra0 = renderAdd;
   renderAdd = function () {
-    if (AD.mode !== 'where' && AD.mode !== 'watch') return ra0();
+    if (AD.mode !== 'where' && AD.mode !== 'watch' && AD.mode !== 'wfix') return ra0();
     const box = $('addbody');
-    $('addtitle').textContent = AD.mode === 'where' ? 'Add a movie' : 'Add to Coming Attractions';
+    $('addtitle').textContent = AD.mode === 'where' ? 'Add a movie' : AD.mode === 'wfix' ? 'Fix the match' : 'Add to Coming Attractions';
     let h = '';
     if (AD.mode === 'where') {
       h = '<div class="wwhere"><div class="wq">Where does it go?</div>'
         + '<button class="wbig" data-where="add"><b>Watched</b><span>I’ve seen it. Goes in my log with today’s date.</span></button>'
         + '<button class="wbig" data-where="watch"><b>Coming Attractions</b><span>I want to see it. Goes on my to-watch list.</span></button>'
         + '<div class="seghint">Tip: press and hold <b>+ Add a movie</b> to skip this and go straight to Watched.</div></div>';
+    } else if (AD.mode === 'wfix') {
+      h = '<div class="seghint">Which movie is <b>' + esc(AD.target.title) + '</b>? Change the title or year and tap Search if it isn’t below.</div>' + searchBox();
+      const p = AD.picked;
+      if (p) h += pickRow(p, 'disabled') + '<div class="skiprow"><button class="skipbtn on" id="wfixsave">Use this movie</button><button class="skipbtn" id="lgback">Pick a different one</button></div>';
+      else h += AD.results.map((r, i) => pickRow(r, 'data-lgpick="' + i + '"')).join('');
     } else {
       h = searchBox();
       const p = AD.picked;
@@ -3209,6 +3219,15 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
       setTimeout(() => { const q = $('lgq'); if (q) q.focus(); }, 50); return;
     }
     if (b.dataset.wto) { AD.mode = 'add'; AD.msg = ''; renderAdd(); return; }
+    if (b.id === 'wfixsave') {
+      const p = AD.picked, t = AD.target; if (!p || AD.busy) return;
+      AD.busy = true; AD.msg = 'Saving…'; renderAdd();
+      google.script.run.withSuccessHandler(json => {
+        const w = JSON.parse(json); AD.busy = false; AD.picked = null; AD.results = [];
+        AD.msg = 'Saved. ' + t.title + ' is now ' + w.title + (w.year ? ' (' + w.year + ')' : '') + '. You can close this.'; renderAdd();
+      }).withFailureHandler(adFail).watchFix(EDIT_KEY, t.row, p.id);
+      return;
+    }
     if (b.id === 'wsave') {
       const p = AD.picked; if (!p || AD.busy) return;
       const note = ($('wnote') || {}).value || '';
