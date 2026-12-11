@@ -1095,7 +1095,8 @@ function renderRecs(){
   const gsel = document.getElementById('gfilter').value, dsel = document.getElementById('dfilter').value;
   let list = (RECS[recTab]||[]).filter(m => (!limit || (m.runtime && m.runtime <= limit)) && genreMatch(m, gsel) && decadeMatch(m, dsel)
     && !(recTab === 'fresh' && skipOf(m)));
-  if (sort==='added') list.sort((a,b)=>String(b.added||'').localeCompare(String(a.added||'')));
+  if (sort==='added') { const day = v => { v = String(v||'').trim(); const t = Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(v) ? v + 'T12:00:00' : v); if (isNaN(t)) return 0; const d = new Date(t); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
+    list.sort((a,b)=>(day(b.added)-day(a.added)) || ((Number(b.row)||0)-(Number(a.row)||0))); }
   else if (sort==='title') list.sort((a,b)=>String(a.title||'').localeCompare(String(b.title||''), undefined, { sensitivity: 'base' }));
   else if (sort==='short') list.sort((a,b)=>(a.runtime||999)-(b.runtime||999));
   else if (sort==='long') list.sort((a,b)=>(b.runtime||0)-(a.runtime||0));
