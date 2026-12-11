@@ -573,7 +573,7 @@
       return m ? { id: String(id), title: m.title, year: (m.release_date || '').slice(0, 4), poster: m.poster_path ? IMG + 'w342' + m.poster_path : '' } : null; });
     return JSON.stringify(out.filter(Boolean));
   };
-  SERVER.quizSave = async function (pass, json) {
+  SERVER.quizSave = async function (pass, json, noRefresh) {   // v87: Bob saves one answer at a time; noRefresh skips the Recommendations rebuild until he's done
     await needOwner(); let items = []; try { items = JSON.parse(json) || []; } catch (e) {}
     for (const it of items) {
       const id = String(it.id || ''); if (!/^\d+$/.test(id)) continue;
@@ -586,6 +586,7 @@
       await D().saveSkip(S.id, sk, false);
       S.skips = S.skips.filter(x => x.id !== id); S.skips.push(sk);
     }
+    if (noRefresh) return 'ok';
     S.site.recsAt = ''; setTimeout(() => S.maybeRefreshRecs(), 100);
     return 'ok';
   };

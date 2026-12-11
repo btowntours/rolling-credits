@@ -727,3 +727,18 @@ html.rct #spintitle .gcw { font-size:clamp(18px, 5.6vw, 24px); }
   html.rct .spssw input:checked + span { background:var(--bulb); }
   html.rct .spssw input:checked + span::after { transform:translateX(20px); background:#111; }
 }
+
+/* v87 (test page): Bob, the wheel's taste quiz. Filters stay greyed while Bob learns; the card asks thumbs up / down. */
+html.rct .boblock { font:600 12.5px Inter, Arial, sans-serif; color:var(--muted); text-align:center; line-height:1.35; }
+html.rct .boblock b { color:var(--ink); white-space:nowrap; }
+html.rct .spinleft.boblocked .spinwild, html.rct .spinleft.boblocked .spinlocks, html.rct .spinleft.boblocked .spinlang, html.rct .spinleft.boblocked .spdials { opacity:.28; pointer-events:none; filter:grayscale(1); }
+html.rct .spinleft.boblocked .spdials .spdi, html.rct .spinleft.boblocked .spdials .spdwin { opacity:.3; }   /* the 3D drum words escape the parent's fade */
+html.rct .bobask { margin-top:12px; padding:12px; border:var(--bw,1.5px) solid var(--bob,var(--bulb)); border-radius:14px; text-align:center; }
+html.rct .bobq { font:700 15px Inter, Arial, sans-serif; color:var(--ink); }
+html.rct .bobwin { font-weight:600; line-height:1.4; }
+html.rct .bobbtns { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; }
+html.rct .bobbtns .hatbtn { padding:0 8px; height:44px; font-size:15px; }
+html.rct .bobbtns .bobun { grid-column:1 / -1; height:38px; font-size:13.5px; border-color:#48484C; color:var(--muted); }
+html.rct .bobask.nudge { animation:bobnudge .45s; }
+@keyframes bobnudge { 0%,100% { transform:none; } 20% { transform:translateX(-8px); } 40% { transform:translateX(8px); } 60% { transform:translateX(-5px); } 80% { transform:translateX(5px); } }
+@media (max-width:700px) { html.rct .boblock { font-size:12px; margin:-4px 0 -2px; } }

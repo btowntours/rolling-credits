@@ -9,9 +9,9 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#0E0E0F">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="css/phone.css?v=86">
-<link rel="stylesheet" href="css/b.css?v=86">
-<script>window.RC_TEST = true; document.documentElement.classList.add("rct"); window.RC_B = true; window.RC_BUILD = '86'; document.documentElement.classList.add("rcb");</script>
+<link rel="stylesheet" href="css/phone.css?v=87">
+<link rel="stylesheet" href="css/b.css?v=87">
+<script>window.RC_TEST = true; document.documentElement.classList.add("rct"); window.RC_B = true; window.RC_BUILD = '87'; document.documentElement.classList.add("rcb");</script>
 
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -598,7 +598,7 @@
   .hsp { display:inline-block; width:.9em; }
 </style></head>
 <body>
-<script src="js/splash.js?v=86"></script>
+<script src="js/splash.js?v=87"></script>
 <header><div class="lbtns"><button class="chartbtn" id="chartbtn">Stats</button><button class="viewbtn" id="viewbtn">Gallery</button></div><div class="htitle"><h1>ROLLING CREDITS</h1><div class="sub" id="sub"></div><div class="byline" id="byline"></div></div>
   <div class="hbtns"><a class="tmdbcred" href="https://www.themoviedb.org/" target="_blank" rel="noopener" title="This product uses the TMDB API but is not endorsed or certified by TMDB.">Powered by <b>TMDB</b></a><div class="hrow"><button class="penbtn" id="penbtn" title="Edit notes" aria-label="Edit notes"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button><button class="triviabtn" id="triviabtn">Games</button></div>
     <button class="recbtn" id="recbtn">Coming Attractions</button></div></header>
@@ -3976,6 +3976,7 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
   { const HAT = [[278, 'The Shawshank Redemption', 1994], [238, 'The Godfather', 1972], [680, 'Pulp Fiction', 1994], [155, 'The Dark Knight', 2008], [13, 'Forrest Gump', 1994],
       [129, 'Spirited Away', 2001], [597, 'Titanic', 1997], [603, 'The Matrix', 1999], [329, 'Jurassic Park', 1993], [289, 'Casablanca', 1942], [348, 'Alien', 1979],
       [10625, 'Mean Girls', 2004], [419430, 'Get Out', 2017], [313369, 'La La Land', 2016], [76341, 'Mad Max: Fury Road', 2015], [194, 'Amélie', 2001], [496243, 'Parasite', 2019], [105, 'Back to the Future', 1985]];
+    window.RC_HAT = HAT;   // v87: Bob's rigged wheel spins use the same 18 movies
     const SC = [['4', 'Didn’t like it'], ['6', 'It’s complicated'], ['7.5', 'Liked it'], ['9.5', 'Loved it'], ['0', 'Haven’t seen it'], ['00', 'Don’t remember']];
     const seenKey = () => 'rc_hat_' + ((window.RCS && RCS.id) || '');
     let Q = null;
@@ -4073,30 +4074,138 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
     });
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('hatoverlay').classList.contains('open')) hatShut(); });
     /* first visit to Coming Attractions with a small log (owner only) */
-    const st0 = showTab; showTab = function (t) { st0(t);
-      if (t === 'ca' && EDIT_KEY && MOVIES.length < 30) { let seen = '1'; try { seen = localStorage.getItem(seenKey()); } catch (e) {} if (!seen) setTimeout(hatOpen, 300); } };
+    /* v87: the Hat no longer pops up by itself; the wheel and Bob replace it (block below). The quiz code stays for now, unused. */
     window.rcShowTab = showTab;
-    if (/[?&]hat=1\b/.test(location.search)) setTimeout(hatOpen, 800);
-    window.rcHat = hatOpen;
+    window.rcHat = () => window.rcBob && rcBob(true);
     /* Settings: Hone my picks (owner) */
     const sn = $('setoverlay') && $('setoverlay').querySelector('.setnote');
-    if (sn) sn.insertAdjacentHTML('beforebegin', '<div class="setrow" id="sethat"><div class="setlbl">Hone my picks<small>A one-minute taste quiz that sharpens your score guesses and Recommendations.</small></div>'
-      + '<button type="button" class="skipbtn" id="sethatgo">🎩 Open the Picking Hat</button></div>');
+    if (sn) sn.insertAdjacentHTML('beforebegin', '<div class="setrow" id="sethat"><div class="setlbl">Hone my picks<small>Spin the wheel and tell Bob, our picking algorithm, what you think. It sharpens your score guesses and Recommendations.</small></div>'
+      + '<button type="button" class="skipbtn" id="sethatgo">🎡 Spin with Bob</button></div>');
     const hp = () => { const r = $('sethat'); if (r) r.hidden = !EDIT_KEY; }; hp();
     $('setbtn') && $('setbtn').addEventListener('click', () => setTimeout(hp, 0));
-    $('sethatgo').onclick = () => { $('setoverlay').classList.remove('open'); hatOpen(); };
+    $('sethatgo').onclick = () => { $('setoverlay').classList.remove('open'); window.rcBob && rcBob(true); };
   }
 
+
+  /* ---- v87 (Daniel, Dec 11, test page): the wheel replaces the Picking Hat, and the algorithm is called Bob.
+     While Bob is learning (new owner with a small log, or Settings → Hone my picks), every spin is quietly rigged: the decade and genre rings
+     land on one of the Hat's 18 movies (shuffled per person; ones already in the log are left out), the outer ring is filled with real TMDB
+     titles from that slice plus the rigged one, and it lands on the rigged one. The card then asks 👍 / 👎 / Haven't seen it, and SPIN waits
+     for an answer. Answers are saved like the Hat's (Skipped tab, kind "rated:<score>": 👍 8.5, 👎 4, unseen 0) without refilling
+     Recommendations each time; once Bob has GOAL thumbs (or runs out of movies) the filters unlock and Recommendations refills once.
+     State per site on this device: localStorage rc_bob_<site id> = { order, ans, done }. b.html?bob=1 = fresh run with all 18 (testing). ---- */
+  { const HAT = window.RC_HAT || [], GOAL = 8;
+    const GEN = { 278: 'Drama', 238: 'Crime', 680: 'Crime', 155: 'Action', 13: 'Drama', 129: 'Animation', 597: 'Romance', 603: 'Sci-Fi', 329: 'Sci-Fi', 289: 'Romance',
+      348: 'Horror', 10625: 'Comedy', 419430: 'Horror', 313369: 'Romance', 76341: 'Action', 194: 'Comedy', 496243: 'Thriller', 105: 'Sci-Fi' };
+    const FILL = ['Rocky', 'Jaws', 'Gladiator', 'Inception', 'Goodfellas', 'Toy Story', 'Psycho', 'Heat', 'Fargo', 'Se7en', 'Big', 'Clueless', 'Grease', 'Ghostbusters', 'Scream', 'Memento', 'Coco', 'Rushmore', 'Tootsie', 'Up'];
+    const key = () => 'rc_bob_' + ((window.RCS && RCS.id) || '');
+    const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    const nt = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, '');
+    let B = null; try { B = JSON.parse(localStorage.getItem(key()) || 'null'); } catch (e) {}
+    const keep = () => { try { localStorage.setItem(key(), JSON.stringify(B)); } catch (e) {} };
+    const learning = () => !!(EDIT_KEY && B && !B.done);
+    const thumbs = () => B ? Object.values(B.ans).filter(v => Number(v) > 0).length : 0;
+    const nextUp = () => B.order.find(id => B.ans[id] == null);
+    function fresh(all) {
+      const seen = new Set(MOVIES.map(m => nt(m.title)));
+      B = { order: shuffle(HAT.filter(h => all || !seen.has(nt(h[1]))).map(h => String(h[0]))), ans: {}, done: false, pending: null }; keep();
+    }
+    /* filters stay locked (greyed, no taps) while Bob is learning */
+    const left = document.querySelector('.spinleft'), wb = left.querySelector('.wheelbox');
+    wb.insertAdjacentHTML('afterend', '<div class="boblock" id="boblock" hidden></div>');
+    function lockPaint() {
+      const on = learning(); left.classList.toggle('boblocked', on); $('boblock').hidden = !on;
+      if (on) $('boblock').innerHTML = '🔒 Bob unlocks the filters once he knows your taste <b>' + Math.min(thumbs(), GOAL) + ' of ' + GOAL + '</b>';
+      const h = $('spinres').querySelector('.spinhint');
+      if (on && h && !$('spinres').querySelector('.spinroll')) h.innerHTML = 'Give it a spin! Each time the wheel lands, give the movie a 👍 or 👎 (or say you haven’t seen it). '
+        + '<b>Bob</b>, our picking algorithm, learns your taste from your answers.';
+    }
+    /* a rigged spin: looks and sounds like the real one */
+    async function rigSpin(id) {
+      if (SPIN_BUSY) return; SPIN_BUSY = true; $('spingo').disabled = true; SPIN_M = null;
+      const h = HAT.find(x => String(x[0]) === id), dec = Math.floor(h[2] / 10) * 10, di = Math.max(0, DECS.indexOf(dec)), gi = Math.max(0, WG.findIndex(g => g[0] === GEN[id]));
+      try {
+        $('ringm').innerHTML = ringSvg('m', Array(12).fill('?'));
+        spinRes('<div class="spinroll"><div class="spinchip rolling" id="spinc1">Decade</div><div class="spinchip rolling" id="spinc2">Genre</div><div class="spinchip rolling" id="spinc3" hidden></div></div><div class="spinhint">Spinning the decade…</div>');
+        await turnRing('d', di, DECS.length, 2200, false); chipSet(1, DECS[di] + 's');
+        spinStatus('Spinning the genre…');
+        const fillP = gs('spinList', { genre: WG[gi][1], decade: DECS[di], lang: '', wild: 'safe', keepDecade: true }).then(JSON.parse).catch(() => null);
+        const infoP = gs('spinInfo', id).then(JSON.parse); infoP.catch(() => {});
+        await turnRing('g', gi, WG.length, 2400, false); chipSet(2, WG[gi][0]);
+        spinStatus('Finding ' + WG[gi][0].toLowerCase() + ' movies from the ' + DECS[di] + 's…');
+        const L = await Promise.race([fillP, wait(5000).then(() => null)]);
+        const known = new Set([nt(h[1])]); let fill = [];
+        ((L && L.list) || []).concat(shuffle(HAT.map(x => ({ title: x[1] }))), shuffle(FILL.map(t => ({ title: t })))).forEach(m => { const k = nt(m.title); if (fill.length < 11 && k && !known.has(k)) { known.add(k); fill.push(m.title); } });
+        const mi = Math.floor(Math.random() * 12); fill.splice(mi, 0, h[1]);
+        $('ringm').innerHTML = ringSvg('m', fill.map(ringTitle));
+        spinStatus('12 movies on the outer ring. Spinning…');
+        await turnRing('m', mi, 12, 3000);
+        spinStatus('It landed on ' + h[1] + ' (' + h[2] + ')…');
+        const more = await infoP.catch(() => wait(1500).then(() => gs('spinInfo', id)).then(JSON.parse)).catch(() => ({ lite: true }));
+        const m = Object.assign({ id, title: h[1], year: String(h[2]) }, more);
+        SPIN_M = m; B.pending = id; spinShow(m);
+      } catch (e) { spinRes('<div class="lgmsg">' + esc((e && e.message) || 'TMDB didn’t answer. Try again.') + '</div>'); }
+      SPIN_BUSY = false; $('spingo').disabled = false;
+    }
+    const sp1 = spinShow; spinShow = function (m) { sp1(m);
+      $('spinres').querySelectorAll('.why').forEach(w => { if (/NaN|undefined/.test(w.textContent)) w.remove(); });
+      if (!B || B.pending !== String(m.id)) return;
+      const btns = $('spinres').querySelector('.cadbtns'), again = $('spinagain');
+      if (btns) btns.style.display = 'none'; if (again) again.style.display = 'none';
+      $('spinres').querySelector('.spincard').insertAdjacentHTML('afterend', '<div class="bobask" id="bobask"><div class="bobq">Bob wants to know: what did you think?</div>'
+        + '<div class="bobbtns"><button type="button" class="hatbtn" data-bob="8.5">👍 Liked it</button><button type="button" class="hatbtn" data-bob="4">👎 Not for me</button>'
+        + '<button type="button" class="hatbtn bobun" data-bob="0">Haven’t seen it</button></div></div>');
+    };
+    function answer(score) {
+      const id = B.pending, m = SPIN_M; if (!id) return;
+      B.ans[id] = score; B.pending = null;
+      const finished = thumbs() >= GOAL || !nextUp(); if (finished) B.done = true; keep();
+      const h = HAT.find(x => String(x[0]) === id) || [id, (m && m.title) || ''];
+      google.script.run.withFailureHandler(() => {}).quizSave(EDIT_KEY, JSON.stringify([{ id, title: h[1], score: Number(score) }]), !finished);
+      const ask = $('bobask'), btns = $('spinres').querySelector('.cadbtns'), again = $('spinagain');
+      if (ask) ask.innerHTML = finished
+        ? '<div class="bobq bobwin">🎉 Bob has a feel for your taste! The filters are unlocked, and your <b>Recommendations</b> are being refilled now.</div>'
+        : '<div class="bobq">' + (Number(score) ? 'Got it. ' : 'No problem. ') + 'Spin again!</div>';
+      if (btns) btns.style.display = ''; if (again) again.style.display = '';
+      lockPaint();
+    }
+    $('spinres').addEventListener('click', e => { const b = e.target.closest('[data-bob]'); if (b && learning()) answer(b.dataset.bob); });
+    /* SPIN: rigged while Bob is learning; waits for an answer first */
+    $('spingo').onclick = () => {
+      if (!learning()) return spin();
+      const ask = $('bobask');
+      if (B.pending && ask && ask.querySelector('[data-bob]')) { ask.classList.remove('nudge'); void ask.offsetWidth; ask.classList.add('nudge');
+        ask.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
+      B.pending = null; const id = nextUp(); if (!id) { B.done = true; keep(); lockPaint(); return spin(); }
+      rigSpin(id);
+    };
+    /* the phone's "Spin again" waits for an answer too (it clicks SPIN after scrolling up, so stop it here) */
+    $('spinres').addEventListener('click', e => { if (e.target.id === 'spinagain' && learning() && B.pending) { e.stopImmediatePropagation(); } }, true);
+    new MutationObserver(() => { if ($('spinoverlay').classList.contains('open')) lockPaint(); }).observe($('spinoverlay'), { attributes: true, attributeFilter: ['class'] });
+    /* start (or restart) learning and open the wheel */
+    window.rcBob = (again, all) => { if (!EDIT_KEY) return;
+      if (again || all || !B) fresh(all);
+      if (!B.order.length) { B.done = true; keep(); }
+      $('spinres').innerHTML = '<div class="spinhint"></div>'; $('ringm').innerHTML = ringSvg('m', Array(12).fill('?'));
+      document.querySelectorAll('.overlay.open').forEach(o => o.classList.remove('open'));
+      $('spinoverlay').classList.add('open'); lockPaint(); };
+    /* new owner with a small log: the wheel opens by itself once, after the opening animation */
+    const firstKey = () => 'rc_bobopen_' + ((window.RCS && RCS.id) || '');
+    const autoOpen = (all) => { let n = 0; const t = setInterval(() => { if (++n > 40 || (!$('rcspl') && !document.querySelector('.overlay.open'))) { clearInterval(t); if (n <= 40) rcBob(all, all); } }, 500); };
+    if (/[?&]bob=1\b/.test(location.search)) autoOpen(true);
+    else if (EDIT_KEY && MOVIES.length < 30 && !B) { let seen = '1'; try { seen = localStorage.getItem(firstKey()); localStorage.setItem(firstKey(), '1'); } catch (e) {} if (!seen) autoOpen(false); }
+    else if (EDIT_KEY && MOVIES.length < 30 && B && !B.done) lockPaint();
+  }
 
   /* ---- v49: FAQ (Daniel, Dec 11: "the FAQ is born"). In the ☰ menu under Settings. Add new questions to FAQ below. ---- */
   { const FAQ = [
       ['How does Rolling Credits pick movies for me?',
-       '<p><b>Your score guess</b> (“You’d give it 7.6”) starts from your average rating. It then moves up or down by how you’ve rated the movie’s director, its top actors, its cinematographer and its genres. People you’ve only rated once or twice count for less, so one great movie doesn’t swing everything.</p>'
+       '<p>Meet <b>Bob</b>, our picking algorithm. Everything below is Bob at work.</p><p><b>Your score guess</b> (“You’d give it 7.6”) starts from your average rating. It then moves up or down by how you’ve rated the movie’s director, its top actors, its cinematographer and its genres. People you’ve only rated once or twice count for less, so one great movie doesn’t swing everything.</p>'
        + '<p>While your log is small (under 60 rated movies), the guess also leans on the crowd’s TMDB rating. As your log grows it leans more and more on your own taste.</p>'
        + '<p><b>Recommendations</b> refreshes about every 3 days. It takes up to 30 of your favorites (8.5 and up, one per director) and asks TMDB which movies are recommended for each. It keeps the well-liked ones (at least 300 votes and a 6.4 TMDB rating), drops anything you’ve watched, rated or skipped, and puts them in order by your score guess. A movie that comes up for several of your favorites gets a small boost.</p>'
        + '<p><b>Spin the wheel</b> is pure luck. It picks a decade and a genre, finds real movies on TMDB at the level you choose (Crowd pleaser, Mixed or Deep cut), skips the ones you’ve seen or already have on your list, and lands on one.</p>'],
-      ['What is the Picking Hat?',
-       '<p>A one-minute taste quiz. You rate some well-known movies (Didn’t like it, It’s complicated, Liked it, Loved it, Haven’t seen it, or Don’t remember. There are no wrong answers) and name up to three you love. Those answers count like movies in your log, so your score guesses and Recommendations get better right away. It pops up the first time you open Coming Attractions while your log is small, and you can run it again from Settings → Hone my picks.</p>'],
+      ['Who is Bob?',
+       '<p>Bob is our picking algorithm. When you’re new, the wheel opens for you: each time it lands, give the movie a 👍 or 👎 (or say you haven’t seen it). Bob learns your taste from those answers, and they count like movies in your log, so your score guesses and Recommendations get better right away. Bob keeps the wheel’s filters locked until he has a feel for your taste, then unlocks them. You can spin with Bob again any time from Settings → Hone my picks.</p>'],
     ];
     document.body.insertAdjacentHTML('beforeend', '<div class="overlay" id="faqoverlay"><div class="npanel faqpanel" role="dialog" aria-labelledby="faqtitle">'
       + '<div class="phead"><h2 id="faqtitle">FAQ</h2><button class="close" id="faqclose" aria-label="Close">×</button></div><div class="faqbody">'
@@ -4118,8 +4227,8 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
   { const rr4 = renderRecs; renderRecs = function () { rr4();
       const c = $('cards'); if (!c || recTab === 'skipped' || c.querySelector('.card') || ($('q').value || '').trim()) return;
       const fresh = recTab !== 'folder'; c.querySelectorAll('.empty').forEach(x => x.remove());
-      c.insertAdjacentHTML('beforeend', '<div class="caempty"><p>' + (fresh ? (EDIT_KEY ? 'No recommendations yet. The Picking Hat gives them a head start.' : 'No recommendations yet.') : 'Your Watchlist is empty.') + '</p><div class="caemptyb">'
-        + (EDIT_KEY ? '<button type="button" class="hatbtn on" data-cae="hat">🎩 Try the Picking Hat</button>' : '')
+      c.insertAdjacentHTML('beforeend', '<div class="caempty"><p>' + (fresh ? (EDIT_KEY ? 'No recommendations yet. Spin the wheel and tell Bob what you think to give them a head start.' : 'No recommendations yet.') : 'Your Watchlist is empty.') + '</p><div class="caemptyb">'
+        + (EDIT_KEY ? '<button type="button" class="hatbtn on" data-cae="hat">🎡 Spin with Bob</button>' : '')
         + (EDIT_KEY && !fresh ? '<button type="button" class="hatbtn" data-cae="add">+ Add a movie</button>' : '') + '</div></div>');
     };
     $('cards').addEventListener('click', e => { const b = e.target.closest('[data-cae]'); if (!b) return;
@@ -4133,7 +4242,7 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
     if (tb) tb.insertAdjacentHTML('afterend', '<p class="cawhat" id="cawhat"></p>');
     const say = () => { const w = $('cawhat'); if (!w) return; const me = !!EDIT_KEY;
       w.textContent = recTab === 'folder' ? 'Straight from the Coming Attractions tab of ' + (me ? 'your' : 'this') + ' spreadsheet.'
-        : recTab === 'fresh' ? 'Picked by our taste algorithm, crunched from ' + (me ? 'your' : 'these') + ' ratings.' : '';
+        : recTab === 'fresh' ? 'Picked by Bob, our taste algorithm, crunched from ' + (me ? 'your' : 'these') + ' ratings.' : '';
       w.hidden = !w.textContent; };
     const rr5 = renderRecs; renderRecs = function () { rr5(); say(); }; say(); }
 
@@ -4157,9 +4266,9 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
 
 </script>
 <div id="rcboot" class="rcboot"><div class="rcspin"></div><div id="rcbootmsg">Loading movies…</div></div>
-<script src="js/rcdata.js?v=86"></script>
-<script src="js/rcserver.js?v=86"></script>
-<script src="js/import.js?v=86"></script>
-<script src="js/setup.js?v=86"></script>
-<script src="js/boot.js?v=86"></script>
+<script src="js/rcdata.js?v=87"></script>
+<script src="js/rcserver.js?v=87"></script>
+<script src="js/import.js?v=87"></script>
+<script src="js/setup.js?v=87"></script>
+<script src="js/boot.js?v=87"></script>
 </body></html>
