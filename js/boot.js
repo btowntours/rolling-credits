@@ -4,7 +4,7 @@
   'use strict';
   const D = window.RCData, S = window.RCS;
   const msg = t => { const el = document.getElementById('rcbootmsg'); if (el) el.textContent = t; };
-  const VERSION = '91';   // shown in the marquee on the owner's own device; bump with every push (and sw.js CACHE)
+  const VERSION = '92';   // shown in the marquee on the owner's own device; bump with every push (and sw.js CACHE)
   const q = new URLSearchParams(location.search);
   let mine = ''; try { mine = JSON.parse(localStorage.getItem('rc_mine') || '""'); } catch (e) {}
   /* v63 (Daniel, Dec 11: "refresh in Chrome doesn't actually refresh"). New builds take over by themselves:
@@ -60,6 +60,28 @@
       D.known[id] = {}; movies.forEach(m => { D.known[id][m.row] = m.title; });
       start({ movies, site: j.site || {}, skips: [], recs: j.recs || [], watch: j.watch ? D.watchOf(j.watch) : [] });
     }).catch(e => fail('Test data didn’t load: ' + e.message));
+    return;
+  }
+  /* v92: a friend's movie recommendation link (?rec=…) opened on a device with no Rolling Credits: show the movie and an invite.
+     The pick is kept (rc_pendrec) so it's offered again once they've set up or signed in to their own site. */
+  if (!id && (q.has('rec') || q.has('f')) && q.get('t') && !q.has('setup')) {
+    const r = { id: q.get('rec') || '', title: q.get('t') || '', year: q.get('y') || '', p: q.get('p') || '', from: q.get('f') || '', note: q.get('n') || '' };
+    const e = t => String(t || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const box = document.getElementById('rcboot'); box.classList.add('err'); box.classList.add('rcinv');
+    box.innerHTML = '<div style="max-width:420px;padding:24px;text-align:center;color:#EDEDED;font-family:Inter,Arial,sans-serif;overflow:auto;max-height:100%">'
+      + (r.p ? '<img src="https://image.tmdb.org/t/p/w342' + e(r.p) + '" alt="" style="width:170px;border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,.6)">' : '')
+      + '<div style="margin-top:16px;color:#A3A3A3;font-size:15px">' + e(r.from || 'A friend') + ' thinks you’d like</div>'
+      + '<div style="font-size:24px;font-weight:700;margin:4px 0 8px">' + e(r.title) + (r.year ? ' (' + e(r.year) + ')' : '') + '</div>'
+      + (r.note ? '<div style="font-style:italic;font-size:16px;margin-bottom:10px">“' + e(r.note) + '”</div>' : '')
+      + '<div id="rcinvov" style="color:#CFCFCF;font-size:14px;line-height:1.45;margin-bottom:14px"></div>'
+      + (r.id ? '<a href="https://www.themoviedb.org/movie/' + e(r.id) + '" target="_blank" rel="noopener" style="color:#EDEDED;font-size:14px">See it on TMDB ↗</a>' : '')
+      + '<div style="margin:22px 0 6px;padding-top:18px;border-top:1px solid #333;font-size:14px;color:#A3A3A3;line-height:1.45">Rolling Credits is a free site for keeping track of the movies you watch, with picks made for your taste.</div>'
+      + '<button id="rcinvgo" style="margin-top:10px;background:#EDEDED;color:#0E0E0F;border:0;border-radius:999px;padding:12px 22px;font:700 15px Inter,Arial,sans-serif;cursor:pointer">Start my own Rolling Credits</button>'
+      + '<div style="margin-top:12px;font-size:14px;color:#A3A3A3">Already have one? <a href="#" id="rcinvin" style="color:#EDEDED">Sign in</a> and it will be waiting.</div></div>';
+    const keep = () => { try { localStorage.setItem('rc_pendrec', JSON.stringify(r)); } catch (x) {} location.href = location.pathname + '?setup=1'; };
+    document.getElementById('rcinvgo').onclick = keep; document.getElementById('rcinvin').onclick = ev => { ev.preventDefault(); keep(); };
+    if (window.RCSPL) RCSPL.ready();
+    if (r.id && window.RCS && RCS.tm) RCS.tm('/movie/' + r.id).then(d => { const o = document.getElementById('rcinvov'); if (o && d && d.overview) o.textContent = d.overview; }).catch(() => {});
     return;
   }
   if (!id || q.has('setup')) { window.RCSetup.start(); return; }

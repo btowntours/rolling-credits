@@ -469,11 +469,11 @@
       return JSON.stringify({ id: String(id), title: i.title, year: i.year, director: i.directors.join(', '), genre: i.genres.join(', '), runtime: i.runtime,
         poster: String(i.poster || '').replace('/w185/', '/w342/'), overview: i.overview, pred: p.pred, why: p.why, lang: i.lang });
     },
-    async watchAdd(pass, id, note) {
+    async watchAdd(pass, id, note, from) {   // v92: from = a friend's name when the movie came from their recommendation link
       await needOwner(); id = String(id || '').trim(); if (!/^\d+$/.test(id)) throw new Error('Pick a movie first.');
       if (S.watch.some(w => w.id === id)) throw new Error('That one is already in your Coming Attractions.');
       const i = await info(id); if (!i) throw new Error('TMDB doesn’t know that movie.');
-      const w = fillWatch({ added: today(), from: 'Me', note: String(note || '').trim().slice(0, 300) }, i); delete w.oldTitle;
+      const w = fillWatch({ added: today(), from: String(from || '').trim().slice(0, 40) || 'Me', note: String(note || '').trim().slice(0, 300) }, i); delete w.oldTitle;
       w.row = await D().addWatchRow(S.id, w);
       S.watch.push(w); watchPush();
       return JSON.stringify({ title: w.title, year: w.year });
