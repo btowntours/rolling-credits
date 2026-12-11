@@ -3348,6 +3348,21 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
   const rr1 = renderRecs; renderRecs = function () { rr1(); wCounts(); };
   const ps0 = window.rcPcSync; window.rcPcSync = function () { if (ps0) ps0(); wCounts(); };
   wCounts(); setBarH(); hCount();
+  /* v26: when a save fails because the Google sign-in ran out, offer a Sign in button right there and keep everything typed (no re-draw) */
+  const adFail0 = adFail;
+  adFail = function (err) {
+    const msg = (err && err.message) || '';
+    if (!/sign.?in|locked/i.test(msg) || !$('addoverlay').classList.contains('open')) return adFail0(err);
+    AD.busy = false;
+    let box = $('addbody').querySelector('.lgmsg'); if (!box) { box = document.createElement('div'); box.className = 'lgmsg'; $('addbody').appendChild(box); }
+    box.innerHTML = 'Your Google sign-in ran out, so that wasn’t saved yet. <button type="button" class="skipbtn on" id="adsignin">Sign in with Google</button>';
+    $('adsignin').onclick = () => {
+      box.textContent = 'Signing in…';
+      RCData.signIn().then(() => { if (window.RCS) RCS.owner = true; box.textContent = 'Signed in. Tap the save button again.'; },
+        e => { box.innerHTML = 'Couldn’t sign in: ' + esc(e.message || 'try again') + ' <button type="button" class="skipbtn on" id="adsignin2">Try again</button>';
+          $('adsignin2').onclick = () => $('adsignin') ? 0 : adFail(err); });
+    };
+  };
   /* v24 (Daniel): the marquee always takes you home = Watched, search cleared, menu and pop-ups closed, back at the top.
      The page's own goHome() does the rest; this adds leaving Coming Attractions. Phone: the title in the top bar does the same. */
   const home2 = () => { document.body.classList.remove('bdo'); if (WTAB !== 'w') showTab('w'); syncQClear(); };

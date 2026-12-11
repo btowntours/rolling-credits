@@ -110,7 +110,15 @@
   }
 
   /* ---------- the owner's sheet ---------- */
-  function needOwner() { if (!S.owner || !D().signedIn()) throw new Error('Owner mode is locked. Tap ✏️ and sign in with Google again.'); }
+  /* Google's sign-in only lasts about an hour. If it ran out while Owner mode is on, sign in again right here (we're inside the tap that saves),
+     so nothing typed is lost. If the browser blocks that, the page offers a Sign in button (b.html, src/watch.js adFail). */
+  async function needOwner() {
+    if (!S.owner) throw new Error('Owner mode is locked. Open Owner mode and sign in with Google.');
+    if (!D().signedIn()) {
+      try { await D().signIn(); }
+      catch (e) { throw new Error('Your Google sign-in ran out. Sign in with Google again, then save. (' + e.message + ')'); }
+    }
+  }
   function rowFor(title, dateText) {
     const m = S.movies.find(x => x.title === String(title).trim() && x.dateText === String(dateText));
     if (!m || !m.row) throw new Error('Couldn’t find that movie in the sheet. Refresh the page and try again.'); return m;
@@ -299,7 +307,7 @@
       return JSON.stringify(out);
     },
     async saveMovieEdit(pass, title, dateText, rating, review, priv) {
-      needOwner(); const m = rowFor(title, dateText);
+      await needOwner(); const m = rowFor(title, dateText);
       let sc = String(rating == null ? '' : rating).trim().toUpperCase();
       if (sc !== 'DNF' && sc !== '') { const n = Number(sc); if (isNaN(n) || n < 0 || n > 10) throw new Error('Your rating should be 0 to 10, or DNF.'); sc = n; }
       await D().saveCells(S.id, [{ row: m.row, col: 'C', values: [sc] }, { row: m.row, col: 'O', values: [String(review || '').trim()] }]);
@@ -308,7 +316,7 @@
       return 'ok';
     },
     async skipRec(pass, id, title, year, poster, months) {
-      needOwner(); id = String(id || '').trim(); months = Number(months);
+      await needOwner(); id = String(id || '').trim(); months = Number(months);
       if (!/^\d+$/.test(id)) throw new Error('That suggestion is missing its movie ID.');
       let tasteJ = '';
       if (months === -2) { const i = await info(id); if (i) tasteJ = JSON.stringify({ directors: i.directors, cast: i.cast.slice(0, 8), dps: i.dps, genres: i.genres }); }
@@ -365,7 +373,7 @@
       } catch (e) { return '[]'; }
     },
     async addMovie(pass, id, dateStr, rating, review, priv) {
-      needOwner(); id = String(id || '').trim(); if (!/^\d+$/.test(id)) throw new Error('Pick a movie first.');
+      await needOwner(); id = String(id || '').trim(); if (!/^\d+$/.test(id)) throw new Error('Pick a movie first.');
       const p = String(dateStr || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); if (!p) throw new Error('Pick the date you watched it.');
       let sc = String(rating == null ? '' : rating).trim().toUpperCase(), score;
       if (sc === 'DNF') score = 0; else if (sc === '') score = null; else { score = Number(sc); if (isNaN(score) || score < 0 || score > 10) throw new Error('Your rating should be 0 to 10, or DNF.'); }
@@ -380,7 +388,7 @@
       return JSON.stringify(m);
     },
     async watchAdd(pass, id, note) {
-      needOwner(); id = String(id || '').trim(); if (!/^\d+$/.test(id)) throw new Error('Pick a movie first.');
+      await needOwner(); id = String(id || '').trim(); if (!/^\d+$/.test(id)) throw new Error('Pick a movie first.');
       if (S.watch.some(w => w.id === id)) throw new Error('That one is already in your Coming Attractions.');
       const i = await info(id); if (!i) throw new Error('TMDB doesn’t know that movie.');
       const w = fillWatch({ added: today(), from: 'Me', note: String(note || '').trim().slice(0, 300) }, i); delete w.oldTitle;
@@ -390,7 +398,7 @@
     },
     /* Fix match on a Coming Attractions card: point the row at the movie the owner picked */
     async watchFix(pass, row, id) {
-      needOwner(); id = String(id || '').trim(); if (!/^\d+$/.test(id)) throw new Error('Pick a movie first.');
+      await needOwner(); id = String(id || '').trim(); if (!/^\d+$/.test(id)) throw new Error('Pick a movie first.');
       const w = S.watch.find(x => x.row === Number(row)); if (!w) throw new Error('Couldn’t find that movie. Reload the page and try again.');
       const i = await info(id); if (!i) throw new Error('TMDB doesn’t know that movie.');
       const before = Object.assign({}, w); fillWatch(w, i);
@@ -400,14 +408,14 @@
       return JSON.stringify({ title: w.title, year: w.year });
     },
     async watchRemove(pass, row) {
-      needOwner(); const w = S.watch.find(x => x.row === Number(row)); if (!w) return 'ok';
+      await needOwner(); const w = S.watch.find(x => x.row === Number(row)); if (!w) return 'ok';
       const n = await D().saveWatchRows(S.id, [w], true);
       if (!n) throw new Error('Your spreadsheet changed since this page opened. Reload the page and try again.');
       S.watch = S.watch.filter(x => x !== w); watchPush();
       return 'ok';
     },
     async fixMatch(pass, title, dateText, id, refill) {
-      needOwner(); const none = String(id) === 'none', m = rowFor(title, dateText);
+      await needOwner(); const none = String(id) === 'none', m = rowFor(title, dateText);
       if (!none && !/^\d+$/.test(String(id || ''))) throw new Error('Pick a movie first.');
       if (none) { await D().saveCells(S.id, [{ row: m.row, col: 'Q', values: ['none'] }]); return JSON.stringify({ tmdbId: 'none' }); }
       const d = await details(id), ex = await extrasFor(d), ups = [{ row: m.row, col: 'Q', values: [String(d.id), d.rel, d.poster || 'none'] }, { row: m.row, ...exCells(ex, ex.retry ? 'retry' : today()) }];
@@ -419,7 +427,7 @@
     },
     /* Works through the log 30 rows at a time: clear matches get their TMDB ID saved, the rest come back with up to 3 candidates */
     async checkMatches(pass, startRow) {
-      needOwner();
+      await needOwner();
       const L = S.movies.filter(m => m.row).sort((a, b) => a.row - b.row), from = Math.max(2, parseInt(startRow, 10) || 2);
       const todo = L.filter(m => m.row >= from && (!m.tmdbId || (/^\d+$/.test(m.tmdbId) && !m.rel)));
       const batchL = todo.slice(0, 30), ups = [], uncertain = []; let assigned = 0;
@@ -441,7 +449,7 @@
     },
     /* Languages, countries, writers and map places for every matched movie, 20 movies a call */
     async fillExtras() {
-      needOwner();
+      await needOwner();
       const ids = [...new Set(S.movies.filter(m => /^\d+$/.test(m.tmdbId || '')).map(m => m.tmdbId))];
       const doneId = id => S.movies.some(m => m.tmdbId === id && m.exDone);
       S.movies.forEach(m => { if (m.writers && m.lang !== undefined && !m.exRetry) m.exDone = true; });
