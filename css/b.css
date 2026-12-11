@@ -744,3 +744,8 @@ html.rct .bobask.nudge { animation:bobnudge .45s; }
 @media (max-width:700px) { html.rct .boblock { font-size:12px; margin:-4px 0 -2px; } }
 /* v88: Bob's Spin again button fills his box */
 html.rct .bobask .bobagain { width:100%; }
+/* v89: Bob's win box is a link to Recommendations */
+html.rct .bobask button.bobwin { display:block; width:100%; padding:4px 2px; border:0; background:transparent; color:var(--ink); font:600 15px/1.4 Inter, Arial, sans-serif; text-align:center; cursor:pointer; }
+html.rct .bobask button.bobwin span { display:block; margin-top:10px; height:44px; line-height:44px; border-radius:999px; background:var(--bulb); color:#111; font-weight:700; }
+html.rct .bobask:has(.bobwin) { cursor:pointer; }
+html.rct .bobask button.bobwin:hover span { filter:brightness(.9); }
