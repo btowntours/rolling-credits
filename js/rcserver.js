@@ -161,10 +161,16 @@
     S.skips.filter(s => s.kind === 'disliked' && s.taste).forEach(s => { let t = {}; try { t = JSON.parse(s.taste); } catch (e) {}
       watched.add(norm(s.title)); list.push({ t: norm(s.title), y: parseInt(s.year, 10) || 0 });
       rated.push({ title: s.title, year: s.year, score: DISLIKE, onTmdb: false, feats: [].concat((t.directors || []).map(x => 'd:' + x), (t.cast || []).slice(0, 8).map(x => 'a:' + x), (t.dps || []).map(x => 'p:' + x), (t.genres || []).map(x => 'g:' + x)) }); });
+    /* the Picking Hat (b.html taste quiz): movies rated in the quiz count like watched ones (kind "rated:<score>") */
+    S.skips.filter(s => /^rated:/.test(s.kind || '') && s.taste).forEach(s => { let t = {}; try { t = JSON.parse(s.taste); } catch (e) {}
+      const sc = parseFloat(String(s.kind).slice(6)); if (isNaN(sc)) return;
+      watched.add(norm(s.title)); list.push({ t: norm(s.title), y: parseInt(s.year, 10) || 0 });
+      rated.push({ title: s.title, year: s.year, score: sc, director: (t.directors || []).join(', '), onTmdb: true, id: s.id,
+        feats: [].concat((t.directors || []).map(x => 'd:' + x), (t.cast || []).slice(0, 8).map(x => 'a:' + x), (t.dps || []).map(x => 'p:' + x), (t.genres || []).map(x => 'g:' + x)) }); });
     const mean = rated.length ? rated.reduce((a, m) => a + m.score, 0) / rated.length : 7, feat = {};
     rated.forEach(m => m.feats.forEach(f => { const k = f.slice(0, 2) + norm(f.slice(2)), e = feat[k] || (feat[k] = { name: f.slice(2), sum: 0, n: 0 }); e.sum += m.score; e.n++; }));
     Object.values(feat).forEach(e => { e.avg = e.sum / e.n; e.eff = (e.sum - e.n * mean) / (e.n + SHRINK); });
-    return { mean, feat, watched, list, favorites: rated.filter(m => m.score >= 8.5 && m.onTmdb).sort((a, b) => b.score - a.score) };
+    return { mean, n: rated.length, feat, watched, list, favorites: rated.filter(m => m.score >= 8.5 && m.onTmdb).sort((a, b) => b.score - a.score) };
   }
   function predict(T, info) {
     const look = (p, names) => names.map(n => T.feat[p + norm(n)]).filter(e => e && e.n >= 1);
@@ -173,7 +179,10 @@
     dirs.forEach(e => parts.push({ e, w: 1 / dirs.length, label: e.name })); acts.forEach(e => parts.push({ e, w: .5 / Math.max(2, acts.length), label: e.name }));
     dps.forEach(e => parts.push({ e, w: .5 / dps.length, label: e.name + ' (cinematographer)' })); gens.forEach(e => parts.push({ e, w: .8 / gens.length, label: e.name }));
     const delta = Math.max(-3, Math.min(3, parts.reduce((t, p) => t + p.e.eff * p.w, 0)));
-    const pred = Math.round(Math.max(0, Math.min(10, T.mean + delta)) * 10) / 10;
+    let raw = T.mean + delta;
+    /* small logs: lean on the crowd (TMDB rating) at first, and on your own taste as your log grows. Big logs (60+) are left as they were. */
+    if (root.RC_B && T.n < 60 && info.rating > 0) { const k = T.n / (T.n + 20); raw = k * raw + (1 - k) * info.rating; }
+    const pred = Math.round(Math.max(0, Math.min(10, raw)) * 10) / 10;
     const fmt = p => p.label + ' (you avg ' + (Math.round(p.e.avg * 10) / 10) + ' over ' + p.e.n + ')';
     const good = parts.filter(p => p.e.eff * p.w > .05 && p.e.n >= 2).sort((a, b) => b.e.eff * b.w - a.e.eff * a.w).slice(0, 3).map(fmt);
     const bad = parts.filter(p => p.e.eff * p.w < -.1 && p.e.n >= 2).sort((a, b) => a.e.eff * a.w - b.e.eff * b.w).slice(0, 1).map(p => 'but ' + fmt(p));
@@ -192,7 +201,7 @@
     const crew = (m.credits && m.credits.crew) || [], cast = ((m.credits && m.credits.cast) || []).sort((a, b) => a.order - b.order).map(c => c.name);
     return { id, title: m.title, year: (m.release_date || '').slice(0, 4), directors: crew.filter(c => c.job === 'Director').map(c => c.name),
       dps: [...new Set(crew.filter(c => c.job === 'Director of Photography').map(c => c.name))], cast: cast.slice(0, 12), genres: genresOf(m),
-      overview: m.overview || '', poster: m.poster_path ? IMG + 'w185' + m.poster_path : '', runtime: m.runtime || '', lang: m.original_language || '' };
+      overview: m.overview || '', poster: m.poster_path ? IMG + 'w185' + m.poster_path : '', runtime: m.runtime || '', lang: m.original_language || '', rating: m.vote_count >= 50 ? m.vote_average : 0 };
   }
   const pool = async (items, n, fn) => { const out = []; let i = 0; await Promise.all(Array.from({ length: n }, async () => { while (i < items.length) { const k = i++; out[k] = await fn(items[k]); } })); return out; };
   async function refreshRecs() {
@@ -200,7 +209,7 @@
     const skipped = new Set(S.skips.filter(s => s.until === 'Forever' || s.until > today() || s.kind).map(s => s.id)), c = {};
     const byTitle = {}; S.movies.forEach(m => { if (/^\d+$/.test(m.tmdbId || '')) byTitle[plainTitle(m.title) + '|' + m.year] = m.tmdbId; });
     await pool(favs, 4, async f => {
-      const id = byTitle[f.title + '|' + f.year] || await findId(f.title, f.year).catch(() => 0); if (!id) return;
+      const id = f.id || byTitle[f.title + '|' + f.year] || await findId(f.title, f.year).catch(() => 0); if (!id) return;
       const recs = ((await tmSafe('/movie/' + id + '/recommendations')) || {}).results || [];
       recs.forEach(m => {
         if (!m || (m.vote_count || 0) < 300 || (m.vote_average || 0) < 6.4) return;
@@ -554,6 +563,28 @@
     try { const r = await D().backupNow(S.id, S.notesId, S.site.title, days * 864e5 - 36e5);
       if (r.made) await D().setSetting(S.id, 'lastbk', new Date(r.at).toLocaleString('en-US')).catch(() => {}); }
     catch (e) { console.warn('RC backup', e); } finally { S.backingUp = false; }
+  };
+  /* the Picking Hat (b.html): save quiz ratings (score 0 = haven't seen, clears an earlier answer), then rebuild Picked for You */
+  SERVER.quizInfo = async function (ids) {
+    const out = await pool(String(ids || '').split(',').filter(x => /^\d+$/.test(x)), 3, async id => { const m = await tm('/movie/' + id, 0, true).catch(() => null);
+      return m ? { id: String(id), title: m.title, year: (m.release_date || '').slice(0, 4), poster: m.poster_path ? IMG + 'w342' + m.poster_path : '' } : null; });
+    return JSON.stringify(out.filter(Boolean));
+  };
+  SERVER.quizSave = async function (pass, json) {
+    await needOwner(); let items = []; try { items = JSON.parse(json) || []; } catch (e) {}
+    for (const it of items) {
+      const id = String(it.id || ''); if (!/^\d+$/.test(id)) continue;
+      const score = Number(it.score) || 0, had = S.skips.find(x => x.id === id);
+      if (!score) { if (had && /^rated:/.test(had.kind || '')) { await D().saveSkip(S.id, { id }, true); S.skips = S.skips.filter(x => x.id !== id); } continue; }
+      if (had && !/^rated:/.test(had.kind || '')) continue;   // already skipped/disliked on purpose: leave it
+      const i = await info(id, true); if (!i) continue;
+      const sk = { id, title: String(i.title || it.title || '').slice(0, 200), year: String(i.year || '').slice(0, 4), poster: i.poster || '', until: '', on: today(), kind: 'rated:' + score,
+        taste: JSON.stringify({ directors: i.directors, cast: i.cast.slice(0, 8), dps: i.dps, genres: i.genres }) };
+      await D().saveSkip(S.id, sk, false);
+      S.skips = S.skips.filter(x => x.id !== id); S.skips.push(sk);
+    }
+    S.site.recsAt = ''; setTimeout(() => S.maybeRefreshRecs(), 100);
+    return 'ok';
   };
   root.RCServer = SERVER;
 

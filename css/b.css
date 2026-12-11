@@ -458,3 +458,48 @@ body.catab .capick, body.catab #cards .shuffle { display:none !important; }
   body.catab #overlay .panel { column-gap:18px; }
 }
 @media (min-width: 701px) { body.catab #overlay .phead h2 { white-space:nowrap; } }
+/* v49: the Picking Hat (taste quiz) */
+#hatoverlay { z-index:15; }
+.hatpanel { max-width:520px !important; }
+.hatbody { padding:18px 22px 22px; color:var(--ink); overflow-y:auto; }
+.hatintro { text-align:center; }
+.hatsvg { width:120px; height:96px; display:block; margin:4px auto 8px; }
+.hatbig { font:400 24px Anton, Impact, sans-serif; letter-spacing:.04em; margin:6px 0 10px; }
+.hatbody p { line-height:1.5; color:#CFCFCF; }
+.hatnav { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:18px; }
+.hatintro .hatnav { justify-content:center; }
+.hatbtn { height:44px; padding:0 22px; border-radius:999px; border:1.5px solid var(--bulb); background:transparent; color:var(--ink); font:600 15px Inter, Arial, sans-serif; cursor:pointer; }
+.hatbtn.on { background:var(--bulb); color:#111; }
+.hatlink { background:none; border:0; color:var(--muted); font:600 14px Inter, Arial, sans-serif; cursor:pointer; padding:8px 2px; }
+.hatlink:disabled { visibility:hidden; }
+.hatprog { height:4px; border-radius:2px; background:#2A2A2E; overflow:hidden; }
+.hatprog span { display:block; height:100%; background:var(--bulb); transition:width .25s; }
+.hatcount { text-align:center; font-size:12.5px; color:var(--muted); margin:8px 0 10px; }
+.hatmovie { text-align:center; }
+.hatmovie img, .hatph { width:180px; aspect-ratio:2/3; object-fit:cover; border-radius:12px; background:var(--panel2, #222); display:block; margin:0 auto; }
+.hatph { display:flex; align-items:center; justify-content:center; padding:12px; box-sizing:border-box; font:400 20px Anton, Impact, sans-serif; letter-spacing:.04em; color:#8a8a8a; text-transform:uppercase; }
+.hattt { font-weight:700; font-size:18px; margin:12px 0 14px; }
+.hattt span { color:var(--muted); font-weight:500; }
+.hatopts { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.hatopts .hatbtn { padding:0 8px; width:100%; }
+.hatopts .hatbtn:first-child { border-color:#48484C; color:var(--muted); }
+.hatsearch input { width:100%; height:46px; box-sizing:border-box; border-radius:999px; border:1px solid #3A3A3E; background:var(--panel); color:var(--ink); padding:0 18px; font:15px Inter, Arial, sans-serif; }
+.hatchips { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0 4px; }
+.hatchip { display:inline-flex; align-items:center; gap:6px; height:34px; padding:0 6px 0 14px; border-radius:999px; background:var(--bulb); color:#111; font-weight:600; font-size:14px; }
+.hatchip button { border:0; background:none; color:#111; font-size:18px; cursor:pointer; width:24px; }
+.hatres { display:flex; flex-direction:column; gap:6px; margin-top:8px; }
+.hatr { display:flex; align-items:center; gap:12px; padding:6px; border-radius:10px; border:1px solid var(--line); background:var(--panel); color:var(--ink); text-align:left; cursor:pointer; font:14px Inter, Arial, sans-serif; }
+.hatr img, .hatrph { width:36px; height:54px; object-fit:cover; border-radius:5px; background:#2A2A2E; flex:none; }
+.hatr small { display:block; color:var(--muted); font-size:12.5px; margin-top:2px; }
+@media (max-width: 700px) { #hatoverlay .hatpanel { margin:0; height:100%; max-height:none; border-radius:0; border:none; } .hatmovie img, .hatph { width:min(52vw, 200px); } }
+/* v49: FAQ */
+#faqoverlay { z-index:15; }
+.faqpanel { max-width:680px !important; }
+.faqbody { padding:10px 22px 24px; overflow-y:auto; color:var(--ink); }
+.faq { border-bottom:1px solid var(--line); padding:4px 0; }
+.faq summary { cursor:pointer; list-style:none; font-weight:700; font-size:16px; padding:14px 28px 14px 0; position:relative; }
+.faq summary::-webkit-details-marker { display:none; }
+.faq summary::after { content:"+"; position:absolute; right:4px; top:10px; font-size:22px; font-weight:400; color:var(--muted); }
+.faq[open] summary::after { content:"–"; }
+.faq p { line-height:1.55; color:#CFCFCF; margin:0 0 12px; }
+@media (max-width: 700px) { #faqoverlay .faqpanel { margin:0; height:100%; max-height:none; border-radius:0; border:none; } }

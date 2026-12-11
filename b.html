@@ -3832,6 +3832,126 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
   { const ft = document.querySelector('#overlay .tab[data-t="folder"]'), fr = document.querySelector('#overlay .tab[data-t="fresh"]');
     if (ft) ft.textContent = 'My To Be Watched List'; if (fr) fr.textContent = 'Picked for You'; }
 
+
+  /* ---- v49 (Daniel, Dec 11): the Picking Hat. New people with a small log get a quick taste quiz the first time they open Coming Attractions:
+     rate well-known movies (Haven't seen / Didn't like / Liked it / Loved it), then name up to 3 they love. Saved in the sheet's Skipped tab as
+     kind "rated:<score>", so the score guesses and Picked for You learn from it. Settings → "Hone my picks" runs it again. b.html?hat=1 opens it. ---- */
+  { const HAT = [[278, 'The Shawshank Redemption', 1994], [238, 'The Godfather', 1972], [680, 'Pulp Fiction', 1994], [155, 'The Dark Knight', 2008], [13, 'Forrest Gump', 1994],
+      [129, 'Spirited Away', 2001], [597, 'Titanic', 1997], [603, 'The Matrix', 1999], [329, 'Jurassic Park', 1993], [289, 'Casablanca', 1942], [348, 'Alien', 1979],
+      [10625, 'Mean Girls', 2004], [419430, 'Get Out', 2017], [313369, 'La La Land', 2016], [76341, 'Mad Max: Fury Road', 2015], [194, 'Amélie', 2001], [496243, 'Parasite', 2019], [105, 'Back to the Future', 1985]];
+    const SC = [['0', 'Haven’t seen'], ['4', 'Didn’t like it'], ['7.5', 'Liked it'], ['9.5', 'Loved it']];
+    const seenKey = () => 'rc_hat_' + ((window.RCS && RCS.id) || '');
+    let Q = null;
+    document.body.insertAdjacentHTML('beforeend', '<div class="overlay" id="hatoverlay"><div class="npanel hatpanel" role="dialog" aria-labelledby="hattitle">'
+      + '<div class="phead"><h2 id="hattitle">The Picking Hat</h2><button class="close" id="hatclose" aria-label="Close">×</button></div><div class="hatbody" id="hatbody"></div></div></div>');
+    const hatSvg = '<svg class="hatsvg" viewBox="0 0 120 96" aria-hidden="true"><path d="M60 6 C52 6 44 28 40 54 L80 54 C76 28 68 6 60 6Z" fill="#1B1B1D" stroke="#D9D9D9" stroke-width="3"/>'
+      + '<rect x="38" y="46" width="44" height="9" rx="2" fill="#D9D9D9"/><ellipse cx="60" cy="62" rx="54" ry="12" fill="#1B1B1D" stroke="#D9D9D9" stroke-width="3"/>'
+      + '<path d="M60 14 l2.4 5 5.4.6-4 3.7 1.1 5.4-4.9-2.7-4.9 2.7 1.1-5.4-4-3.7 5.4-.6z" fill="#D9D9D9"/><circle cx="24" cy="22" r="2" fill="#D9D9D9"/><circle cx="98" cy="30" r="2.4" fill="#D9D9D9"/><circle cx="104" cy="12" r="1.6" fill="#D9D9D9"/></svg>';
+    const body = () => $('hatbody');
+    function hatOpen() {
+      Q = { step: 'intro', i: 0, ans: {}, info: {}, love: [], res: [], busy: false };
+      $('hatoverlay').classList.add('open'); paint();
+      google.script.run.withSuccessHandler(j => { try { JSON.parse(j).forEach(m => { Q.info[m.id] = m; }); } catch (e) {} if (Q.step === 'rate') paint(); })
+        .withFailureHandler(() => {}).quizInfo(HAT.map(h => h[0]).join(','));
+    }
+    const hatShut = () => { $('hatoverlay').classList.remove('open'); try { localStorage.setItem(seenKey(), '1'); } catch (e) {} };
+    function paint() {
+      const b = body(); if (!b) return;
+      if (Q.step === 'intro') {
+        b.innerHTML = '<div class="hatintro">' + hatSvg + '<p class="hatbig">Let the hat get to know you.</p><p>Rate a few well-known movies (skip any you haven’t seen), then name up to three you love. '
+          + 'It takes about a minute, and it makes your score guesses and <b>Picked for You</b> much better while your log is small.</p>'
+          + '<div class="hatnav"><button type="button" class="hatbtn" data-hat="later">Not now</button><button type="button" class="hatbtn on" data-hat="go">Start</button></div></div>';
+        return;
+      }
+      if (Q.step === 'rate') {
+        const h = HAT[Q.i], m = Q.info[h[0]] || {}, a = Q.ans[h[0]];
+        b.innerHTML = '<div class="hatprog"><span style="width:' + Math.round(Q.i / HAT.length * 100) + '%"></span></div><div class="hatcount">' + (Q.i + 1) + ' of ' + HAT.length + '</div>'
+          + '<div class="hatmovie">' + (m.poster ? '<img src="' + esc(m.poster) + '" alt="">' : '<div class="hatph">' + esc(h[1]) + '</div>') + '<div class="hattt">' + esc(h[1]) + ' <span>(' + h[2] + ')</span></div></div>'
+          + '<div class="hatopts">' + SC.map(o => '<button type="button" class="hatbtn' + (a === o[0] ? ' on' : '') + '" data-sc="' + o[0] + '">' + o[1] + '</button>').join('') + '</div>'
+          + '<div class="hatnav"><button type="button" class="hatlink" data-hat="back"' + (Q.i ? '' : ' disabled') + '>‹ Back</button><button type="button" class="hatlink" data-hat="skipall">Skip to the next part ›</button></div>';
+        const nx = HAT[Q.i + 1]; if (nx && Q.info[nx[0]] && Q.info[nx[0]].poster) { const im = new Image(); im.src = Q.info[nx[0]].poster; }
+        return;
+      }
+      if (Q.step === 'love') {
+        b.innerHTML = '<p class="hatbig">Name up to three movies you love.</p><div class="hatsearch"><input id="hatq" type="search" placeholder="Search a title…" autocomplete="off"></div>'
+          + '<div class="hatchips">' + Q.love.map((m, k) => '<span class="hatchip">' + esc(m.title) + (m.year ? ' (' + esc(m.year) + ')' : '') + '<button type="button" data-unlove="' + k + '" aria-label="Remove">×</button></span>').join('') + '</div>'
+          + '<div class="hatres" id="hatres">' + Q.res.map((r, k) => '<button type="button" class="hatr" data-love="' + k + '">' + (r.poster ? '<img src="' + esc(r.poster) + '" alt="">' : '<span class="hatrph"></span>')
+            + '<span><b>' + esc(r.title) + '</b>' + (r.year ? ' (' + esc(r.year) + ')' : '') + (r.director ? '<small>' + esc(r.director) + '</small>' : '') + '</span></button>').join('') + '</div>'
+          + '<div class="hatnav"><button type="button" class="hatlink" data-hat="back">‹ Back</button><button type="button" class="hatbtn on" data-hat="save">' + (Q.busy ? 'Saving…' : 'Done') + '</button></div>';
+        const qi = $('hatq'); qi.value = Q.q || ''; if (!Q.res.length && Q.love.length < 3) setTimeout(() => qi.focus(), 50);
+        let t = 0; qi.oninput = () => { Q.q = qi.value; clearTimeout(t); t = setTimeout(find, 450); };
+        return;
+      }
+      if (Q.step === 'done') {
+        const n = Object.values(Q.ans).filter(x => x !== '0').length + Q.love.length;
+        b.innerHTML = '<div class="hatintro">' + hatSvg + '<p class="hatbig">The hat has spoken.</p><p>' + n + ' movie' + (n === 1 ? '' : 's') + ' saved to your taste. <b>Picked for You</b> is being refilled now; give it a minute.'
+          + ' You can run this again any time from Settings → Hone my picks.</p><div class="hatnav"><button type="button" class="hatbtn on" data-hat="see">See Picked for You</button></div></div>';
+      }
+    }
+    function find() {
+      const q = (Q.q || '').trim(); if (q.length < 2) { Q.res = []; paint(); return; }
+      google.script.run.withSuccessHandler(j => { if ((Q.q || '').trim() !== q) return; try { Q.res = JSON.parse(j).slice(0, 5); } catch (e) { Q.res = []; } paint(); })
+        .withFailureHandler(() => {}).searchMovies(q, '');
+    }
+    function save() {
+      if (Q.busy) return; Q.busy = true; paint();
+      const items = HAT.filter(h => Q.ans[h[0]] != null).map(h => ({ id: h[0], title: h[1], score: Number(Q.ans[h[0]]) })).concat(Q.love.map(m => ({ id: m.id, title: m.title, score: 9.5 })));
+      google.script.run.withSuccessHandler(() => { Q.busy = false; Q.step = 'done'; try { localStorage.setItem(seenKey(), '1'); } catch (e) {} paint(); })
+        .withFailureHandler(err => { Q.busy = false; paint(); const p = document.createElement('div'); p.className = 'lgmsg'; p.textContent = (err && err.message) || 'Couldn’t save. Try again.'; body().appendChild(p); })
+        .quizSave(EDIT_KEY, JSON.stringify(items));
+    }
+    $('hatoverlay').addEventListener('click', e => {
+      if (e.target.id === 'hatoverlay' || e.target.id === 'hatclose') { hatShut(); return; }
+      const sc = e.target.closest('[data-sc]'); if (sc) { Q.ans[HAT[Q.i][0]] = sc.dataset.sc; if (Q.i < HAT.length - 1) Q.i++; else Q.step = 'love'; paint(); return; }
+      const lv = e.target.closest('[data-love]'); if (lv) { const r = Q.res[Number(lv.dataset.love)]; if (r && Q.love.length < 3 && !Q.love.some(x => String(x.id) === String(r.id))) Q.love.push(r); Q.res = []; Q.q = ''; paint(); return; }
+      const ul = e.target.closest('[data-unlove]'); if (ul) { Q.love.splice(Number(ul.dataset.unlove), 1); paint(); return; }
+      const h = e.target.closest('[data-hat]'); if (!h || h.disabled) return;
+      const a = h.dataset.hat;
+      if (a === 'later') hatShut();
+      else if (a === 'go') { Q.step = 'rate'; paint(); }
+      else if (a === 'skipall') { Q.step = 'love'; paint(); }
+      else if (a === 'back') { if (Q.step === 'love') { Q.step = 'rate'; Q.i = HAT.length - 1; } else if (Q.i) Q.i--; paint(); }
+      else if (a === 'save') save();
+      else if (a === 'see') { hatShut(); showTab('ca'); const ft = document.querySelector('#overlay .tab[data-t="fresh"]'); if (ft) ft.click(); scrollTo(0, 0); }
+    });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('hatoverlay').classList.contains('open')) hatShut(); });
+    /* first visit to Coming Attractions with a small log (owner only) */
+    const st0 = showTab; showTab = function (t) { st0(t);
+      if (t === 'ca' && EDIT_KEY && MOVIES.length < 30) { let seen = '1'; try { seen = localStorage.getItem(seenKey()); } catch (e) {} if (!seen) setTimeout(hatOpen, 300); } };
+    window.rcShowTab = showTab;
+    if (/[?&]hat=1\b/.test(location.search)) setTimeout(hatOpen, 800);
+    /* Settings: Hone my picks (owner) */
+    const sn = $('setoverlay') && $('setoverlay').querySelector('.setnote');
+    if (sn) sn.insertAdjacentHTML('beforebegin', '<div class="setrow" id="sethat"><div class="setlbl">Hone my picks<small>A one-minute taste quiz that sharpens your score guesses and Picked for You.</small></div>'
+      + '<button type="button" class="skipbtn" id="sethatgo">🎩 Open the Picking Hat</button></div>');
+    const hp = () => { const r = $('sethat'); if (r) r.hidden = !EDIT_KEY; }; hp();
+    $('setbtn') && $('setbtn').addEventListener('click', () => setTimeout(hp, 0));
+    $('sethatgo').onclick = () => { $('setoverlay').classList.remove('open'); hatOpen(); };
+  }
+
+
+  /* ---- v49: FAQ (Daniel, Dec 11: "the FAQ is born"). In the ☰ menu under Settings. Add new questions to FAQ below. ---- */
+  { const FAQ = [
+      ['How does Rolling Credits pick movies for me?',
+       '<p><b>Your score guess</b> (“You’d give it 7.6”) starts from your average rating. It then moves up or down by how you’ve rated the movie’s director, its top actors, its cinematographer and its genres. People you’ve only rated once or twice count for less, so one great movie doesn’t swing everything.</p>'
+       + '<p>While your log is small (under 60 rated movies), the guess also leans on the crowd’s TMDB rating. As your log grows it leans more and more on your own taste.</p>'
+       + '<p><b>Picked for You</b> refreshes about every 3 days. It takes up to 30 of your favorites (8.5 and up, one per director) and asks TMDB which movies are recommended for each. It keeps the well-liked ones (at least 300 votes and a 6.4 TMDB rating), drops anything you’ve watched, rated or skipped, and puts them in order by your score guess. A movie that comes up for several of your favorites gets a small boost.</p>'
+       + '<p><b>Spin the wheel</b> is pure luck. It picks a decade and a genre, finds real movies on TMDB at the level you choose (Crowd pleaser, Mixed or Deep cut), skips the ones you’ve seen or already have on your list, and lands on one.</p>'],
+      ['What is the Picking Hat?',
+       '<p>A one-minute taste quiz. You rate some well-known movies (or tap Haven’t seen) and name up to three you love. Those answers count like movies in your log, so your score guesses and Picked for You get better right away. It pops up the first time you open Coming Attractions while your log is small, and you can run it again from Settings → Hone my picks.</p>'],
+    ];
+    document.body.insertAdjacentHTML('beforeend', '<div class="overlay" id="faqoverlay"><div class="npanel faqpanel" role="dialog" aria-labelledby="faqtitle">'
+      + '<div class="phead"><h2 id="faqtitle">FAQ</h2><button class="close" id="faqclose" aria-label="Close">×</button></div><div class="faqbody">'
+      + FAQ.map((f, k) => '<details class="faq"' + (k ? '' : ' open') + '><summary>' + f[0] + '</summary>' + f[1] + '</details>').join('') + '</div></div></div>');
+    const faqOpen = () => $('faqoverlay').classList.add('open'), faqShut = () => $('faqoverlay').classList.remove('open');
+    $('faqoverlay').addEventListener('click', e => { if (e.target.id === 'faqoverlay' || e.target.id === 'faqclose') faqShut(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('faqoverlay').classList.contains('open')) faqShut(); });
+    const placeFaq = () => { const g = document.querySelector('#bdtools [data-bdgo="setbtn"]'); if (g && !$('bdfaq')) g.insertAdjacentHTML('afterend', '<button class="bdi tool" id="bdfaq">FAQ</button>'); };
+    placeFaq(); new MutationObserver(placeFaq).observe($('bdtools'), { childList: true });
+    document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#bdfaq')) { $('bdscrim').click(); setTimeout(faqOpen, 50); } });
+    window.rcFaq = faqOpen;
+  }
+
 })();
 
 </script>
