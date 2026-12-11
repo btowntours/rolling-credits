@@ -1087,7 +1087,7 @@ function renderRecs(){
     const sk = SKIPS.slice().sort((a, b) => a.until - b.until);
     document.getElementById('rcount').textContent = sk.length + (sk.length===1?' movie':' movies');
     document.getElementById('cards').innerHTML = sk.length ? sk.map(skippedCard).join('')
-      : '<div class="empty">Nothing skipped right now. Use Skip on a movie in Something new to hide it for a while.</div>';
+      : '<div class="empty">Nothing skipped right now. Use Skip on a movie in Recommendations to hide it for a while.</div>';
     return;
   }
   document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on', t.dataset.t===recTab));
@@ -1109,7 +1109,7 @@ function renderRecs(){
     list = [top[i]];
   }
   const empty = (limit || gsel || dsel) && (RECS[recTab]||[]).length ? 'Nothing matches those filters here. Try the other tab, a different genre or decade, or more time.' : recTab==='folder'
-    ? 'Your folder list hasn\'t synced yet.<br>Once your PC sends it, your To Be Watched movies show up here, ranked.'
+    ? 'Your folder list hasn\'t synced yet.<br>Once your PC sends it, your Watchlist movies show up here, ranked.'
     : recTab === 'friends' ? 'No picks from friends yet. Search for a movie above to add one.'
     : 'No picks yet. They appear after the owner\'s next visit.';
   document.getElementById('cards').innerHTML = (recTab === 'friends' ? friendBox() : '') + (list.length
@@ -1143,7 +1143,7 @@ function skippedCard(s){
   return '<div class="card">' + img + '<div>'
     + '<div class="ctitle">' + esc(s.title) + (s.year ? ' (' + esc(s.year) + ')' : '') + '</div>'
     + '<div class="meta">' + (s.kind === 'disliked' ? 'Seen it, didn’t like it. Your recommender counts it as a low rating.'
-        : s.kind === 'never' ? 'Hidden for good' : 'Hidden from Something new until ' + fmtDay(s.until)) + '</div>'
+        : s.kind === 'never' ? 'Hidden for good' : 'Hidden from Recommendations until ' + fmtDay(s.until)) + '</div>'
     + '<div class="skiprow"><button class="skipbtn on" data-unskip="' + esc(s.id) + '">Bring it back now</button></div></div></div>';
 }
 function sendSkip(m, months){
@@ -3139,7 +3139,7 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
 (function watchB(){
   const $ = id => document.getElementById(id);
   document.body.classList.add('rcw');
-  const ft = document.querySelector('.tab[data-t="folder"]'); if (ft) ft.textContent = 'Watch List';   // Daniel's name for it (Dec 11)
+  const ft = document.querySelector('.tab[data-t="folder"]'); if (ft) ft.textContent = 'Watchlist';   // Daniel's name for it (Dec 11)
   recTab = 'folder';
   const fmtAdded = d => { const t = Date.parse(d + 'T12:00'); return isNaN(t) ? '' : new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }); };
   let W_ASK = null, CM = [];   // row waiting for "Remove it?"
@@ -3497,7 +3497,7 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
   }
 
 
-  /* ---- v30 (Daniel, Dec 11): side panel = Watch List, Something new, Genre, Decade, count, Pick one. Sort + Time I have move into one menu by the
+  /* ---- v30 (Daniel, Dec 11): side panel = Watchlist, Something new, Genre, Decade, count, Pick one. Sort + Time I have move into one menu by the
      search bar (PC), like Watched's sort. Skipped moves to Settings as "Skipped Recommendations" (owner only). ---- */
   { const rs = $('rsort');
     rs.insertAdjacentHTML('beforeend', '<option value="added">Recently added</option><option value="title">Title A–Z</option>');
@@ -3525,7 +3525,7 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
     if (n) n.insertAdjacentHTML('beforebegin', '<div class="setrow" id="setskip"><div class="setlbl">Skipped Recommendations<small id="setskipn"></small></div>'
       + '<button type="button" class="skipbtn" id="setskipgo">Show them</button></div>');
     const upd = () => { const r = $('setskip'); if (!r) return; r.hidden = !EDIT_KEY; const k = (SKIPS || []).length;
-      $('setskipn').textContent = k ? 'Movies you skipped in Picked for You (' + k + '). Bring any of them back.' : 'Nothing skipped right now. Use Skip on a movie in Picked for You to hide it for a while.'; $('setskipgo').hidden = !k; };
+      $('setskipn').textContent = k ? 'Movies you skipped in Recommendations (' + k + '). Bring any of them back.' : 'Nothing skipped right now. Use Skip on a movie in Recommendations to hide it for a while.'; $('setskipgo').hidden = !k; };
     $('setbtn').addEventListener('click', upd, true); upd();
     document.addEventListener('click', e => { if (e.target.id !== 'setskipgo') return;
       $('setoverlay').classList.remove('open'); showTab('ca'); recTab = 'skipped'; renderRecs(); scrollTo(0, 0); });
@@ -3533,7 +3533,7 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
 
 
   /* ---- v32 (Daniel, Dec 11): the wheel (v34: three rings, see below);
-     rcserver spinList finds a random movie in all of TMDB inside that slice, skipping anything watched, on the Watch List or skipped. ---- */
+     rcserver spinList finds a random movie in all of TMDB inside that slice, skipping anything watched, on the Watchlist or skipped. ---- */
   const WG = [['Action', 28], ['Comedy', 35], ['Drama', 18], ['Horror', 27], ['Sci-Fi', 878], ['Thriller', 53], ['Romance', 10749], ['Animation', 16],
     ['Crime', 80], ['Mystery', 9648], ['Western', 37], ['Wild card', '']];
   const LANGS = [['fr', 'French'], ['ja', 'Japanese'], ['ko', 'Korean'], ['it', 'Italian'], ['de', 'German'], ['es', 'Spanish'], ['sv', 'Swedish'], ['zh', 'Chinese'],
@@ -3584,7 +3584,7 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
     + '<div class="spinlocks"><label>Decade <select id="spinlockd"><option value="">🎲 Spin it</option>' + DECS.map((d, i) => '<option value="' + i + '">🔒 ' + d + 's</option>').join('') + '</select></label>'
     + '<label>Genre <select id="spinlockg"><option value="">🎲 Spin it</option>' + WG.map((g, i) => '<option value="' + i + '">🔒 ' + g[0] + '</option>').join('') + '</select></label></div>'
     + '<label class="spinlang"><input type="checkbox" id="spinlang"> Sometimes a foreign-language film</label></div>'
-    + '<div class="spinright" id="spinres"><div class="spinhint">Press SPIN. The inner ring picks a decade, the middle ring a genre, then the outer ring fills with real movies TMDB finds for that decade and genre, and spins to pick one. Anything you’ve watched, have on your Watch List or skipped is left out.</div></div></div></div></div>');
+    + '<div class="spinright" id="spinres"><div class="spinhint">Press SPIN. The inner ring picks a decade, the middle ring a genre, then the outer ring fills with real movies TMDB finds for that decade and genre, and spins to pick one. Anything you’ve watched, have on your Watchlist or skipped is left out.</div></div></div></div></div>');
   const ROT = { d: 0, g: 0, m: 0 }; let WILD = 'mixed', SPIN_BUSY = false, SPIN_M = null;
   try { WILD = localStorage.getItem('rc_wild') || 'mixed'; $('spinlang').checked = localStorage.getItem('rc_wlang') !== '0'; } catch (e) {}
   const wildPaint = () => document.querySelectorAll('.spinwild button').forEach(b => b.classList.toggle('on', b.dataset.w === WILD)); wildPaint();
@@ -3659,14 +3659,14 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
       + '<p class="ov">' + esc(String(m.overview || '').slice(0, 320)) + (String(m.overview || '').length > 320 ? '…' : '') + '</p>'
       + '</div><div class="cadbtns"><button type="button" class="skipbtn" id="spindet">Details</button>'
       + (SHOW_TRAILERS ? '<button class="trlbtn" data-tid="' + esc(m.id) + '" data-tt="' + esc(m.title) + '" data-ty="' + esc(m.year || '') + '">▶ Trailer</button>' : '')
-      + (EDIT_KEY ? '<button type="button" class="skipbtn on" id="spinadd">+ Watch List</button>' : '') + '</div></div>');
+      + (EDIT_KEY ? '<button type="button" class="skipbtn on" id="spinadd">+ Watchlist</button>' : '') + '</div></div>');
   }
   $('spingo').onclick = spin;
   $('spinres').addEventListener('click', e => {
     if (e.target.id === 'spindet' && SPIN_M) cadOpen(SPIN_M);
     if (e.target.id === 'spinadd' && SPIN_M) { const b = e.target; b.disabled = true; b.textContent = 'Adding…';
-      google.script.run.withSuccessHandler(() => { b.textContent = 'On your Watch List ✓'; })
-        .withFailureHandler(err => { b.disabled = false; b.textContent = '+ Watch List'; const x = document.createElement('div'); x.className = 'lgmsg'; x.textContent = (err && err.message) || 'Couldn’t add it.'; b.parentElement.after(x); })
+      google.script.run.withSuccessHandler(() => { b.textContent = 'On your Watchlist ✓'; })
+        .withFailureHandler(err => { b.disabled = false; b.textContent = '+ Watchlist'; const x = document.createElement('div'); x.className = 'lgmsg'; x.textContent = (err && err.message) || 'Couldn’t add it.'; b.parentElement.after(x); })
         .watchAdd(EDIT_KEY, SPIN_M.id, 'From the wheel'); }
   });
   document.querySelector('.caside').insertAdjacentHTML('beforeend', '<button type="button" class="caspin" id="caspin">🎡 Spin the wheel</button>');
@@ -3678,7 +3678,7 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
 
 
   /* ---- v43 (Daniel, Dec 11): phone Coming Attractions matches the PC. Watched / Coming Attractions live in the ☰ menu (no tab row under the top bar);
-     the top bar's sort icon opens the same Sort + Time menu as the PC's; Watch List | Something new, Genre | Decade and Pick one | Spin sit in even rows. ---- */
+     the top bar's sort icon opens the same Sort + Time menu as the PC's; Watchlist | Something new, Genre | Decade and Pick one | Spin sit in even rows. ---- */
   { const phone = matchMedia('(max-width: 700px)');
     const subFix = () => { if (!phone.matches) return;
       $('btsub').textContent = WTAB === 'ca' ? 'Coming Attractions · ' + $('hcountn').textContent
@@ -3722,7 +3722,7 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
 
   /* ---- v44 (Daniel, Dec 11): no more Owner mode / Leave Owner mode. The owner's device remembers it's theirs (rc_mine), so their buttons
      (+ Add a movie and the rest) always show. Google only lends a website a pass for about an hour; if it ran out, the next owner tap
-     (Add, save, Watch List…) quietly asks Google for a new one inside that tap, then carries on. Visitors see no owner button at all.
+     (Add, save, Watchlist…) quietly asks Google for a new one inside that tap, then carries on. Visitors see no owner button at all.
      Settings has "Sign in with Google" (a new device) or "Signed in as … · Sign out". ---- */
   { const mineHere = () => savedPass() === 'google';
     let notesIn = !!EDIT_KEY;
@@ -3828,14 +3828,14 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
 
 
   /* ---- v48 (Daniel, Dec 11): no left panel on the PC. One row: COMING ATTRACTIONS, then the two lists, then Spin the wheel at the right.
-     New names: "My To Be Watched List" and "Picked for You" (was Something new). ---- */
+     New names: "Watchlist" and "Recommendations" (was Something new). ---- */
   { const ft = document.querySelector('#overlay .tab[data-t="folder"]'), fr = document.querySelector('#overlay .tab[data-t="fresh"]');
-    if (ft) ft.textContent = 'My To Be Watched List'; if (fr) fr.textContent = 'Picked for You'; }
+    if (ft) ft.textContent = 'Watchlist'; if (fr) fr.textContent = 'Recommendations'; }
 
 
   /* ---- v49 (Daniel, Dec 11): the Picking Hat. New people with a small log get a quick taste quiz the first time they open Coming Attractions:
      rate well-known movies (Haven't seen / Didn't like / Liked it / Loved it), then name up to 3 they love. Saved in the sheet's Skipped tab as
-     kind "rated:<score>", so the score guesses and Picked for You learn from it. Settings → "Hone my picks" runs it again. b.html?hat=1 opens it. ---- */
+     kind "rated:<score>", so the score guesses and Recommendations learn from it. Settings → "Hone my picks" runs it again. b.html?hat=1 opens it. ---- */
   { const HAT = [[278, 'The Shawshank Redemption', 1994], [238, 'The Godfather', 1972], [680, 'Pulp Fiction', 1994], [155, 'The Dark Knight', 2008], [13, 'Forrest Gump', 1994],
       [129, 'Spirited Away', 2001], [597, 'Titanic', 1997], [603, 'The Matrix', 1999], [329, 'Jurassic Park', 1993], [289, 'Casablanca', 1942], [348, 'Alien', 1979],
       [10625, 'Mean Girls', 2004], [419430, 'Get Out', 2017], [313369, 'La La Land', 2016], [76341, 'Mad Max: Fury Road', 2015], [194, 'Amélie', 2001], [496243, 'Parasite', 2019], [105, 'Back to the Future', 1985]];
@@ -3866,7 +3866,7 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
       const b = body(); if (!b) return;
       if (Q.step === 'intro') {
         b.innerHTML = '<div class="hatintro">' + hatSvg + '<p class="hatbig">Let the hat get to know you.</p><p>Rate a few well-known movies (skip any you haven’t seen), then name up to three you love. '
-          + 'It takes about a minute, and it makes your score guesses and <b>Picked for You</b> much better while your log is small.</p>'
+          + 'It takes about a minute, and it makes your score guesses and <b>Recommendations</b> much better while your log is small.</p>'
           + '<div class="hatnav"><button type="button" class="hatbtn" data-hat="later">Not now</button><button type="button" class="hatbtn on" data-hat="go">Start</button></div></div>';
         return;
       }
@@ -3891,8 +3891,8 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
       }
       if (Q.step === 'done') {
         const n = Object.values(Q.ans).filter(x => Number(x) > 0).length + Q.love.length;
-        b.innerHTML = '<div class="hatintro">' + hatSvg + '<p class="hatbig">The hat has spoken.</p><p>' + n + ' movie' + (n === 1 ? '' : 's') + ' saved to your taste. <b>Picked for You</b> is being refilled now; give it a minute.'
-          + ' You can run this again any time from Settings → Hone my picks.</p><div class="hatnav"><button type="button" class="hatbtn on" data-hat="see">See Picked for You</button></div></div>';
+        b.innerHTML = '<div class="hatintro">' + hatSvg + '<p class="hatbig">The hat has spoken.</p><p>' + n + ' movie' + (n === 1 ? '' : 's') + ' saved to your taste. <b>Recommendations</b> is being refilled now; give it a minute.'
+          + ' You can run this again any time from Settings → Hone my picks.</p><div class="hatnav"><button type="button" class="hatbtn on" data-hat="see">See Recommendations</button></div></div>';
       }
     }
     /* v51: only the chips and results redraw, so the search box keeps your typing and focus (Daniel's second search went nowhere on PC) */
@@ -3943,7 +3943,7 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
     window.rcHat = hatOpen;
     /* Settings: Hone my picks (owner) */
     const sn = $('setoverlay') && $('setoverlay').querySelector('.setnote');
-    if (sn) sn.insertAdjacentHTML('beforebegin', '<div class="setrow" id="sethat"><div class="setlbl">Hone my picks<small>A one-minute taste quiz that sharpens your score guesses and Picked for You.</small></div>'
+    if (sn) sn.insertAdjacentHTML('beforebegin', '<div class="setrow" id="sethat"><div class="setlbl">Hone my picks<small>A one-minute taste quiz that sharpens your score guesses and Recommendations.</small></div>'
       + '<button type="button" class="skipbtn" id="sethatgo">🎩 Open the Picking Hat</button></div>');
     const hp = () => { const r = $('sethat'); if (r) r.hidden = !EDIT_KEY; }; hp();
     $('setbtn') && $('setbtn').addEventListener('click', () => setTimeout(hp, 0));
@@ -3956,10 +3956,10 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
       ['How does Rolling Credits pick movies for me?',
        '<p><b>Your score guess</b> (“You’d give it 7.6”) starts from your average rating. It then moves up or down by how you’ve rated the movie’s director, its top actors, its cinematographer and its genres. People you’ve only rated once or twice count for less, so one great movie doesn’t swing everything.</p>'
        + '<p>While your log is small (under 60 rated movies), the guess also leans on the crowd’s TMDB rating. As your log grows it leans more and more on your own taste.</p>'
-       + '<p><b>Picked for You</b> refreshes about every 3 days. It takes up to 30 of your favorites (8.5 and up, one per director) and asks TMDB which movies are recommended for each. It keeps the well-liked ones (at least 300 votes and a 6.4 TMDB rating), drops anything you’ve watched, rated or skipped, and puts them in order by your score guess. A movie that comes up for several of your favorites gets a small boost.</p>'
+       + '<p><b>Recommendations</b> refreshes about every 3 days. It takes up to 30 of your favorites (8.5 and up, one per director) and asks TMDB which movies are recommended for each. It keeps the well-liked ones (at least 300 votes and a 6.4 TMDB rating), drops anything you’ve watched, rated or skipped, and puts them in order by your score guess. A movie that comes up for several of your favorites gets a small boost.</p>'
        + '<p><b>Spin the wheel</b> is pure luck. It picks a decade and a genre, finds real movies on TMDB at the level you choose (Crowd pleaser, Mixed or Deep cut), skips the ones you’ve seen or already have on your list, and lands on one.</p>'],
       ['What is the Picking Hat?',
-       '<p>A one-minute taste quiz. You rate some well-known movies (Didn’t like it, It’s complicated, Liked it, Loved it, Haven’t seen it, or Don’t remember. There are no wrong answers) and name up to three you love. Those answers count like movies in your log, so your score guesses and Picked for You get better right away. It pops up the first time you open Coming Attractions while your log is small, and you can run it again from Settings → Hone my picks.</p>'],
+       '<p>A one-minute taste quiz. You rate some well-known movies (Didn’t like it, It’s complicated, Liked it, Loved it, Haven’t seen it, or Don’t remember. There are no wrong answers) and name up to three you love. Those answers count like movies in your log, so your score guesses and Recommendations get better right away. It pops up the first time you open Coming Attractions while your log is small, and you can run it again from Settings → Hone my picks.</p>'],
     ];
     document.body.insertAdjacentHTML('beforeend', '<div class="overlay" id="faqoverlay"><div class="npanel faqpanel" role="dialog" aria-labelledby="faqtitle">'
       + '<div class="phead"><h2 id="faqtitle">FAQ</h2><button class="close" id="faqclose" aria-label="Close">×</button></div><div class="faqbody">'
@@ -3974,11 +3974,11 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
   }
 
 
-  /* ---- v53 (Daniel, Dec 11): an empty Coming Attractions list offers the Picking Hat (owner), Spin the wheel, and + Add a movie (owner, Watch List) ---- */
+  /* ---- v53 (Daniel, Dec 11): an empty Coming Attractions list offers the Picking Hat (owner), Spin the wheel, and + Add a movie (owner, Watchlist) ---- */
   { const rr4 = renderRecs; renderRecs = function () { rr4();
       const c = $('cards'); if (!c || recTab === 'skipped' || c.querySelector('.card') || ($('q').value || '').trim()) return;
       const fresh = recTab !== 'folder'; c.querySelectorAll('.empty').forEach(x => x.remove());
-      c.insertAdjacentHTML('beforeend', '<div class="caempty"><p>' + (fresh ? (EDIT_KEY ? 'Nothing picked for you yet. The Picking Hat gives it a head start.' : 'No picks yet.') : 'Your To Be Watched list is empty.') + '</p><div class="caemptyb">'
+      c.insertAdjacentHTML('beforeend', '<div class="caempty"><p>' + (fresh ? (EDIT_KEY ? 'No recommendations yet. The Picking Hat gives them a head start.' : 'No recommendations yet.') : 'Your Watchlist is empty.') + '</p><div class="caemptyb">'
         + (EDIT_KEY ? '<button type="button" class="hatbtn on" data-cae="hat">🎩 Try the Picking Hat</button>' : '')
         + (EDIT_KEY && !fresh ? '<button type="button" class="hatbtn" data-cae="add">+ Add a movie</button>' : '') + '</div></div>');
     };
