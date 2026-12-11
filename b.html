@@ -3839,7 +3839,7 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
   { const HAT = [[278, 'The Shawshank Redemption', 1994], [238, 'The Godfather', 1972], [680, 'Pulp Fiction', 1994], [155, 'The Dark Knight', 2008], [13, 'Forrest Gump', 1994],
       [129, 'Spirited Away', 2001], [597, 'Titanic', 1997], [603, 'The Matrix', 1999], [329, 'Jurassic Park', 1993], [289, 'Casablanca', 1942], [348, 'Alien', 1979],
       [10625, 'Mean Girls', 2004], [419430, 'Get Out', 2017], [313369, 'La La Land', 2016], [76341, 'Mad Max: Fury Road', 2015], [194, 'Amélie', 2001], [496243, 'Parasite', 2019], [105, 'Back to the Future', 1985]];
-    const SC = [['0', 'Haven’t seen'], ['4', 'Didn’t like it'], ['7.5', 'Liked it'], ['9.5', 'Loved it']];
+    const SC = [['4', 'Didn’t like it'], ['6', 'It’s complicated'], ['7.5', 'Liked it'], ['9.5', 'Loved it'], ['0', 'Haven’t seen it']];
     const seenKey = () => 'rc_hat_' + ((window.RCS && RCS.id) || '');
     let Q = null;
     document.body.insertAdjacentHTML('beforeend', '<div class="overlay" id="hatoverlay"><div class="npanel hatpanel" role="dialog" aria-labelledby="hattitle">'
@@ -3854,7 +3854,14 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
       google.script.run.withSuccessHandler(j => { try { JSON.parse(j).forEach(m => { Q.info[m.id] = m; }); } catch (e) {} if (Q.step === 'rate') paint(); })
         .withFailureHandler(() => {}).quizInfo(HAT.map(h => h[0]).join(','));
     }
-    const hatShut = () => { $('hatoverlay').classList.remove('open'); try { localStorage.setItem(seenKey(), '1'); } catch (e) {} };
+    const hatShut = () => {
+      $('hatoverlay').classList.remove('open'); try { localStorage.setItem(seenKey(), '1'); } catch (e) {}
+      /* v51: closing part way keeps what you already answered */
+      if (Q && !Q.saved && !Q.busy && (Object.keys(Q.ans).length || Q.love.length)) {
+        const items = HAT.filter(h => Q.ans[h[0]] != null).map(h => ({ id: h[0], title: h[1], score: Number(Q.ans[h[0]]) })).concat(Q.love.map(m => ({ id: m.id, title: m.title, score: 9.5 })));
+        Q.saved = true; google.script.run.withFailureHandler(() => {}).quizSave(EDIT_KEY, JSON.stringify(items));
+      }
+    };
     function paint() {
       const b = body(); if (!b) return;
       if (Q.step === 'intro') {
@@ -3868,19 +3875,18 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
         b.innerHTML = '<div class="hatprog"><span style="width:' + Math.round(Q.i / HAT.length * 100) + '%"></span></div><div class="hatcount">' + (Q.i + 1) + ' of ' + HAT.length + '</div>'
           + '<div class="hatmovie">' + (m.poster ? '<img src="' + esc(m.poster) + '" alt="">' : '<div class="hatph">' + esc(h[1]) + '</div>') + '<div class="hattt">' + esc(h[1]) + ' <span>(' + h[2] + ')</span></div></div>'
           + '<div class="hatopts">' + SC.map(o => '<button type="button" class="hatbtn' + (a === o[0] ? ' on' : '') + '" data-sc="' + o[0] + '">' + o[1] + '</button>').join('') + '</div>'
-          + '<div class="hatnav"><button type="button" class="hatlink" data-hat="back"' + (Q.i ? '' : ' disabled') + '>‹ Back</button><button type="button" class="hatlink" data-hat="skipall">Skip to the next part ›</button></div>';
+          + '<div class="hatnav"><button type="button" class="hatlink" data-hat="back"' + (Q.i ? '' : ' disabled') + '>‹ Back</button><button type="button" class="hatlink" data-hat="skipall">Done rating, next part ›</button></div>';
         const nx = HAT[Q.i + 1]; if (nx && Q.info[nx[0]] && Q.info[nx[0]].poster) { const im = new Image(); im.src = Q.info[nx[0]].poster; }
         return;
       }
       if (Q.step === 'love') {
         b.innerHTML = '<p class="hatbig">Name up to three movies you love.</p><div class="hatsearch"><input id="hatq" type="search" placeholder="Search a title…" autocomplete="off"></div>'
-          + '<div class="hatchips">' + Q.love.map((m, k) => '<span class="hatchip">' + esc(m.title) + (m.year ? ' (' + esc(m.year) + ')' : '') + '<button type="button" data-unlove="' + k + '" aria-label="Remove">×</button></span>').join('') + '</div>'
-          + '<div class="hatres" id="hatres">' + Q.res.map((r, k) => '<button type="button" class="hatr" data-love="' + k + '">' + (r.poster ? '<img src="' + esc(r.poster) + '" alt="">' : '<span class="hatrph"></span>')
-            + '<span><b>' + esc(r.title) + '</b>' + (r.year ? ' (' + esc(r.year) + ')' : '') + (r.director ? '<small>' + esc(r.director) + '</small>' : '') + '</span></button>').join('') + '</div>'
-          + '<div class="hatnav"><button type="button" class="hatlink" data-hat="back">‹ Back</button><button type="button" class="hatbtn on" data-hat="save">' + (Q.busy ? 'Saving…' : 'Done') + '</button></div>';
-        const qi = $('hatq'); qi.value = Q.q || ''; if (!Q.res.length && Q.love.length < 3) setTimeout(() => qi.focus(), 50);
-        let t = 0; qi.oninput = () => { Q.q = qi.value; clearTimeout(t); t = setTimeout(find, 450); };
-        return;
+          + '<div class="hatchips" id="hatchips"></div><div class="hatres" id="hatres"></div>'
+          + '<div class="hatnav"><button type="button" class="hatlink" data-hat="back">‹ Back</button><button type="button" class="hatbtn on" data-hat="save" id="hatsave">Done</button></div>';
+        const qi = $('hatq'); qi.value = Q.q || ''; setTimeout(() => qi.focus(), 50);
+        let t = 0; qi.oninput = () => { Q.q = qi.value; clearTimeout(t); t = setTimeout(find, 400); };
+        qi.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(t); find(); } };
+        loveParts(); return;
       }
       if (Q.step === 'done') {
         const n = Object.values(Q.ans).filter(x => x !== '0').length + Q.love.length;
@@ -3888,23 +3894,36 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
           + ' You can run this again any time from Settings → Hone my picks.</p><div class="hatnav"><button type="button" class="hatbtn on" data-hat="see">See Picked for You</button></div></div>';
       }
     }
+    /* v51: only the chips and results redraw, so the search box keeps your typing and focus (Daniel's second search went nowhere on PC) */
+    function loveParts() {
+      const c = $('hatchips'), r = $('hatres'); if (!c || !r) return;
+      c.innerHTML = Q.love.map((m, k) => '<span class="hatchip">' + esc(m.title) + (m.year ? ' (' + esc(m.year) + ')' : '') + '<button type="button" data-unlove="' + k + '" aria-label="Remove">×</button></span>').join('')
+        + (Q.love.length >= 3 ? '<span class="hatnote">That’s three. Tap Done.</span>' : '');
+      r.innerHTML = Q.searching ? '<div class="hatnote">Searching…</div>' : Q.res.map((x, k) => '<button type="button" class="hatr" data-love="' + k + '">' + (x.poster ? '<img src="' + esc(x.poster) + '" alt="">' : '<span class="hatrph"></span>')
+        + '<span><b>' + esc(x.title) + '</b>' + (x.year ? ' (' + esc(x.year) + ')' : '') + (x.director ? '<small>' + esc(x.director) + '</small>' : '') + '</span></button>').join('')
+        + (Q.noHit ? '<div class="hatnote">Nothing found for that. Try another spelling.</div>' : '');
+      const sv = $('hatsave'); if (sv) { sv.textContent = Q.busy ? 'Saving…' : 'Done'; sv.disabled = Q.busy; }
+    }
     function find() {
-      const q = (Q.q || '').trim(); if (q.length < 2) { Q.res = []; paint(); return; }
-      google.script.run.withSuccessHandler(j => { if ((Q.q || '').trim() !== q) return; try { Q.res = JSON.parse(j).slice(0, 5); } catch (e) { Q.res = []; } paint(); })
-        .withFailureHandler(() => {}).searchMovies(q, '');
+      const q = (Q.q || '').trim(); Q.noHit = false; if (q.length < 2) { Q.res = []; Q.searching = false; loveParts(); return; }
+      Q.searching = true; loveParts();
+      google.script.run.withSuccessHandler(j => { if ((Q.q || '').trim() !== q) return; Q.searching = false; try { Q.res = JSON.parse(j).slice(0, 5); } catch (e) { Q.res = []; } Q.noHit = !Q.res.length; loveParts(); })
+        .withFailureHandler(() => { Q.searching = false; Q.res = []; loveParts(); const r = $('hatres'); if (r) r.innerHTML = '<div class="hatnote">TMDB didn’t answer. Try again in a moment.</div>'; }).searchMovies(q, '');
     }
     function save() {
-      if (Q.busy) return; Q.busy = true; paint();
+      if (Q.busy) return; Q.busy = true; loveParts();
       const items = HAT.filter(h => Q.ans[h[0]] != null).map(h => ({ id: h[0], title: h[1], score: Number(Q.ans[h[0]]) })).concat(Q.love.map(m => ({ id: m.id, title: m.title, score: 9.5 })));
-      google.script.run.withSuccessHandler(() => { Q.busy = false; Q.step = 'done'; try { localStorage.setItem(seenKey(), '1'); } catch (e) {} paint(); })
-        .withFailureHandler(err => { Q.busy = false; paint(); const p = document.createElement('div'); p.className = 'lgmsg'; p.textContent = (err && err.message) || 'Couldn’t save. Try again.'; body().appendChild(p); })
+      google.script.run.withSuccessHandler(() => { Q.busy = false; Q.saved = true; Q.step = 'done'; try { localStorage.setItem(seenKey(), '1'); } catch (e) {} paint(); })
+        .withFailureHandler(err => { Q.busy = false; loveParts(); const p = document.createElement('div'); p.className = 'lgmsg'; p.textContent = (err && err.message) || 'Couldn’t save. Try again.'; body().appendChild(p); })
         .quizSave(EDIT_KEY, JSON.stringify(items));
     }
     $('hatoverlay').addEventListener('click', e => {
-      if (e.target.id === 'hatoverlay' || e.target.id === 'hatclose') { hatShut(); return; }
+      if (e.target.id === 'hatclose') { hatShut(); return; }
+      if (e.target.id === 'hatoverlay') return;   // v51: a stray click outside no longer closes it
       const sc = e.target.closest('[data-sc]'); if (sc) { Q.ans[HAT[Q.i][0]] = sc.dataset.sc; if (Q.i < HAT.length - 1) Q.i++; else Q.step = 'love'; paint(); return; }
-      const lv = e.target.closest('[data-love]'); if (lv) { const r = Q.res[Number(lv.dataset.love)]; if (r && Q.love.length < 3 && !Q.love.some(x => String(x.id) === String(r.id))) Q.love.push(r); Q.res = []; Q.q = ''; paint(); return; }
-      const ul = e.target.closest('[data-unlove]'); if (ul) { Q.love.splice(Number(ul.dataset.unlove), 1); paint(); return; }
+      const lv = e.target.closest('[data-love]'); if (lv) { const r = Q.res[Number(lv.dataset.love)]; if (r && Q.love.length < 3 && !Q.love.some(x => String(x.id) === String(r.id))) Q.love.push(r); Q.res = []; Q.q = ''; Q.noHit = false;
+        const qi = $('hatq'); if (qi) { qi.value = ''; if (Q.love.length < 3) qi.focus(); } loveParts(); return; }
+      const ul = e.target.closest('[data-unlove]'); if (ul) { Q.love.splice(Number(ul.dataset.unlove), 1); loveParts(); return; }
       const h = e.target.closest('[data-hat]'); if (!h || h.disabled) return;
       const a = h.dataset.hat;
       if (a === 'later') hatShut();
@@ -3938,7 +3957,7 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
        + '<p><b>Picked for You</b> refreshes about every 3 days. It takes up to 30 of your favorites (8.5 and up, one per director) and asks TMDB which movies are recommended for each. It keeps the well-liked ones (at least 300 votes and a 6.4 TMDB rating), drops anything you’ve watched, rated or skipped, and puts them in order by your score guess. A movie that comes up for several of your favorites gets a small boost.</p>'
        + '<p><b>Spin the wheel</b> is pure luck. It picks a decade and a genre, finds real movies on TMDB at the level you choose (Crowd pleaser, Mixed or Deep cut), skips the ones you’ve seen or already have on your list, and lands on one.</p>'],
       ['What is the Picking Hat?',
-       '<p>A one-minute taste quiz. You rate some well-known movies (or tap Haven’t seen) and name up to three you love. Those answers count like movies in your log, so your score guesses and Picked for You get better right away. It pops up the first time you open Coming Attractions while your log is small, and you can run it again from Settings → Hone my picks.</p>'],
+       '<p>A one-minute taste quiz. You rate some well-known movies (Didn’t like it, It’s complicated, Liked it, Loved it, or Haven’t seen it) and name up to three you love. Those answers count like movies in your log, so your score guesses and Picked for You get better right away. It pops up the first time you open Coming Attractions while your log is small, and you can run it again from Settings → Hone my picks.</p>'],
     ];
     document.body.insertAdjacentHTML('beforeend', '<div class="overlay" id="faqoverlay"><div class="npanel faqpanel" role="dialog" aria-labelledby="faqtitle">'
       + '<div class="phead"><h2 id="faqtitle">FAQ</h2><button class="close" id="faqclose" aria-label="Close">×</button></div><div class="faqbody">'

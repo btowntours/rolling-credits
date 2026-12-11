@@ -507,3 +507,7 @@ body.catab .capick, body.catab #cards .shuffle { display:none !important; }
 @media (min-width: 701px) { body.rcw .hcount small.hver { font-size:11px; color:#FFFFFF; } }
 .rcver { font-size:11px !important; color:#FFFFFF !important; }
 .setver { font-size:13px !important; color:#FFFFFF !important; opacity:1 !important; }
+/* v51: Hat options = Didn't like | It's complicated / Liked | Loved, then Haven't seen it across */
+.hatopts .hatbtn:first-child { border-color:var(--bulb); color:var(--ink); }
+.hatopts .hatbtn:last-child { grid-column:1 / -1; border-color:#48484C; color:var(--muted); }
+.hatnote { color:var(--muted); font-size:13.5px; padding:6px 2px; }
