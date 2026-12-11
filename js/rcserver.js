@@ -118,11 +118,13 @@
   /* Google's sign-in only lasts about an hour. If it ran out while Owner mode is on, sign in again right here (we're inside the tap that saves),
      so nothing typed is lost. If the browser blocks that, the page offers a Sign in button (b.html, src/watch.js adFail). */
   async function needOwner() {
-    if (!S.owner) throw new Error('Owner mode is locked. Open Owner mode and sign in with Google.');
+    /* S.ownerDevice (b.html): this device belongs to the owner, so their buttons show even before this visit's Google sign-in */
+    if (!S.owner && !S.ownerDevice) throw new Error('Owner mode is locked. Open Owner mode and sign in with Google.');
     if (!D().signedIn()) {
       try { await D().signIn(); }
       catch (e) { throw new Error('Your Google sign-in ran out. Sign in with Google again, then save. (' + e.message + ')'); }
     }
+    if (!S.owner && S.ownerDevice) S.owner = true;
   }
   function rowFor(title, dateText) {
     const m = S.movies.find(x => x.title === String(title).trim() && x.dateText === String(dateText));

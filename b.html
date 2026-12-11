@@ -3712,6 +3712,42 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
     $('spingo').addEventListener('click', () => { if (phone.matches) document.querySelector('.spinbody').scrollTo({ top: 0, behavior: 'smooth' }); }, true);
   }
 
+
+  /* ---- v44 (Daniel, Dec 11): no more Owner mode / Leave Owner mode. The owner's device remembers it's theirs (rc_mine), so their buttons
+     (+ Add a movie and the rest) always show. Google only lends a website a pass for about an hour; if it ran out, the next owner tap
+     (Add, save, Watch List…) quietly asks Google for a new one inside that tap, then carries on. Visitors see no owner button at all.
+     Settings has "Sign in with Google" (a new device) or "Signed in as … · Sign out". ---- */
+  { const mineHere = () => savedPass() === 'google';
+    let notesIn = !!EDIT_KEY;
+    const unlocked0 = applyUnlock; applyUnlock = function (p, json) { notesIn = true; unlocked0(p, json); syncOwnerUi(); setPaint(); };
+    syncOwnerUi = function () { const a = $('addbtn'); if (!a) return; a.textContent = '+ Add a movie'; a.classList.remove('owner'); a.style.display = EDIT_KEY ? '' : 'none'; };
+    if (mineHere() && !EDIT_KEY) { EDIT_KEY = 'google'; if (window.RCS) RCS.ownerDevice = true; render(); }
+    if (window.RCS && mineHere()) RCS.ownerDevice = true;
+    /* any sign-in on the owner's device (inside an owner tap) also brings in the private notes and the owner's background jobs, once */
+    if (window.RCData) { const si0 = RCData.signIn; RCData.signIn = function (h) { return si0(h).then(t => {
+      if (!notesIn && window.RCS && RCS.ownerDevice) google.script.run.withSuccessHandler(json => applyUnlock('google', json)).withFailureHandler(() => {}).notesUnlock('google', true);
+      setPaint(); return t; }); }; }
+    const lock0 = lockEdit; lockEdit = function () { notesIn = false; if (window.RCS) RCS.ownerDevice = false; lock0(); syncOwnerUi(); setPaint(); };
+    /* Settings: sign in / sign out */
+    const sn = $('setoverlay') && $('setoverlay').querySelector('.setnote');
+    if (sn) sn.insertAdjacentHTML('beforebegin', '<div class="setrow" id="setacct"><div class="setlbl" id="setacctl"></div><button type="button" class="skipbtn" id="setacctgo"></button></div>');
+    function setPaint() {
+      const l = $('setacctl'), b = $('setacctgo'); if (!l) return;
+      const who = window.RCData && RCData.whoAmI ? RCData.whoAmI() : '';
+      if (EDIT_KEY) { l.innerHTML = 'Google account<small>' + (who ? 'Signed in as ' + esc(who) + '. ' : '') + 'This device stays signed in as the owner.</small>'; b.textContent = 'Sign out'; }
+      else { l.innerHTML = 'Is this your Rolling Credits?<small>Sign in with the Google account that owns it to add movies and edit notes.</small>'; b.textContent = 'Sign in with Google'; }
+    }
+    setPaint();
+    $('setacctgo').onclick = () => {
+      if (EDIT_KEY) { lockEdit(); return; }
+      const b = $('setacctgo'); b.disabled = true; b.textContent = 'Signing in…';
+      google.script.run.withSuccessHandler(json => { b.disabled = false; applyUnlock('google', json); })
+        .withFailureHandler(err => { b.disabled = false; setPaint(); const l = $('setacctl').querySelector('small'); if (l) l.textContent = '⚠️ ' + ((err && err.message) || 'Try again.'); })
+        .notesUnlock('google');
+    };
+    syncOwnerUi();
+  }
+
 })();
 
 </script>
