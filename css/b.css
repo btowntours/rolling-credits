@@ -602,3 +602,17 @@ html.rct .spincard img, html.rct .spincard .noimg { align-self:start; height:aut
   html.rct .spssw input:checked + span { background:var(--bulb); }
   html.rct .spssw input:checked + span::after { transform:translateX(20px); background:#111; }
 }
+
+/* v74 (Daniel, Dec 11: on his big phone the dials were half off screen while spinning): wheel + dials fit one screen.
+   Dial labels sit to the left of each dial instead of above, and the wheel shrinks on short screens. Test page only (html.rct). */
+@media (max-width:700px) {
+  html.rct .spinbody { padding:10px 14px 14px; }
+  html.rct .spinleft { gap:10px; }
+  html.rct .wheelbox { width:min(88vw, calc(100dvh - 330px), 400px); height:min(88vw, calc(100dvh - 330px), 400px); max-width:none; max-height:none; min-width:220px; min-height:220px; }
+  html.rct .spdials { gap:6px; }
+  html.rct .spdial { display:grid; grid-template-columns:62px minmax(0,1fr); align-items:center; }
+  html.rct .spdlab { margin:0; text-align:left; font-size:10px; line-height:1.25; letter-spacing:.1em; }
+  html.rct .spdwin { left:calc(62px + (100% - 62px) / 2); height:40px; top:50%; bottom:auto; transform:translate(-50%, -50%); }
+  html.rct .spdtrack, html.rct .spdi { height:40px; }
+  html.rct .spsrow { margin:2px 4px 0; }
+}

@@ -9,9 +9,9 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#0E0E0F">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="css/phone.css?v=73">
-<link rel="stylesheet" href="css/b.css?v=73">
-<script>window.RC_TEST = true; document.documentElement.classList.add("rct"); window.RC_B = true; window.RC_BUILD = '73'; document.documentElement.classList.add("rcb");</script>
+<link rel="stylesheet" href="css/phone.css?v=74">
+<link rel="stylesheet" href="css/b.css?v=74">
+<script>window.RC_TEST = true; document.documentElement.classList.add("rct"); window.RC_B = true; window.RC_BUILD = '74'; document.documentElement.classList.add("rcb");</script>
 
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -598,7 +598,7 @@
   .hsp { display:inline-block; width:.9em; }
 </style></head>
 <body>
-<script src="js/splash.js?v=73"></script>
+<script src="js/splash.js?v=74"></script>
 <header><div class="lbtns"><button class="chartbtn" id="chartbtn">Stats</button><button class="viewbtn" id="viewbtn">Gallery</button></div><div class="htitle"><h1>ROLLING CREDITS</h1><div class="sub" id="sub"></div><div class="byline" id="byline"></div></div>
   <div class="hbtns"><a class="tmdbcred" href="https://www.themoviedb.org/" target="_blank" rel="noopener" title="This product uses the TMDB API but is not endorsed or certified by TMDB.">Powered by <b>TMDB</b></a><div class="hrow"><button class="penbtn" id="penbtn" title="Edit notes" aria-label="Edit notes"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button><button class="triviabtn" id="triviabtn">Games</button></div>
     <button class="recbtn" id="recbtn">Coming Attractions</button></div></header>
@@ -3625,13 +3625,13 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
       /* 1. inner ring: the decade */
       const LD = $('spinlockd').value, LG = $('spinlockg').value;
       const di = LD !== '' ? Number(LD) : Math.floor(Math.random() * DECS.length), dec = DECS[di];
-      await turnRing('d', di, DECS.length, 2200, LD !== ''); chipSet(1, (LD !== '' ? '🔒 ' : '') + dec + 's');
+      await turnRing('d', di, DECS.length, 2200, LD !== ''); chipSet(1, dec + 's');   // v74: no lock icons on the chips (Daniel)
       /* 2. middle ring: the genre (and sometimes a language). The movie search starts the moment the genre is decided. */
       const gi = LG !== '' ? Number(LG) : Math.floor(Math.random() * WG.length), lang = $('spinlang').checked && Math.random() < .3 ? LANGS[Math.floor(Math.random() * LANGS.length)] : null;
       spinStatus('Spinning the genre…');
       const listP = gs('spinList', { genre: WG[gi][1], decade: dec, lang: lang ? lang[0] : '', wild: WILD, keepDecade: LD !== '' }).then(JSON.parse);
       listP.catch(() => {});
-      await turnRing('g', gi, WG.length, 2400, LG !== ''); chipSet(2, (LG !== '' ? '🔒 ' : '') + WG[gi][0]);
+      await turnRing('g', gi, WG.length, 2400, LG !== ''); chipSet(2, WG[gi][0]);
       if (lang) { const c3 = $('spinc3'); c3.hidden = false; chipSet(3, lang[1]); }
       /* 3. outer ring: real movies from that decade + genre, one is picked */
       spinStatus('Finding ' + [lang ? lang[1] : '', WG[gi][1] ? WG[gi][0].toLowerCase() : ''].filter(Boolean).join(' ') + (lang || WG[gi][1] ? ' ' : '') + 'movies from the ' + dec + 's…');
@@ -4098,9 +4098,9 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
 
 </script>
 <div id="rcboot" class="rcboot"><div class="rcspin"></div><div id="rcbootmsg">Loading movies…</div></div>
-<script src="js/rcdata.js?v=73"></script>
-<script src="js/rcserver.js?v=73"></script>
-<script src="js/import.js?v=73"></script>
-<script src="js/setup.js?v=73"></script>
-<script src="js/boot.js?v=73"></script>
+<script src="js/rcdata.js?v=74"></script>
+<script src="js/rcserver.js?v=74"></script>
+<script src="js/import.js?v=74"></script>
+<script src="js/setup.js?v=74"></script>
+<script src="js/boot.js?v=74"></script>
 </body></html>

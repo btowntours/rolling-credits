@@ -31,10 +31,12 @@
   const gated = (fn, front) => new Promise((res, rej) => { (front ? GATE.fq : GATE.q).push(() => fn().then(res, rej)); gateRun(); });
   function tm(path, tries, front) {
     tries = tries || 0;
+    /* v74: while something you clicked is waiting on TMDB, background lookups (posters, picks) stay quiet for a few seconds, so they don't use up the relay's turn */
+    if (front) GATE.bgNext = Math.max(GATE.bgNext, Date.now() + 8000);
     return tm1(path, front).catch(e => {
-      if (tries >= (front ? 3 : 6) || !/TMDB (429|5\d\d)|reach TMDB|didn’t answer/.test(e.message)) throw e;
+      if (tries >= (front ? 5 : 6) || !/TMDB (429|5\d\d)|reach TMDB|didn’t answer/.test(e.message)) throw e;
       /* a clicked call retries quickly; background lookups back off hard so they leave room for it */
-      const pause = front ? 700 + 500 * tries + Math.random() * 300 : Math.min(20000, 2000 * Math.pow(2, tries)) + Math.random() * 1000;
+      const pause = front ? 900 + 700 * tries + Math.random() * 300 : Math.min(20000, 2000 * Math.pow(2, tries)) + Math.random() * 1000;
       if (/429/.test(e.message) && !front) GATE.bgNext = Math.max(GATE.bgNext, Date.now() + pause);
       return wait(pause).then(() => tm(path, tries + 1, front));
     });
