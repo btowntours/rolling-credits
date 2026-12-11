@@ -529,8 +529,8 @@ body.catab .capick, body.catab #cards .shuffle { display:none !important; }
 html.rcb, .rcb body { background-color:#0E0E0F; }
 .rcb .rcspin { border-color:#D9D9D9 !important; border-top-color:transparent !important; }
 
-/* v58 (test page only, html.rct): smoother outlined buttons on PC screens.
+/* v58 (both pages, html.rcb; live v59): smoother outlined buttons on PC screens.
    Whole-pixel 2px outline in a softer white so the round corners don't look jagged or rainbow-edged. */
 @media (min-width: 900px) {
-  html.rct { --bw: 2px; --bob: #BDBDBD; }
+  html.rcb { --bw: 2px; --bob: #BDBDBD; }
 }
