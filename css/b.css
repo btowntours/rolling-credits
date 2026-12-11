@@ -331,3 +331,7 @@ body.rcw #cards .card[data-ck]:hover { border-color:#48484C; }
 .spinlocks { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
 .spinlocks label { display:flex; align-items:center; gap:6px; font:600 13px Inter, Arial, sans-serif; color:var(--muted); }
 .spinlocks select { height:34px; border-radius:999px; border:1.5px solid var(--line, #444); background:#0E0E0F; color:var(--ink); padding:0 10px; font:600 13px Inter, Arial, sans-serif; cursor:pointer; }
+
+/* v40: wheel result buttons all the same size */
+.spincard .cadbtns button { flex:0 0 128px; width:128px; padding:0 8px; font-size:14px; }
+@media (max-width:700px) { .spincard .cadbtns { flex-wrap:nowrap; } .spincard .cadbtns button { flex:1 1 0; width:auto; min-width:0; font-size:13px; } }
