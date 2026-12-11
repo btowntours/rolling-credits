@@ -3255,7 +3255,24 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
   const tabsHtml = cls => '<div class="wtabs ' + cls + '" role="tablist"><button type="button" role="tab" data-wtab="w">Watched<span class="wn" data-wn="w"></span></button>'
     + '<button type="button" role="tab" data-wtab="ca">Coming Attractions<span class="wn" data-wn="ca"></span></button></div>';
   $('bt').querySelector('.btr').insertAdjacentHTML('afterend', tabsHtml('wtphone'));
-  document.querySelector('.bar').insertAdjacentHTML('afterbegin', tabsHtml('wtpc'));
+  /* PC header (Dec 11, Daniel: marquee at the far left, then the buttons; Letterboxd / Rotten Tomatoes / Metacritic style):
+     [marquee] WATCHED  COMING ATTRACTIONS  STATS  GAMES ........ Powered by TMDB / [Share] [Owner mode]
+     Watched and Coming Attractions are the only two places to switch (no second Coming Attractions button). List/Gallery moves to the search bar. */
+  const hdr = document.querySelector('header'), hb = hdr.querySelector('.hbtns');
+  hb.insertAdjacentHTML('beforebegin', '<nav class="hnav" aria-label="Sections">'
+    + '<button type="button" data-wtab="w">Watched<span class="wn" data-wn="w"></span></button>'
+    + '<button type="button" data-wtab="ca">Coming Attractions<span class="wn" data-wn="ca"></span></button>'
+    + '<button type="button" data-hgo="chartbtn">Stats</button><button type="button" data-hgo="triviabtn">Games</button></nav>');
+  hb.insertAdjacentHTML('beforeend', '<div class="htools"></div>');
+  hdr.querySelector('.hnav').addEventListener('click', e => { const b = e.target.closest('[data-hgo]'); if (b) $(b.dataset.hgo).click(); });
+  $('setbtn').before($('viewbtn'));
+  const pc = matchMedia('(min-width: 701px)');
+  function hSpot(){   // PC: Share and Owner mode sit in the header; phone: they float as before
+    const t = hb.querySelector('.htools'), s = $('shrbtn'), a = $('addbtn');
+    if (pc.matches) { if (s.parentElement !== t) t.append(s, a); }
+    else if (s.parentElement === t) { $('shroverlay').before(s); $('addoverlay').before(a); }
+  }
+  hSpot(); pc.addEventListener('change', () => { hSpot(); setBarH(); });
   let WTAB = 'w';
   function wCounts(){
     const n = { w: MOVIES.length, ca: (RECS.folder || []).length };
