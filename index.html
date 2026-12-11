@@ -9,9 +9,9 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#0E0E0F">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="css/phone.css">
-<link rel="stylesheet" href="css/b.css">
-<script>window.RC_B = true; document.documentElement.classList.add("rcb");</script>
+<link rel="stylesheet" href="css/phone.css?v=67">
+<link rel="stylesheet" href="css/b.css?v=67">
+<script>window.RC_B = true; window.RC_BUILD = '67'; document.documentElement.classList.add("rcb");</script>
 
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -598,7 +598,7 @@
   .hsp { display:inline-block; width:.9em; }
 </style></head>
 <body>
-<script src="js/splash.js"></script>
+<script src="js/splash.js?v=67"></script>
 <header><div class="lbtns"><button class="chartbtn" id="chartbtn">Stats</button><button class="viewbtn" id="viewbtn">Gallery</button></div><div class="htitle"><h1>ROLLING CREDITS</h1><div class="sub" id="sub"></div><div class="byline" id="byline"></div></div>
   <div class="hbtns"><a class="tmdbcred" href="https://www.themoviedb.org/" target="_blank" rel="noopener" title="This product uses the TMDB API but is not endorsed or certified by TMDB.">Powered by <b>TMDB</b></a><div class="hrow"><button class="penbtn" id="penbtn" title="Edit notes" aria-label="Edit notes"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button><button class="triviabtn" id="triviabtn">Games</button></div>
     <button class="recbtn" id="recbtn">Coming Attractions</button></div></header>
@@ -3302,7 +3302,9 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
     + '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h11M4 17h16"/></svg></button>');
   $('bdnav').insertAdjacentHTML('beforebegin', '<div id="bdwatch"><button class="bdi" data-wtab="w">Watched<span class="wn" data-wn="w"></span></button>'
     + '<button class="bdi" data-wtab="ca">Coming Attractions<span class="wn" data-wn="ca"></span></button></div>');
-  $('bdwatch').addEventListener('click', () => setTimeout(() => $('bdscrim').click(), 0));
+  /* v65 (Daniel, Dec 11): on the PC the page switches right away and the menu stays out for half a second, then rolls closed.
+     Phones still close first (closing steps the browser history back, see v43). */
+  $('bdwatch').addEventListener('click', () => setTimeout(() => $('bdscrim').click(), matchMedia('(max-width: 700px)').matches ? 0 : 500));
   /* v19: header stays at the top while scrolling (PC); it slims down once you scroll (the sign drops its second line) */
   const bar = document.querySelector('.bar');
   window.rcTopH = () => !pc.matches ? $('bt').offsetHeight : hdr.offsetHeight + (bar.offsetParent ? bar.offsetHeight : 0);
@@ -4007,7 +4009,10 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
     $('faqoverlay').addEventListener('click', e => { if (e.target.id === 'faqoverlay' || e.target.id === 'faqclose') faqShut(); });
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('faqoverlay').classList.contains('open')) faqShut(); });
     const placeFaq = () => { const g = document.querySelector('#bdtools [data-bdgo="setbtn"]'); if (g && !$('bdfaq')) g.insertAdjacentHTML('afterend', '<button class="bdi tool" id="bdfaq">FAQ</button>'); };
-    placeFaq(); new MutationObserver(placeFaq).observe($('bdtools'), { childList: true });
+    /* v65 (Daniel, Dec 11): List Mode moves to the bottom of the menu, below FAQ */
+    const placeList = () => { const f = $('bdfaq'), lm = document.querySelector('#bdnav [data-bdgo="viewbtn"]'); if (f && lm) { lm.classList.add('tool'); f.after(lm); } };
+    placeFaq(); placeList(); new MutationObserver(() => { placeFaq(); placeList(); }).observe($('bdtools'), { childList: true });
+    new MutationObserver(placeList).observe($('bdnav'), { childList: true });
     document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#bdfaq')) { $('bdscrim').click(); setTimeout(faqOpen, 50); } });
     window.rcFaq = faqOpen;
   }
@@ -4025,13 +4030,40 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
       if (b.dataset.cae === 'hat' && window.rcHat) rcHat(); else if (b.dataset.cae === 'spin') $('caspin').click(); else if (b.dataset.cae === 'add') $('addbtn').click(); });
   }
 
+  /* ---- v62 (Daniel, Dec 11): a small line under the Coming Attractions heading that says where the list comes from.
+     Watchlist = the sheet's "Coming Attractions" tab; Recommendations = the taste model in rcserver.js crunching the owner's ratings.
+     The line sits right after the Watchlist/Recommendations switch: PC grid puts it under the heading (row 2), phones under the switch. ---- */
+  { const tb = document.querySelector('#overlay .tabs');
+    if (tb) tb.insertAdjacentHTML('afterend', '<p class="cawhat" id="cawhat"></p>');
+    const say = () => { const w = $('cawhat'); if (!w) return; const me = !!EDIT_KEY;
+      w.textContent = recTab === 'folder' ? 'Straight from the Coming Attractions tab of ' + (me ? 'your' : 'this') + ' spreadsheet.'
+        : recTab === 'fresh' ? 'Picked by our taste algorithm, crunched from ' + (me ? 'your' : 'these') + ' ratings.' : '';
+      w.hidden = !w.textContent; };
+    const rr5 = renderRecs; renderRecs = function () { rr5(); say(); }; say(); }
+
+  /* ---- v67 (Daniel, Dec 11): one thin white bar on the far left of the ☰ menu. It glides to whatever item the mouse is over
+     and goes back to the open list (Watched / Coming Attractions) when the mouse leaves. No underline on hover. ---- */
+  { const bd = $('bd'), bar = document.createElement('i'); bar.className = 'bdbar'; bar.setAttribute('aria-hidden', 'true'); bd.appendChild(bar);
+    const put = (el, still) => { if (!el || !el.offsetParent) { bar.style.opacity = '0'; return; }
+      const r = el.getBoundingClientRect(), b = bd.getBoundingClientRect(), h = Math.max(16, r.height - 24);
+      if (still) bar.style.transition = 'none';
+      bar.style.top = (r.top - b.top + bd.scrollTop + (r.height - h) / 2) + 'px'; bar.style.height = h + 'px'; bar.style.opacity = '1';
+      if (still) { void bar.offsetHeight; bar.style.transition = ''; } };
+    const home = still => put(bd.querySelector('#bdwatch .bdi.on'), still);
+    bd.addEventListener('mouseover', e => { const it = e.target.closest('.bdi'); if (it) put(it); });
+    bd.addEventListener('mouseleave', () => home());
+    bd.addEventListener('mouseout', e => { if (e.target.closest('.bdi') && !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('.bdi'))) home(); });
+    new MutationObserver(() => { if (document.body.classList.contains('bdo')) home(true); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-wtab]')) setTimeout(() => { if (!bd.matches(':hover')) home(); }, 0); });
+    home(true); }
+
 })();
 
 </script>
 <div id="rcboot" class="rcboot"><div class="rcspin"></div><div id="rcbootmsg">Loading movies…</div></div>
-<script src="js/rcdata.js"></script>
-<script src="js/rcserver.js"></script>
-<script src="js/import.js"></script>
-<script src="js/setup.js"></script>
-<script src="js/boot.js"></script>
+<script src="js/rcdata.js?v=67"></script>
+<script src="js/rcserver.js?v=67"></script>
+<script src="js/import.js?v=67"></script>
+<script src="js/setup.js?v=67"></script>
+<script src="js/boot.js?v=67"></script>
 </body></html>

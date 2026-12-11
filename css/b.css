@@ -552,22 +552,22 @@ html.rcb, .rcb body { background-color:#0E0E0F; }
 @media (max-width: 700px) { body.catab #overlay .cawhat { grid-column:1 / -1; margin:-2px 2px 2px; } }
 
 /* v64 (Daniel, Dec 11): no grey box around the open list (Watched / Coming Attractions) in the ☰ menu.
-   The open one gets a thin white bar at its left edge instead. Test page only (html.rct); on "push it" change html.rct to html.rcb. */
-html.rct .bd button.bdi.on { background:transparent; position:relative; }
-html.rct .bd button.bdi.on::before { content:''; position:absolute; left:4px; top:12px; bottom:12px; width:3px; border-radius:2px; background:var(--bulb); }
-html.rct .bd button.bdi:hover { background:transparent; text-decoration:underline; text-underline-offset:4px; text-decoration-thickness:1px; }
+   The open one gets a thin white bar at its left edge instead. Live on both pages (html.rcb, v67 push it). */
+html.rcb .bd button.bdi.on { background:transparent; position:relative; }
+html.rcb .bd button.bdi.on::before { content:''; position:absolute; left:4px; top:12px; bottom:12px; width:3px; border-radius:2px; background:var(--bulb); }
+html.rcb .bd button.bdi:hover { background:transparent; text-decoration:underline; text-underline-offset:4px; text-decoration-thickness:1px; }
 
 /* v66 (Daniel, Dec 11): the ☰ menu rolls closed slowly (0.75 s, smooth start and stop) on phone and PC. Opening is unchanged.
-   Test page only (html.rct); on "push it" change html.rct to html.rcb. */
-html.rct body.lb .bd { transition:transform .75s cubic-bezier(.45,0,.25,1), visibility 0s linear .75s; }
-html.rct body.lb .bdscrim { transition:opacity .75s ease; }
-html.rct body.lb.bdo .bdscrim { transition:opacity .3s; }
-html.rct body.lb.bdo .bd { transition:transform .3s cubic-bezier(.2,.9,.3,1), visibility 0s; }
+   Live on both pages (html.rcb, v67 push it). */
+html.rcb body.lb .bd { transition:transform .75s cubic-bezier(.45,0,.25,1), visibility 0s linear .75s; }
+html.rcb body.lb .bdscrim { transition:opacity .75s ease; }
+html.rcb body.lb.bdo .bdscrim { transition:opacity .3s; }
+html.rcb body.lb.bdo .bd { transition:transform .3s cubic-bezier(.2,.9,.3,1), visibility 0s; }
 
-/* v67 (Daniel, Dec 11): the menu's left bar follows the mouse (watch.js .bdbar); replaces v64's fixed bar and hover underline. Test page only (html.rct). */
-html.rct .bd button.bdi.on::before { display:none; }
-html.rct .bd button.bdi:hover { text-decoration:none; background:transparent; }
-html.rct .bd { position:fixed; }
+/* v67 (Daniel, Dec 11): the menu's left bar follows the mouse (watch.js .bdbar); replaces v64's fixed bar and hover underline. Live on both pages (html.rcb). */
+html.rcb .bd button.bdi.on::before { display:none; }
+html.rcb .bd button.bdi:hover { text-decoration:none; background:transparent; }
+html.rcb .bd { position:fixed; }
 .bdbar { display:none; }
-html.rct .bdbar { display:block; position:absolute; left:3px; top:0; width:3px; height:24px; border-radius:2px; background:var(--bulb); opacity:0; pointer-events:none;
+html.rcb .bdbar { display:block; position:absolute; left:3px; top:0; width:3px; height:24px; border-radius:2px; background:var(--bulb); opacity:0; pointer-events:none;
   transition:top .22s cubic-bezier(.3,.8,.3,1), height .22s, opacity .15s; }
