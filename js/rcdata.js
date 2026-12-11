@@ -152,7 +152,7 @@
     if (!rows.length || String(rows[0][0]).trim() !== 'Title') return [];
     return rows.map((r, i) => ({ row: i + 1, title: String(r[0] || '').trim(), year: String(r[1] || '').trim(), id: String(r[2] || '').trim(), added: String(r[3] || ''), from: String(r[4] || ''),
       note: String(r[5] || ''), director: String(r[6] || ''), genre: String(r[7] || ''), runtime: Number(r[8]) || null, poster: /^https:\/\//.test(String(r[9] || '')) ? String(r[9]) : '',
-      overview: String(r[10] || ''), lang: String(r[11] || ''), taste: String(r[12] || '') })).slice(1).filter(x => x.title);
+      overview: String(r[10] || ''), lang: String(r[11] || ''), taste: String(r[12] || ''), file: String(r[13] || '').trim() })).slice(1).filter(x => x.title);
   }
   const watchRow = w => [w.title, w.year || '', w.id || '', w.added || '', w.from || '', w.note || '', w.director || '', w.genre || '', w.runtime || '', w.poster || '', w.overview || '', w.lang || '', w.taste || ''];
   /* add one movie to the bottom of the Coming Attractions tab; returns its row */

@@ -230,11 +230,13 @@
   const tasteOf = i => JSON.stringify({ directors: i.directors, cast: (i.cast || []).slice(0, 8), dps: i.dps, genres: i.genres });
   S.watchList = function () {
     const T = taste();
+    /* on the owner's hard drive: the folder sync wrote a file name on this row, or on another row for the same movie */
+    const dkey = w => plainTitle(w.title).toLowerCase() + '|' + (w.year || ''), onDrive = new Set(S.watch.filter(w => w.file).map(dkey));
     return S.watch.filter(w => !isWatched(T, w.title, w.year)).map(w => {
       let t = null; try { t = w.taste ? JSON.parse(w.taste) : null; } catch (e) {}
       const p = t ? predict(T, t) : null;
       return { id: w.id, row: w.row, title: w.title, year: w.year, director: w.director, genre: w.genre, runtime: w.runtime, poster: w.poster, overview: w.overview, lang: w.lang,
-        added: w.added, from: w.from, note: w.note, pred: p ? p.pred : null, why: p ? p.why : '' };
+        added: w.added, from: w.from, note: w.note, pred: p ? p.pred : null, why: p ? p.why : '', drive: !!w.file || /^my folder$/i.test(w.from || '') || onDrive.has(dkey(w)) };
     });
   };
   function watchPush() { if (root.RC_DATA && root.RC_DATA.recs) { root.RC_DATA.recs.folder = S.watchList(); if (typeof root.renderRecs === 'function') try { root.renderRecs(); } catch (e) {} } }

@@ -3160,7 +3160,7 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
       + '<div class="meta">' + esc(m.director || '') + (m.genre ? (m.director ? ' · ' : '') + esc(m.genre) : '') + '</div>'
       + '<div>' + (m.pred != null ? '<span class="pred" style="background:' + scoreColor(m.pred) + '">You\'d likely give it ' + m.pred + '</span>'
         : '<span class="wsoon">' + (m.id === 'none' ? 'Couldn’t find this one on TMDB' : 'Details on the way') + '</span>')
-      + (m.runtime ? '<span class="rt">' + fmtRt(m.runtime) + '</span>' : '') + '</div>'
+      + (m.runtime ? '<span class="rt">' + fmtRt(m.runtime) + '</span>' : '') + (EDIT_KEY && m.drive ? '<span class="wdrive" title="This one is in your movie folder">💾 On my drive</span>' : '') + '</div>'
       + (m.why ? '<div class="why">' + esc(m.why) + '</div>' : '')
       + ((from || added) ? '<div class="why wfrom">' + [from, added ? 'added ' + added : ''].filter(Boolean).join(', ').replace(/^a/, 'A') + '</div>' : '')
       + (m.note ? '<div class="why">“' + esc(m.note) + '”</div>' : '')
@@ -3404,7 +3404,7 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
     $('cadbody').innerHTML = '<div class="cad"><div class="cadpost">' + (m.poster ? '<img src="' + esc(big(m.poster)) + '" alt="">' : '<div class="noimg"></div>') + '</div><div class="cadinfo">'
       + '<div class="cadtag" id="cadtag"></div>'
       + '<div>' + (m.pred != null ? '<span class="pred" style="background:' + scoreColor(m.pred) + '">You\'d likely give it ' + m.pred + '</span>' : '')
-      + (m.runtime ? '<span class="rt">' + fmtRt(m.runtime) + '</span>' : '') + '</div>'
+      + (m.runtime ? '<span class="rt">' + fmtRt(m.runtime) + '</span>' : '') + (EDIT_KEY && m.drive ? '<span class="wdrive">💾 On my drive</span>' : '') + '</div>'
       + '<dl class="cadfacts">' + (m.director ? '<dt>Directed by</dt><dd>' + esc(m.director) + '</dd>' : '') + '<dt class="cadw" hidden>Written by</dt><dd class="cadw" hidden></dd>'
       + (m.genre ? '<dt>Genre</dt><dd>' + esc(m.genre) + '</dd>' : '') + '<dt class="cadr" hidden>Released</dt><dd class="cadr" hidden></dd>'
       + '<dt class="cadc" hidden>Starring</dt><dd class="cadc" hidden></dd></dl>'

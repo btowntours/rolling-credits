@@ -323,3 +323,6 @@ body.rcw #cards .card[data-ck]:hover { border-color:#48484C; }
   .spinbody { grid-template-columns:1fr; }
   .wheelbox { width:320px; height:320px; max-width:88vw; max-height:88vw; }
 }
+
+/* v37: owner-only "On my drive" tag on Watch List cards */
+.wdrive { display:inline-block; margin-left:6px; padding:3px 9px; border-radius:999px; border:1px solid var(--bulb); color:var(--bulb); font:600 12px Inter, Arial, sans-serif; vertical-align:middle; white-space:nowrap; }
