@@ -3162,7 +3162,10 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
     const q = qv(), key = recTab;
     if (!q || !window.RC_CA_ON || key === 'skipped') return rrq();
     const all = RECS[key];
-    RECS[key] = (all || []).filter(m => [m.title, m.year, m.director, m.genre, m.note, m.overview, m.from].join(' ').toLowerCase().includes(q));
+    /* v23: titles, years, directors and "from" match partly as you type; genres, plots and notes only match whole words ("Roman" no longer finds "Romance") */
+    const qe = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), whole = new RegExp('(^|[^\\p{L}\\p{N}])' + qe + '($|[^\\p{L}\\p{N}])', 'iu');
+    RECS[key] = (all || []).filter(m => [m.title, m.year, m.director, m.from].join(' ').toLowerCase().includes(q)
+      || whole.test([m.genre, m.overview, m.note].join(' | ')));
     try { rrq(); } finally { RECS[key] = all; }
     const e = document.querySelector('#cards .empty');
     if (e) e.innerHTML = 'Nothing here matches “' + esc(q) + '”.';
