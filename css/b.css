@@ -522,3 +522,9 @@ body.catab .capick, body.catab #cards .shuffle { display:none !important; }
 .caemptyb { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; }
 .caemptyb .hatbtn { min-width:200px; }
 @media (max-width: 700px) { .caemptyb { flex-direction:column; align-items:stretch; } }
+/* v54: the loading screen and opening animation backdrops are black, not the old burgundy */
+.rcboot { background:#0E0E0F !important; color:#EDEDED !important; }
+#rcspl.curtains, #rcspl.clapper { background:#0E0E0F !important; }
+#rcspl.curtains.open { background:transparent !important; }
+html, body { background-color:#0E0E0F; }
+.rcspin { border-color:#D9D9D9 !important; border-top-color:transparent !important; }
