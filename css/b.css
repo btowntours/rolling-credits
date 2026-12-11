@@ -550,3 +550,9 @@ html.rcb, .rcb body { background-color:#0E0E0F; }
 .cawhat[hidden] { display:none; }
 @media (min-width: 701px) { body.catab #overlay .cawhat { grid-column:1 / -1; grid-row:2; margin:-14px 0 16px; } body.catab #overlay .cards { grid-row:3 !important; } }
 @media (max-width: 700px) { body.catab #overlay .cawhat { grid-column:1 / -1; margin:-2px 2px 2px; } }
+
+/* v64 (Daniel, Dec 11): no grey box around the open list (Watched / Coming Attractions) in the ☰ menu.
+   The open one gets a thin white bar at its left edge instead. Test page only (html.rct); on "push it" change html.rct to html.rcb. */
+html.rct .bd button.bdi.on { background:transparent; position:relative; }
+html.rct .bd button.bdi.on::before { content:''; position:absolute; left:4px; top:12px; bottom:12px; width:3px; border-radius:2px; background:var(--bulb); }
+html.rct .bd button.bdi:hover { background:transparent; text-decoration:underline; text-underline-offset:4px; text-decoration-thickness:1px; }
