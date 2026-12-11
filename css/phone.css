@@ -1,17 +1,17 @@
 /* Rolling Credits phone edition: changes on top of the live page's own styles */
 .tab[data-t="folder"], .tab[data-t="friends"] { display:none !important; }   /* not in the phone edition yet */
 .rcboot { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px;
-  background:#140c10; color:#e9dccf; font:16px Inter, Arial, sans-serif; z-index:50; text-align:center; padding:24px; }
+  background:#0E0E0F; color:#EDEDED; font:16px Inter, Arial, sans-serif; z-index:50; text-align:center; padding:24px; }
 .rcboot.err .rcspin { display:none; }
 .rcspin { width:34px; height:34px; border:3px solid #f2b844; border-top-color:transparent; border-radius:50%; animation:rcspin 0.9s linear infinite; }
 @keyframes rcspin { to { transform:rotate(360deg); } }
 
 /* ---- welcome page and setup wizard ---- */
-body.rc-setup { background:#140c10; color:#eadfd2; }
+body.rc-setup { background:#0E0E0F; color:#eadfd2; }
 body.rc-setup > header, body.rc-setup > .bar, body.rc-setup > main, body.rc-setup > .fab { display:none !important; }
-#rcsetup { position:fixed; inset:0; overflow:auto; background:#140c10; z-index:40; padding:20px 16px 40px; font-family:Inter, Arial, sans-serif; }
+#rcsetup { position:fixed; inset:0; overflow:auto; background:#0E0E0F; z-index:40; padding:20px 16px 40px; font-family:Inter, Arial, sans-serif; }
 .wmarquee { max-width:520px; margin:6px auto 18px; padding:12px; border:2px solid #f2b844; border-radius:10px; text-align:center;
-  box-shadow:0 0 0 6px #140c10, 0 0 0 8px rgba(242,184,68,.55); }
+  box-shadow:0 0 0 6px #0E0E0F, 0 0 0 8px rgba(242,184,68,.55); }
 .wmarquee h1 { margin:0; font-family:Anton, Impact, sans-serif; font-weight:400; letter-spacing:2px; font-size:clamp(30px, 9vw, 48px); color:#f7ecdc; }
 .wcard { max-width:520px; margin:0 auto; background:#231419; border:1px solid #3a2830; border-radius:14px; padding:20px 18px; }
 .wcard h2 { font-family:Anton, Impact, sans-serif; font-weight:400; letter-spacing:1px; color:#f2b844; margin:0 0 12px; font-size:24px; }
