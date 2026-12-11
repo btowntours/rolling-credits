@@ -9,9 +9,9 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#0E0E0F">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="css/phone.css?v=93">
-<link rel="stylesheet" href="css/b.css?v=93">
-<script>window.RC_TEST = true; document.documentElement.classList.add("rct"); window.RC_B = true; window.RC_BUILD = '93'; document.documentElement.classList.add("rcb");</script>
+<link rel="stylesheet" href="css/phone.css?v=94">
+<link rel="stylesheet" href="css/b.css?v=94">
+<script>window.RC_TEST = true; document.documentElement.classList.add("rct"); window.RC_B = true; window.RC_BUILD = '94'; document.documentElement.classList.add("rcb");</script>
 
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -598,7 +598,7 @@
   .hsp { display:inline-block; width:.9em; }
 </style></head>
 <body>
-<script src="js/splash.js?v=93"></script>
+<script src="js/splash.js?v=94"></script>
 <header><div class="lbtns"><button class="chartbtn" id="chartbtn">Stats</button><button class="viewbtn" id="viewbtn">Gallery</button></div><div class="htitle"><h1>ROLLING CREDITS</h1><div class="sub" id="sub"></div><div class="byline" id="byline"></div></div>
   <div class="hbtns"><a class="tmdbcred" href="https://www.themoviedb.org/" target="_blank" rel="noopener" title="This product uses the TMDB API but is not endorsed or certified by TMDB.">Powered by <b>TMDB</b></a><div class="hrow"><button class="penbtn" id="penbtn" title="Edit notes" aria-label="Edit notes"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button><button class="triviabtn" id="triviabtn">Games</button></div>
     <button class="recbtn" id="recbtn">Coming Attractions</button></div></header>
@@ -685,7 +685,7 @@
 <div class="shrhead"><span id="shrtitle">Share Rolling Credits</span><button class="close" id="shrclose" aria-label="Close">×</button></div>
 <div class="shrsub">Send friends and family a link to the site.</div>
 <div class="shrlink"><input id="shrurl" readonly aria-label="Link to the site"><button id="shrcopy">Copy link</button></div>
-<div class="shrbtns"><a id="shrtext" target="_top">Text it</a><a id="shremail" target="_top">Email it</a><a id="shrfb" target="_blank" rel="noopener">Facebook</a></div>
+<div class="shrbtns"><a id="shrtext" target="_top">Text it</a><a id="shremail" target="_top">Email it</a><a id="shrfb" target="_blank" rel="noopener" hidden style="display:none">Facebook</a></div>
 <div class="shrmsg" id="shrmsg" aria-live="polite"></div>
 </div></div>
 <button class="addpill" id="addbtn" style="display:none">+ Add a movie</button>
@@ -750,10 +750,9 @@ function detailHtml(m, id){
       + (m.locs && m.locs.length ? '<div class="dplaces"><span class="lbl">Filmed at:</span> ' + placesHtml(m) + ' <button class="dmapbtn" type="button" data-dm="' + id + '" aria-expanded="false">📍 Map</button><div class="dmap" hidden></div></div>' : '')
       + (m.review ? '<div class="mytake"><span class="lbl">My take:</span> '+esc(m.review)+'</div>' : '')
       + (m.priv ? '<div class="mypriv"><span class="lbl">Private:</span> '+esc(m.priv)+'</div>' : '')
-      + linksBox(m)
+      + linksBox(m).replace(/<\/div>$/, (window.rcRecBtn ? rcRecBtn(id) : '') + '</div>')
       + (EDIT_KEY ? '<button class="notebtn" data-note="'+id+'">'+'Edit rating &amp; notes'+'</button>'
         + '<button class="notebtn alt" data-fix="'+id+'">Wrong movie? Fix the match</button>' : '')
-    + (window.rcRecBtn ? rcRecBtn(id) : '')
     + '</div></div>';
 }
 
@@ -2780,7 +2779,7 @@ function shrPanel(){
 function shrClose(){ document.getElementById('shroverlay').classList.remove('open'); document.getElementById('shrbtn').focus(); }
 function shrOpen(){
   var phone = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
-  if (phone && navigator.share) {
+  if (false && phone && navigator.share) {
     try {
       navigator.share({ title:'Rolling Credits', text:SHARE_TEXT, url:SHARE_URL }).catch(function(err){ if (!err || err.name !== 'AbortError') shrPanel(); });
       return;
@@ -4294,7 +4293,7 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
     const tidOf = m => { if (/^\d+$/.test(String(m.tmdbId || m.id || ''))) return String(m.tmdbId || m.id);
       const L = LINKS[linkKey(m)]; return ((L && L.tmdb) || '').match(/\/movie\/(\d+)/) ? L.tmdb.match(/\/movie\/(\d+)/)[1] : ''; };
     let R = null;   // the movie being recommended
-    window.rcRecBtn = i => '<button type="button" class="rsharebtn" data-rshare="' + i + '">📨 Recommend to a friend</button>';
+    window.rcRecBtn = i => '<button type="button" class="rsharebtn" data-rshare="' + i + '">Share</button>';
     document.body.insertAdjacentHTML('beforeend', '<div class="overlay" id="rshoverlay"><div class="npanel rshpanel" role="dialog" aria-labelledby="rshtitle">'
       + '<div class="phead"><h2 id="rshtitle">Recommend to a friend</h2><button class="close" id="rshclose" aria-label="Close">×</button></div><div id="rshbody" class="rshbody"></div></div></div>');
     const shut = () => $('rshoverlay').classList.remove('open');
@@ -4333,7 +4332,8 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
     document.addEventListener('click', e => { const b = e.target.closest('[data-rshare]'); if (!b) return; e.stopPropagation(); const m = MOVIES[Number(b.dataset.rshare)]; if (m) recOpen(m); }, true);
     /* and under Coming Attractions / Recommendations details */
     const cad0 = cadOpen;
-    cadOpen = function (m) { cad0(m); const bx = document.querySelector('#cadbody .cadbtns'); if (bx) { bx.insertAdjacentHTML('beforeend', '<button type="button" class="rsharebtn" id="cadrsh">📨 Recommend</button>'); $('cadrsh').onclick = () => recOpen(m); } };
+    cadOpen = function (m) { cad0(m); const bx = document.querySelector('#cadbody .cadbtns'); if (bx) { const after = $('cadimdb') || bx.querySelector('.cadlink:last-of-type') || bx.querySelector('.trlbtn'), h = '<button type="button" class="cadlink rsharebtn" id="cadrsh">Share</button>';
+      if (after) after.insertAdjacentHTML('afterend', h); else bx.insertAdjacentHTML('afterbegin', h); $('cadrsh').onclick = () => recOpen(m); } };
 
     /* ---- receiving: ?rec=… (or one saved by the invite while they set up their own site) ---- */
     const q = new URLSearchParams(location.search);
@@ -4373,9 +4373,9 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
 
 </script>
 <div id="rcboot" class="rcboot"><div class="rcspin"></div><div id="rcbootmsg">Loading movies…</div></div>
-<script src="js/rcdata.js?v=93"></script>
-<script src="js/rcserver.js?v=93"></script>
-<script src="js/import.js?v=93"></script>
-<script src="js/setup.js?v=93"></script>
-<script src="js/boot.js?v=93"></script>
+<script src="js/rcdata.js?v=94"></script>
+<script src="js/rcserver.js?v=94"></script>
+<script src="js/import.js?v=94"></script>
+<script src="js/setup.js?v=94"></script>
+<script src="js/boot.js?v=94"></script>
 </body></html>

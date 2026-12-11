@@ -756,10 +756,10 @@ html.plainspin #spintitle .gct { font-family:inherit !important; font-weight:inh
 html.plainspin #bdspin { display:block; }
 
 /* v92 (b.html): Recommend to a friend (button at the bottom of movie details, the send panel, and the "X recommends" panel) */
-html.rct .rsharebtn { margin-top:12px; background:transparent; color:var(--ink); border:1.5px solid var(--bulb); border-radius:999px; padding:9px 16px; font:600 14px Inter, Arial, sans-serif; cursor:pointer; display:inline-flex; align-items:center; gap:6px; }
-html.rct .rsharebtn:hover { background:var(--bulb); color:#111; }
-html.rct .dtext .rsharebtn { display:flex; width:max-content; }
-html.rct .cadpanel .cadbtns > .rsharebtn { margin-top:0; }
+/* v94: a small Share chip beside IMDb / TMDB / Wikipedia (same size as them) */
+html.rct .links .rsharebtn { font:700 13px Inter, Arial, sans-serif; padding:7px 12px; border-radius:8px; background:transparent; color:var(--ink); border:1px solid #6A6A6E; cursor:pointer; line-height:normal; }
+html.rct .links .rsharebtn:hover { border-color:var(--bulb); }
+html.rct .cadpanel .cadbtns > .cadlink.rsharebtn { background:transparent !important; color:var(--ink) !important; cursor:pointer; font-family:Inter, Arial, sans-serif; }
 html.rct .rshpanel { max-width:460px; }
 html.rct .rshbody { padding:16px 18px 20px; overflow:auto; }
 html.rct .rshtop { display:flex; gap:14px; align-items:flex-start; margin-bottom:14px; }
