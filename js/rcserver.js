@@ -14,24 +14,28 @@
   /* TMDB limits how fast one address can ask, and the relay shares its address with other sites, so it often answers
      429 "Too many requests". All TMDB calls go through one gate: at most 2 at a time, spaced out, and when TMDB says
      slow down, everything pauses for a few seconds and the call is tried again (up to 6 times). */
-  const GATE = { busy: 0, next: 0, q: [] };
+  /* Two lanes. Front = something the person just clicked (wheel, links, actor card, details): it always goes first,
+     background lookups wait while any front call is queued or running, and a background slow-down doesn't hold it up. */
+  const GATE = { busy: 0, next: 0, bgNext: 0, q: [], fq: [], fbusy: 0 };
   function gateRun() {
-    while (GATE.busy < 2 && GATE.q.length) {
-      const now = Date.now();
-      if (now < GATE.next) { clearTimeout(GATE.t); GATE.t = setTimeout(gateRun, GATE.next - now); return; }
-      GATE.next = now + 150; GATE.busy++;
-      const job = GATE.q.shift();
-      job().finally(() => { GATE.busy--; gateRun(); });
+    while (GATE.busy < 2 && (GATE.fq.length || GATE.q.length)) {
+      const now = Date.now(), front = GATE.fq.length > 0;
+      if (!front && GATE.fbusy) return;
+      const at = front ? GATE.next : Math.max(GATE.next, GATE.bgNext);
+      if (now < at) { clearTimeout(GATE.t); GATE.t = setTimeout(gateRun, at - now); return; }
+      GATE.next = now + 150; GATE.busy++; if (front) GATE.fbusy++;
+      const job = (front ? GATE.fq : GATE.q).shift();
+      job().finally(() => { GATE.busy--; if (front) GATE.fbusy--; gateRun(); });
     }
   }
-  /* front = something the person just clicked (links, actor card, details): it jumps ahead of the background poster lookups */
-  const gated = (fn, front) => new Promise((res, rej) => { GATE.q[front ? 'unshift' : 'push'](() => fn().then(res, rej)); gateRun(); });
+  const gated = (fn, front) => new Promise((res, rej) => { (front ? GATE.fq : GATE.q).push(() => fn().then(res, rej)); gateRun(); });
   function tm(path, tries, front) {
     tries = tries || 0;
     return tm1(path, front).catch(e => {
       if (tries >= 6 || !/TMDB (429|5\d\d)|reach TMDB|didn’t answer/.test(e.message)) throw e;
-      const pause = Math.min(20000, 2000 * Math.pow(2, tries)) + Math.random() * 1000;
-      if (/429/.test(e.message)) GATE.next = Math.max(GATE.next, Date.now() + pause);   // everyone waits, not just this call
+      /* a clicked call retries quickly; background lookups back off hard so they leave room for it */
+      const pause = front ? 700 + 500 * tries + Math.random() * 300 : Math.min(20000, 2000 * Math.pow(2, tries)) + Math.random() * 1000;
+      if (/429/.test(e.message) && !front) GATE.bgNext = Math.max(GATE.bgNext, Date.now() + pause);
       return wait(pause).then(() => tm(path, tries + 1, front));
     });
   }
@@ -181,8 +185,8 @@
     const y = parseInt(year, 10) || 0; if (!y) return false;
     return T.list.some(w => w.y && Math.abs(w.y - y) <= 1 && w.t.length >= 6 && t.length >= 6 && (t.startsWith(w.t) || w.t.startsWith(t)));
   }
-  async function info(id) {
-    const m = await tmSafe('/movie/' + id + '?append_to_response=credits'); if (!m) return null;
+  async function info(id, front) {
+    const m = await tm('/movie/' + id + '?append_to_response=credits', 0, front).catch(() => null); if (!m) return null;
     const crew = (m.credits && m.credits.crew) || [], cast = ((m.credits && m.credits.cast) || []).sort((a, b) => a.order - b.order).map(c => c.name);
     return { id, title: m.title, year: (m.release_date || '').slice(0, 4), directors: crew.filter(c => c.job === 'Director').map(c => c.name),
       dps: [...new Set(crew.filter(c => c.job === 'Director of Photography').map(c => c.name))], cast: cast.slice(0, 12), genres: genresOf(m),
@@ -409,8 +413,7 @@
         const c = (d.results || []).filter(r => r.poster_path && !inWatch.has(String(r.id)) && !skipped.has(String(r.id)) && !isWatched(T, r.title, (r.release_date || '').slice(0, 4)));
         if (!c.length) continue;
         const r = c[Math.floor(Math.random() * c.length)];
-        await tm('/movie/' + r.id + '?append_to_response=credits', 0, true).catch(() => null);
-        const i = await info(r.id); if (!i) continue;
+        const i = await info(r.id, true); if (!i) continue;
         const p = predict(T, i);
         return JSON.stringify({ id: String(r.id), title: i.title, year: i.year, director: i.directors.join(', '), genre: i.genres.join(', '), runtime: i.runtime,
           poster: String(i.poster || '').replace('/w185/', '/w342/'), overview: i.overview, pred: p.pred, why: p.why, votes: r.vote_count, rating: r.vote_average, lang: i.lang,
