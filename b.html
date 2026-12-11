@@ -2942,6 +2942,16 @@ function gridRetry(list){
   setTimeout(() => { list.forEach(m => { m.asked = false; }); if (GRID) gridFetch(); }, 8000 * list[0].tries);
 }
 
+/* ---- v28: a movie's IMDb and TMDB links show right away from the sheet (TMDB ID and IMDb columns); the TMDB lookup only adds the poster and the exact Wikipedia page ---- */
+function linksBox(m){
+  const L = LINKS[linkKey(m)] || {};
+  const tid = /^[0-9]+$/.test(String(m.tmdbId || '')) ? m.tmdbId : '', im = String(m.imdb || '').match(/tt\d+/);
+  const imdb = L.imdb || (im ? 'https://www.imdb.com/title/' + im[0] + '/' : ''), tmdb = L.tmdb || (tid ? 'https://www.themoviedb.org/movie/' + tid : '');
+  const wiki = L.wiki || 'https://en.wikipedia.org/w/index.php?search=' + encodeURIComponent(m.title + ' ' + (m.year || '') + ' film');
+  const a = (href, cls, txt) => '<a class="' + cls + '" href="' + esc(href) + '" target="_blank" rel="noopener">' + txt + ' ↗</a>';
+  return '<div class="links">' + (imdb ? a(imdb, 'l-imdb', 'IMDb') : '') + (tmdb ? a(tmdb, 'l-tmdb', 'TMDB') : '') + a(wiki, 'l-wiki', 'Wikipedia') + '</div>';
+}
+
 /* ---- Person card (v8): clicking a name, or searching for one, shows their TMDB headshot and links to IMDb, TMDB and Wikipedia
    above the list. Light on TMDB: one search + one external-ids call per person, remembered on this device (rc_people). ---- */
 /* every name in a movie's details can be clicked now (the small count still only shows when they're in more than one) */

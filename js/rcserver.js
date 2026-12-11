@@ -24,28 +24,29 @@
       job().finally(() => { GATE.busy--; gateRun(); });
     }
   }
-  const gated = fn => new Promise((res, rej) => { GATE.q.push(() => fn().then(res, rej)); gateRun(); });
-  function tm(path, tries) {
+  /* front = something the person just clicked (links, actor card, details): it jumps ahead of the background poster lookups */
+  const gated = (fn, front) => new Promise((res, rej) => { GATE.q[front ? 'unshift' : 'push'](() => fn().then(res, rej)); gateRun(); });
+  function tm(path, tries, front) {
     tries = tries || 0;
-    return tm1(path).catch(e => {
+    return tm1(path, front).catch(e => {
       if (tries >= 6 || !/TMDB (429|5\d\d)|reach TMDB|didn’t answer/.test(e.message)) throw e;
       const pause = Math.min(20000, 2000 * Math.pow(2, tries)) + Math.random() * 1000;
       if (/429/.test(e.message)) GATE.next = Math.max(GATE.next, Date.now() + pause);   // everyone waits, not just this call
-      return wait(pause).then(() => tm(path, tries + 1));
+      return wait(pause).then(() => tm(path, tries + 1, front));
     });
   }
-  function tm1(path) {
+  function tm1(path, front) {
     if (mem[path]) return mem[path];
     const p = gated(() => {
       const ac = new AbortController(), t = setTimeout(() => ac.abort(), 15000);
       return fetch(TM + path, { signal: ac.signal }).then(r => { clearTimeout(t); return r.ok ? r.json() : (r.status === 404 ? null : Promise.reject(new Error('TMDB ' + r.status))); },
         e => { clearTimeout(t); throw new Error(e && e.name === 'AbortError' ? 'TMDB didn’t answer. Try again.' : 'Couldn’t reach TMDB. Check your connection.'); });
-    });
+    }, front);
     mem[path] = p; p.catch(() => { delete mem[path]; });
     return p;
   }
   const tmSafe = p => tm(p).catch(() => null);
-  S.tm = p => tm(p);   // for the page's person card (src/person.js)
+  S.tm = p => tm(p, 0, true);   // for the page's person card (src/person.js)
   const yearOf = m => parseInt(String((m && m.release_date) || ''), 10) || '';
   const plainTitle = t => String(t || '').replace(/\s*\(\d{4}\)\s*$/, '').trim();
   const titleKey = t => String(t || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase()
@@ -270,7 +271,7 @@
       const out = { poster: '', tmdb: '', imdb: '', wiki: '' };
       try {
         const id = /^[0-9]+$/.test(String(tid || '')) ? Number(tid) : await findId(title, year);
-        if (id) { const m = await tm('/movie/' + id + '?append_to_response=external_ids'), x = (m && m.external_ids) || {};
+        if (id) { const m = await tm('/movie/' + id + '?append_to_response=external_ids', 0, true), x = (m && m.external_ids) || {};
           out.tmdb = 'https://www.themoviedb.org/movie/' + id; if (m && m.poster_path) out.poster = IMG + 'w342' + m.poster_path;
           if ((m && m.imdb_id) || x.imdb_id) out.imdb = 'https://www.imdb.com/title/' + (m.imdb_id || x.imdb_id) + '/';
           if (x.wikidata_id) out.wiki = 'https://www.wikidata.org/wiki/Special:GoToLinkedPage/enwiki/' + x.wikidata_id; }
