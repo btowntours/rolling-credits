@@ -3622,7 +3622,7 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
       const ring = list.slice(); while (ring.length < 6) ring.push(...list); ring.length = Math.min(ring.length, 12);
       $('ringm').innerHTML = ringSvg('m', ring.map(m => ringTitle(m.title)));
       const mi = Math.floor(Math.random() * ring.length), pick = ring[mi];
-      spinStatus(ring.length + ' movies on the outer ring. Spinning…');
+      spinStatus(ring.length + ' movies on the outer ring' + ({ lang: ' (no ' + (lang ? lang[1] : '') + ' ones, so any language)', floor: ' (that slice is thin, so lesser-known picks too)', decade: ' (you’ve seen that decade’s, so any decade)' }[L.relaxed] || '') + '. Spinning…');
       const infoP = gs('spinInfo', pick.id).then(JSON.parse); infoP.catch(() => {});
       await turnRing('m', mi, ring.length, 3000);
       spinStatus('It landed on ' + pick.title + (pick.year ? ' (' + pick.year + ')' : '') + '…');

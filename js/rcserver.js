@@ -32,7 +32,7 @@
   function tm(path, tries, front) {
     tries = tries || 0;
     return tm1(path, front).catch(e => {
-      if (tries >= 6 || !/TMDB (429|5\d\d)|reach TMDB|didn’t answer/.test(e.message)) throw e;
+      if (tries >= (front ? 3 : 6) || !/TMDB (429|5\d\d)|reach TMDB|didn’t answer/.test(e.message)) throw e;
       /* a clicked call retries quickly; background lookups back off hard so they leave room for it */
       const pause = front ? 700 + 500 * tries + Math.random() * 300 : Math.min(20000, 2000 * Math.pow(2, tries)) + Math.random() * 1000;
       if (/429/.test(e.message) && !front) GATE.bgNext = Math.max(GATE.bgNext, Date.now() + pause);
@@ -404,21 +404,29 @@
       if (/^\d+$/.test(String(o.genre || ''))) base.push('with_genres=' + o.genre);
       const dec = parseInt(o.decade, 10); if (dec) base.push('primary_release_date.gte=' + dec + '-01-01', 'primary_release_date.lte=' + (dec + 9) + '-12-31');
       if (/^[a-z]{2}$/.test(String(o.lang || ''))) base.push('with_original_language=' + o.lang);
-      const tries = [base, base.filter(x => !/original_language/.test(x)), base.filter(x => !/original_language|release_date/.test(x))];
-      for (const q of tries) {
+      /* if the slice is thin (or you've seen it all), loosen one thing at a time: language, then the obscurity floor, then no floor, then the decade */
+      const noLang = base.filter(x => !/original_language/.test(x)), noFloor = x => !/vote_(count|average)/.test(x);
+      const tries = [[base, ''], [noLang, 'lang'], [noLang.filter(noFloor).concat('vote_count.gte=25', 'vote_average.gte=5.8'), 'floor'],
+        [noLang.filter(noFloor).concat('vote_count.gte=5'), 'floor'], [noLang.filter(x => !/release_date/.test(x)), 'decade']];
+      const seenQ = new Set();
+      for (const [q, why] of tries) {
+        const key = q.join('&'); if (seenQ.has(key)) continue; seenQ.add(key);
         const sort = ['popularity.desc', 'vote_average.desc', 'primary_release_date.desc', 'vote_count.desc', 'revenue.desc'][Math.floor(Math.random() * 5)];
         const qs = '/discover/movie?' + q.concat('sort_by=' + sort).join('&');
-        const first = await tm(qs + '&page=1', 0, true).catch(() => null);
+        /* a TMDB error stops the spin right away with a clear message, instead of grinding through every step */
+        const busy = () => { throw new Error('TMDB is busy right now and didn’t answer. Give it a few seconds and spin again.'); };
+        const first = await tm(qs + '&page=1', 0, true).catch(busy);
         if (!first || !first.total_results) continue;
+        const ok = r => r.poster_path && !inWatch.has(String(r.id)) && !skipped.has(String(r.id)) && !isWatched(T, r.title, (r.release_date || '').slice(0, 4));
         const pg = 1 + Math.floor(Math.random() * Math.min(first.total_pages || 1, 500));
-        const d = pg === 1 ? first : (await tm(qs + '&page=' + pg, 0, true).catch(() => null)) || first;
-        const c = (d.results || []).filter(r => r.poster_path && !inWatch.has(String(r.id)) && !skipped.has(String(r.id)) && !isWatched(T, r.title, (r.release_date || '').slice(0, 4)));
+        const d = pg === 1 ? first : await tm(qs + '&page=' + pg, 0, true).catch(busy);
+        let c = ((d && d.results) || []).filter(ok); if (!c.length && d !== first) c = (first.results || []).filter(ok);
         if (!c.length) continue;
         for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [c[i], c[j]] = [c[j], c[i]]; }
-        return JSON.stringify({ relaxed: q === base ? '' : (q === tries[1] ? 'lang' : 'decade'),
+        return JSON.stringify({ relaxed: why,
           list: c.slice(0, 12).map(r => ({ id: String(r.id), title: r.title, year: (r.release_date || '').slice(0, 4), votes: r.vote_count, rating: r.vote_average })) });
       }
-      throw new Error('The wheel came up empty. Give it another spin.');
+      throw new Error('You’ve seen everything TMDB has in that slice. Spin again.');
     },
     async spinInfo(id) {
       const i = await info(String(id), true); if (!i) throw new Error('TMDB didn’t answer. Try again.');
