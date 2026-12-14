@@ -110,11 +110,10 @@
     if (!id || q.has('setup') || q.has('nointro')) return;
     /* v105 (b.html only until "push it"): the poster wall is the new default, and Daniel's test page switches to it once */
     if (window.RC_TEST && !g('rc_intro105')) { put('rc_intro105', 1); put('rc_intro', 'posters'); }
-    const kind = g('rc_intro') || (window.RC_TEST ? 'posters' : 'curtains');
+    const kind = g('rc_intro') || 'posters';
     if (kind === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const d = new Date(), day = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
-    /* v107 (Daniel): on b.html it plays on every visit (tap to skip; Off in Settings). The main page keeps once a day until "push it". */
-    if (!window.RC_TEST) { if (g('rc_splash') === day) return; put('rc_splash', day); }
+    /* v107 (Daniel): it plays on every visit (tap to skip; Off in Settings). Main too since v109 went live. */
     play(kind, (g('rc_titles') || {})[id] || '');
   } catch (e) {}
 })();
