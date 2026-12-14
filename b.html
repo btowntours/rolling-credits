@@ -9,9 +9,9 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#0E0E0F">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="css/phone.css?v=99">
-<link rel="stylesheet" href="css/b.css?v=99">
-<script>window.RC_TEST = true; document.documentElement.classList.add("rct"); window.RC_B = true; window.RC_BUILD = '99'; document.documentElement.classList.add("rcb");</script>
+<link rel="stylesheet" href="css/phone.css?v=100">
+<link rel="stylesheet" href="css/b.css?v=100">
+<script>window.RC_TEST = true; document.documentElement.classList.add("rct"); window.RC_B = true; window.RC_BUILD = '100'; document.documentElement.classList.add("rcb");</script>
 
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -598,7 +598,7 @@
   .hsp { display:inline-block; width:.9em; }
 </style></head>
 <body>
-<script src="js/splash.js?v=99"></script>
+<script src="js/splash.js?v=100"></script>
 <header><div class="lbtns"><button class="chartbtn" id="chartbtn">Stats</button><button class="viewbtn" id="viewbtn">Gallery</button></div><div class="htitle"><h1>ROLLING CREDITS</h1><div class="sub" id="sub"></div><div class="byline" id="byline"></div></div>
   <div class="hbtns"><a class="tmdbcred" href="https://www.themoviedb.org/" target="_blank" rel="noopener" title="This product uses the TMDB API but is not endorsed or certified by TMDB.">Powered by <b>TMDB</b></a><div class="hrow"><button class="penbtn" id="penbtn" title="Edit notes" aria-label="Edit notes"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button><button class="triviabtn" id="triviabtn">Games</button></div>
     <button class="recbtn" id="recbtn">Coming Attractions</button></div></header>
@@ -3281,7 +3281,7 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
   });
   ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => ab.addEventListener(t, () => clearTimeout(lpT)));
   ab.addEventListener('contextmenu', e => e.preventDefault());
-  ab.onclick = () => { if (lpDone) { lpDone = false; return; } EDIT_KEY ? openWhere() : openPw(); };
+  ab.onclick = () => { if (lpDone) { lpDone = false; return; } EDIT_KEY ? (window.rcLookupAdd ? rcLookupAdd() : openWhere()) : openPw(); };   // v100: tap = search any movie first (src/lookup.js)
 
   /* ---- Coming Attractions as its own tab beside Watched (Daniel, Dec 10: "if I don't like it, we can always change it") ----
      The Coming Attractions panel shows in the page instead of popping up; Watched is the normal list/gallery. */
@@ -4444,6 +4444,7 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
     }
   }
 
+  window.rcCadOpen = m => cadOpen(m);   // v100: src/lookup.js opens any TMDB movie in this details panel
 })();
 
 
@@ -4599,11 +4600,139 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
   if (ON.size) setTimeout(load, 4000);   // after the page and its posters have settled
 })();
 
+
+/* ---- v100 (Daniel, Dec 14): look up ANY movie, like his own IMDb, then add it.
+   1. Typing in the search box shows a line above the list: "Search all movies for “heat”". It only asks TMDB when tapped (Daniel's pick: saves TMDB calls).
+   2. Results (posters) open the same details panel as Coming Attractions (cadOpen in watch.js, exposed as window.rcCadOpen).
+      The details say if it's already on a list ("You watched this Mar 3, 2025 and gave it 8").
+   3. Owner gets "Add to Watched" (the usual date / rating / notes form) and "Add to Coming Attractions" (the usual note form).
+   4. + Add a movie (tap) opens this search instead of "Where does it go?". Press and hold still goes straight to Watched (Daniel: keep it).
+   Everyone can look up (visitors too); only the owner sees the Add buttons. ---- */
+(function lookupAny(){
+  const $ = id => document.getElementById(id);
+  if (!window.rcCadOpen) return;
+  const st = document.createElement('style');
+  st.textContent = '#lkoverlay { z-index:12; }'
+    + '.lkline { margin:10px 10px; }'
+    + '@media (min-width:761px) { .lkline { margin:12px 22px; } }'
+    + '.cards > .lkline { grid-column:1 / -1; margin:0 0 4px; }'
+    + '.lkline[hidden] { display:none; }'
+    + '.lkline button { width:100%; text-align:left; background:transparent; color:var(--ink); border:1px dashed #48484C; border-radius:10px; padding:10px 14px; font:inherit; font-size:15px; cursor:pointer; }'
+    + '.lkline button:hover, .lkline button:focus-visible { border-color:var(--bulb); color:var(--bulb); outline:none; }'
+    + '.lkline b { font-weight:700; }'
+    + '.lkhint { color:var(--muted); font-size:13px; }'
+    + '.lkon { margin-top:10px; padding:8px 12px; border-radius:10px; background:var(--panel2,#262628); font-size:14px; }'
+    + '.lkadd { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }'
+    + '.lkadd .skipbtn { margin:0; flex:1 1 0; min-height:40px; font-size:14px; }';
+  document.head.appendChild(st);
+
+  /* ---- 1. the line under the search box ---- */
+  const line = document.createElement('div'); line.className = 'lkline'; line.id = 'lkline'; line.hidden = true;
+  line.innerHTML = '<button type="button" id="lkgo"></button>';
+  const go = line.firstChild;
+  const qv = () => ($('q').value || '').trim();
+  function placeLine(){
+    const q = qv(), special = /^(language:|filmed at:)/i.test(q);
+    line.hidden = q.length < 2 || special;
+    if (line.hidden) return;
+    go.innerHTML = '🔎 <b>Search all movies for “' + esc(q) + '”</b>';
+    if (window.RC_CA_ON) { const c = $('cards'); if (c.firstElementChild !== line) c.prepend(line); return; }   // CA: first row of its own list
+    const t = document.querySelector('table'); if (t && line.nextElementSibling !== t) t.before(line);
+  }
+  const r0 = render; render = function () { r0.apply(this, arguments); placeLine(); };
+  const rr0 = renderRecs; renderRecs = function () { rr0.apply(this, arguments); placeLine(); };
+  $('q').addEventListener('input', placeLine);
+  line.addEventListener('click', e => { if (e.target.closest('#lkgo')) lkOpen(qv(), false); });
+
+  /* ---- 2. the results panel ---- */
+  document.body.insertAdjacentHTML('beforeend', '<div class="overlay" id="lkoverlay"><div class="npanel addpanel" role="dialog" aria-labelledby="lktitle">'
+    + '<div class="phead"><h2 id="lktitle">Search all movies</h2><button class="close" id="lkclose" aria-label="Close">×</button></div><div class="addbody" id="lkbody"></div></div></div>');
+  let LK = { q: '', year: '', results: [], msg: '', add: false, seq: 0 };
+  const lkShut = () => $('lkoverlay').classList.remove('open');
+  $('lkoverlay').addEventListener('click', e => { if (e.target.id === 'lkoverlay' || e.target.id === 'lkclose') lkShut(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('lkoverlay').classList.contains('open') && !$('cadoverlay').classList.contains('open')) lkShut(); }, true);
+  function lkRender(){
+    $('lktitle').textContent = LK.add ? 'Add a movie' : 'Search all movies';
+    let h = '<div class="lgrow"><input id="lkq" placeholder="Movie title" maxlength="120" value="' + esc(LK.q) + '">'
+      + '<input id="lky" placeholder="Year" inputmode="numeric" maxlength="4" value="' + esc(LK.year) + '">'
+      + '<button class="skipbtn on" id="lksearch">Search</button></div>';
+    if (LK.add && !LK.results.length && !LK.msg) h += '<div class="lkhint">Type a title and tap Search. Tap a movie to see its details, then add it to Watched or Coming Attractions.'
+      + '<br>Tip: press and hold <b>+ Add a movie</b> to go straight to Watched.</div>';
+    if (LK.results.length) h += '<div class="lkhint">Tap a movie for its details.</div>' + LK.results.map((r, i) => pickRow(r, 'data-lkpick="' + i + '"')).join('');
+    if (LK.msg) h += '<div class="lgmsg">' + esc(LK.msg) + '</div>';
+    $('lkbody').innerHTML = h;
+  }
+  function lkSearch(){
+    const q = $('lkq'), y = $('lky');
+    if (q) { LK.q = q.value.trim(); LK.year = y.value.trim(); }
+    if (!LK.q) { LK.msg = 'Type a title first.'; lkRender(); return; }
+    const seq = ++LK.seq;
+    LK.results = []; LK.msg = 'Searching…'; lkRender();
+    google.script.run.withSuccessHandler(json => {
+      if (seq !== LK.seq) return;
+      try { LK.results = JSON.parse(json) || []; } catch (e) { LK.results = []; }
+      LK.msg = LK.results.length ? '' : 'No movies found. Try a shorter title or leave out the year.'; lkRender();
+    }).withFailureHandler(err => { if (seq !== LK.seq) return; LK.msg = 'Couldn’t search right now: ' + ((err && err.message) || 'try again'); lkRender(); })
+      .searchMovies(LK.q, LK.year);
+  }
+  function lkOpen(q, add){
+    LK = { q: q || '', year: '', results: [], msg: '', add: !!add, seq: LK.seq + 1 };
+    lkRender(); $('lkoverlay').classList.add('open');
+    if (LK.q) lkSearch(); else setTimeout(() => { const i = $('lkq'); if (i) i.focus(); }, 50);
+  }
+  $('lkbody').addEventListener('click', e => {
+    if (e.target.closest('#lksearch')) return lkSearch();
+    const p = e.target.closest('[data-lkpick]'); if (p) showMovie(LK.results[Number(p.dataset.lkpick)]);
+  });
+  $('lkbody').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.target.id === 'lkq' || e.target.id === 'lky')) { e.preventDefault(); lkSearch(); } });
+
+  /* ---- 3. details: already on a list? + the Add buttons ---- */
+  const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const same = (id, title, year) => x => (x.id != null && String(x.id) === String(id)) || (x.tmdbId != null && String(x.tmdbId) === String(id))
+    || (norm(x.title) === norm(title) && (!year || !x.year || String(x.year) === String(year)));
+  let LK_M = null;
+  function showMovie(r){
+    if (!r) return;
+    const ca = (RECS.folder || []).find(same(r.id, r.title, r.year));
+    if (ca) { LK_M = null; return rcCadOpen(ca); }   // already on Coming Attractions: open its own details (Watched it / Remove …)
+    const m = { id: String(r.id), title: r.title, year: r.year, director: r.director, poster: r.poster, overview: r.overview, lookup: true };
+    LK_M = m; rcCadOpen(m);
+  }
+  const cad0 = window.rcCadOpen;
+  window.rcCadOpen = function (m) {
+    cad0(m);
+    const box = document.querySelector('#cadbody .cadinfo'); if (!box) return;
+    const seen = MOVIES.filter(same(m.id, m.title, m.year)).sort((a, b) => (b.date || 0) - (a.date || 0));
+    const onCA = !m.row && (RECS.folder || []).some(same(m.id, m.title, m.year));
+    let h = '';
+    if (seen.length) {
+      const w = seen[0], sc = w.score != null && w.score !== '' ? ' and gave it ' + scoreText(w.score) : '';
+      h += '<div class="lkon">✓ You watched this ' + (w.dateText ? 'on ' + esc(w.dateText) : '') + sc + (seen.length > 1 ? ' (' + seen.length + ' times)' : '') + '.</div>';
+    } else if (onCA) h += '<div class="lkon">✓ On your Coming Attractions list.</div>';
+    if (m.lookup && EDIT_KEY && /^\d+$/.test(String(m.id))) {
+      h += '<div class="lkadd"><button type="button" class="skipbtn on" data-lkto="add">' + (seen.length ? 'Watched it again' : 'Add to Watched') + '</button>'
+        + (onCA ? '' : '<button type="button" class="skipbtn on" data-lkto="watch">Add to Coming Attractions</button>') + '</div>';
+    }
+    if (h) box.insertAdjacentHTML('beforeend', h);
+  };
+  $('cadbody').addEventListener('click', e => {
+    const b = e.target.closest('[data-lkto]'); if (!b || !LK_M) return;
+    const m = LK_M;
+    $('cadoverlay').classList.remove('open'); lkShut();
+    AD = { mode: b.dataset.lkto, q: m.title, year: String(m.year || ''), results: [], msg: '', busy: false,
+      picked: { id: Number(m.id), title: m.title, year: m.year, director: m.director, poster: m.poster, overview: String(m.overview || '').slice(0, 220) } };
+    renderAdd(); $('addoverlay').classList.add('open');
+  });
+
+  /* ---- 4. + Add a movie (tap) opens the search; watch.js calls this ---- */
+  window.rcLookupAdd = () => lkOpen('', true);
+})();
+
 </script>
 <div id="rcboot" class="rcboot"><div class="rcspin"></div><div id="rcbootmsg">Loading movies…</div></div>
-<script src="js/rcdata.js?v=99"></script>
-<script src="js/rcserver.js?v=99"></script>
-<script src="js/import.js?v=99"></script>
-<script src="js/setup.js?v=99"></script>
-<script src="js/boot.js?v=99"></script>
+<script src="js/rcdata.js?v=100"></script>
+<script src="js/rcserver.js?v=100"></script>
+<script src="js/import.js?v=100"></script>
+<script src="js/setup.js?v=100"></script>
+<script src="js/boot.js?v=100"></script>
 </body></html>
