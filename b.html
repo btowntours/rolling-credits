@@ -9,9 +9,9 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#0E0E0F">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="css/phone.css?v=109">
-<link rel="stylesheet" href="css/b.css?v=109">
-<script>window.RC_TEST = true; document.documentElement.classList.add("rct"); window.RC_B = true; window.RC_BUILD = '109'; document.documentElement.classList.add("rcb");</script>
+<link rel="stylesheet" href="css/phone.css?v=110">
+<link rel="stylesheet" href="css/b.css?v=110">
+<script>window.RC_TEST = true; document.documentElement.classList.add("rct"); window.RC_B = true; window.RC_BUILD = '110'; document.documentElement.classList.add("rcb");</script>
 
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -598,7 +598,7 @@
   .hsp { display:inline-block; width:.9em; }
 </style></head>
 <body>
-<script src="js/splash.js?v=109"></script>
+<script src="js/splash.js?v=110"></script>
 <header><div class="lbtns"><button class="chartbtn" id="chartbtn">Stats</button><button class="viewbtn" id="viewbtn">Gallery</button></div><div class="htitle"><h1>ROLLING CREDITS</h1><div class="sub" id="sub"></div><div class="byline" id="byline"></div></div>
   <div class="hbtns"><a class="tmdbcred" href="https://www.themoviedb.org/" target="_blank" rel="noopener" title="This product uses the TMDB API but is not endorsed or certified by TMDB.">Powered by <b>TMDB</b></a><div class="hrow"><button class="penbtn" id="penbtn" title="Edit notes" aria-label="Edit notes"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button><button class="triviabtn" id="triviabtn">Games</button></div>
     <button class="recbtn" id="recbtn">Coming Attractions</button></div></header>
@@ -5498,11 +5498,200 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
   if (window.RCSPL && RCSPL.savePosters) setTimeout(() => RCSPL.savePosters(), 1500);   // v105: the opening poster wall uses these next time
 })();
 
+
+/* ---- v110 (Daniel, Dec 14): character photos. In a movie's details, hover a cast name (PC) or press and hold it (phone):
+   a small card shows the character as they look in the movie, taken from the movie's Fandom fan wiki,
+   or the actor's TMDB headshot when no wiki has one.
+   How the wiki is found: TMDB gives the movie's Wikidata id; Wikidata lists the movie's fan wikis (P4073 / P6262),
+   or those of its series / franchise / source (P179, P8345, P144). Then each wiki (at most 3) is searched for the character,
+   first together with the actor's name (picks the right version, e.g. Nolan's Joker), then alone (exact name only).
+   Light on everyone: nothing runs until a name is hovered for 0.3 s; one TMDB call per movie; everything is remembered on this device (rc_chars). ---- */
+(() => {
+  let ST = {}; try { ST = JSON.parse(localStorage.getItem('rc_chars') || '{}') || {}; } catch (e) {}
+  const stSave = () => { try { const ks = Object.keys(ST); if (ks.length > 600) ks.slice(0, ks.length - 600).forEach(k => delete ST[k]); localStorage.setItem('rc_chars', JSON.stringify(ST)); } catch (e) {} };
+  const busy = {};
+  const once = (k, f) => busy[k] || (busy[k] = f().finally(() => { delete busy[k]; }));
+  const tm = p => (window.RCS && RCS.tm) ? RCS.tm(p) : Promise.reject(new Error('no TMDB'));
+  const norm = s => String(s || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+  const nThe = s => norm(s).replace(/^the /, '');
+  /* wikis that cover everything (dubbing lists, logos, tropes…), never a movie's own characters */
+  const GENERIC = new Set(['movies', 'dubdb', 'logos', 'closinglogos', 'tropedia', 'animation', 'films', 'to-hollywood-and-beyond', 'mst3k', 'fictionalfighters', 'superfriends',
+    'vsbattles', 'villains', 'hero', 'heroes', 'dubbing', 'voiceacting', 'behindthevoiceactors', 'soundeffects', 'listofdeaths', 'awards', 'cartoons', 'filmguide', 'parody', 'crossover', 'aliens', 'monster', 'monsters']);
+
+  /* ---- the movie: its cast (name, character, TMDB id, headshot) and its fan wikis ---- */
+  async function wikisFor(wd){
+    if (!wd) return [];
+    const get = ids => fetch('https://www.wikidata.org/w/api.php?action=wbgetentities&ids=' + ids.join('|') + '&props=claims&format=json&origin=*').then(r => r.json()).then(j => j.entities || {});
+    const vals = (c, p) => ((c && c[p]) || []).map(v => v.mainsnak && v.mainsnak.datavalue && v.mainsnak.datavalue.value).filter(Boolean);
+    const names = c => vals(c, 'P4073').concat(vals(c, 'P6262').map(s => String(s).split(':')[0]));
+    const e = await get([wd]), c = (e[wd] || {}).claims || {};
+    let list = names(c);
+    const up = vals(c, 'P179').concat(vals(c, 'P8345'), vals(c, 'P144')).map(v => v.id).filter(Boolean).slice(0, 8);
+    if (up.length) { const e2 = await get(up).catch(() => ({})); Object.values(e2).forEach(x => { list = list.concat(names(x.claims)); }); }
+    const seen = new Set();
+    return list.map(String).filter(w => /^[a-z0-9-]+$/.test(w) && !GENERIC.has(w) && !seen.has(w) && seen.add(w)).slice(0, 3);   // English wikis only ("fr.disney" has a dot)
+  }
+  function movieInfo(tid){
+    const k = 'm' + tid, have = ST[k];
+    if (have && Date.now() - have.t < 30 * 864e5) return Promise.resolve(have);
+    return once(k, async () => {
+      const d = await tm('/movie/' + tid + '?append_to_response=credits,external_ids');
+      const cast = ((d && d.credits && d.credits.cast) || []).slice(0, 30).map(p => [p.name, p.character || '', p.id, p.profile_path || '']);
+      const wd = d && d.external_ids && d.external_ids.wikidata_id;
+      const wikis = await wikisFor(wd).catch(() => []);
+      const M = { t: Date.now(), title: (d && d.title) || '', cast, wikis };
+      ST[k] = M; stSave(); return M;
+    });
+  }
+  /* Watched movies: the matched TMDB id, or a title + year search if the row was never matched */
+  function watchedTid(m){
+    if (/^\d+$/.test(String(m.tmdbId || ''))) return Promise.resolve(String(m.tmdbId));
+    const k = 's' + norm(m.title) + '|' + (m.year || '');
+    if (ST[k] !== undefined) return Promise.resolve(ST[k]);
+    return once(k, async () => {
+      const s = await tm('/search/movie?query=' + encodeURIComponent(m.title) + (m.year ? '&year=' + m.year : ''));
+      const r = (s && s.results && s.results[0]) || null;
+      ST[k] = r ? String(r.id) : ''; stSave(); return ST[k];
+    });
+  }
+
+  /* ---- the character's page on a fan wiki ---- */
+  function parts(ch){
+    return String(ch || '').replace(/\((?:voice|uncredited|archive|singing|credit)[^)]*\)/gi, '').split(/\s*\/\s*|\s*;\s*|\s+aka\s+|\s+a\.k\.a\.\s+/i)
+      .map(s => s.replace(/["“”]/g, '').trim()).filter(s => s && !/^(him|her|them)sel(f|ves)$|^self$|^narrator$/i.test(s));
+  }
+  /* loose = the actor was part of the search, so "Joker" may stand for "The Joker" or "Kris" for "Kris Williams" */
+  function fits(title, ps, actor, film, loose){
+    if (title.indexOf('/') >= 0) return false;   // gallery pages and alternate versions
+    const pm = title.match(/\s*\(([^)]*)\)\s*$/), paren = pm ? pm[1] : '', base = nThe(pm ? title.slice(0, pm.index) : title);
+    if (/film|movie|franchise|series|soundtrack|disambiguation|video game|episode|song|book|novel|album/i.test(paren)) return false;
+    if (base === nThe(actor) || (!paren && base === nThe(film))) return false;
+    return ps.some(p => { const np = nThe(p); if (np === base) return true; if (!loose) return false;
+      const bt = base.split(' '), pt = np.split(' '); return bt.length < pt.length && base.length >= 3 && bt.every(w => pt.indexOf(w) >= 0); });
+  }
+  async function wikiFind(wiki, ps, actor, film){
+    const host = 'https://' + wiki + '.fandom.com';
+    const q = s => fetch(host + '/api.php?action=query&generator=search&gsrsearch=' + encodeURIComponent(s) + '&gsrlimit=6&prop=pageimages&piprop=thumbnail&pithumbsize=400&format=json&origin=*')
+      .then(r => r.json()).then(j => Object.values((j.query && j.query.pages) || {}).sort((a, b) => a.index - b.index));
+    const pick = (list, loose) => list.find(p => p.thumbnail && p.thumbnail.source && fits(p.title, ps, actor, film, loose));
+    let hit = pick(await q(ps[0] + ' ' + actor), true);
+    if (!hit) hit = pick(await q(ps[0]), false);
+    if (!hit && ps[1]) hit = pick(await q(ps[1] + ' ' + actor), true);
+    return hit ? { img: hit.thumbnail.source, wiki, page: host + '/wiki/' + encodeURIComponent(hit.title.replace(/ /g, '_')), title: hit.title } : null;
+  }
+  function charFor(tid, actor, ch, headshot){
+    return movieInfo(tid).then(M => {
+      const row = M.cast.find(c => norm(c[0]) === norm(actor));
+      const C = { actor, ch: ch || (row && row[1]) || '', hs: headshot || (row && row[3]) || '' };
+      const k = 'c' + tid + '|' + norm(actor);
+      if (ST[k]) return Object.assign(C, ST[k]);
+      return once(k, async () => {
+        const ps = parts(C.ch);
+        let F = null;
+        for (const w of (ps.length ? M.wikis : [])) { F = await wikiFind(w, ps, actor, M.title).catch(() => null); if (F) break; }
+        ST[k] = F || { none: 1 }; stSave();
+        return Object.assign(C, ST[k]);
+      });
+    });
+  }
+
+  /* ---- the card ---- */
+  const css = document.createElement('style');
+  css.textContent = '#chpop{position:fixed;z-index:9000;width:200px;background:#111;color:#f2f2f2;border:1px solid #555;border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.55);padding:8px;font-size:13px;line-height:1.3;text-align:left}'
+    + '#chpop[hidden]{display:none}#chpop .chimg{width:100%;aspect-ratio:3/4;border-radius:6px;background:#222 center/cover no-repeat;display:flex;align-items:center;justify-content:center;color:#777;overflow:hidden}'
+    + '#chpop .chimg img{width:100%;height:100%;object-fit:cover;object-position:center top;display:block}'
+    + '#chpop .chn{font-weight:700;margin-top:7px;font-size:14px}#chpop .cha{color:#bbb}#chpop .chs{color:#888;font-size:11.5px;margin-top:5px}#chpop .chs a{color:#bbb}'
+    + '#chpop .chwait{font-size:11.5px;color:#999;padding:6px;text-align:center}'
+    + '.dtext .chok,#cadbody .cadp.chok{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}';
+  document.head.appendChild(css);
+  const pop = document.createElement('div'); pop.id = 'chpop'; pop.hidden = true; pop.setAttribute('role', 'tooltip');
+  document.body.appendChild(pop);
+  const e2 = s => esc(String(s == null ? '' : s));
+  const prettyWiki = w => w.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+  let CUR = null;   // the name the card is for
+  function draw(C, loading){
+    const ch = parts(C.ch)[0] || C.ch;
+    const img = C.img || (C.hs ? 'https://image.tmdb.org/t/p/w342' + C.hs : '');
+    pop.innerHTML = '<div class="chimg">' + (img ? '<img src="' + e2(img) + '" alt="' + e2(ch || C.actor) + '" referrerpolicy="no-referrer">' : '<span>No photo</span>') + '</div>'
+      + (ch ? '<div class="chn">' + e2(ch) + '</div><div class="cha">' + e2(C.actor) + '</div>' : '<div class="chn">' + e2(C.actor) + '</div>')
+      + (loading ? '<div class="chwait">Looking for a character photo…</div>'
+        : C.img ? '<div class="chs">From the <a href="' + e2(C.page) + '" target="_blank" rel="noopener">' + e2(prettyWiki(C.wiki)) + ' fan wiki ↗</a></div>'
+        : '<div class="chs">' + (img ? 'Actor photo · no character photo found' : 'No photo found') + '</div>');
+  }
+  function place(el){
+    const r = el.getBoundingClientRect(), W = 200, H = pop.offsetHeight || 330, vw = innerWidth, vh = innerHeight;
+    let x = Math.min(Math.max(8, r.left + r.width / 2 - W / 2), vw - W - 8);
+    let y = r.bottom + 8; if (y + H > vh - 8) y = r.top - H - 8; if (y < 8) y = Math.max(8, vh - H - 8);
+    pop.style.left = x + 'px'; pop.style.top = y + 'px';
+  }
+  /* which names get a card: actors in Watched details ("Cast:") and in Coming Attractions / lookup details ("Starring") */
+  function target(el){
+    const p = el.closest('.plink, .cadp'); if (!p) return null;
+    if (p.classList.contains('cadp')) {
+      if (p.dataset.pjob !== 'Actor' || !p.closest('#cadbody')) return null;
+      const a = document.querySelector('#cadbody a.cadlink[href*="themoviedb.org/movie/"]'), tid = a ? (a.getAttribute('href').match(/movie\/(\d+)/) || [])[1] : '';
+      if (!tid) return null;
+      const s = p.nextElementSibling, ch = s && s.classList.contains('cadch') ? s.textContent.replace(/^\s*as\s+/, '') : '';
+      return { el: p, actor: p.dataset.pn, ch, hs: p.dataset.pimg || '', tid: () => Promise.resolve(tid) };
+    }
+    const row = p.parentElement, lbl = row && row.querySelector('.lbl');
+    if (!p.closest('.dtext') || !lbl || !/^Cast/.test(lbl.textContent)) return null;
+    const m = (typeof open !== 'undefined' && open !== null) ? MOVIES[open] : null; if (!m) return null;
+    return { el: p, actor: p.dataset.person, ch: '', hs: '', tid: () => watchedTid(m) };
+  }
+  async function show(T){
+    CUR = T.el;
+    pop.hidden = false; draw({ actor: T.actor, ch: T.ch, hs: T.hs }, true); place(T.el);
+    try {
+      const tid = await T.tid(); if (CUR !== T.el) return;
+      if (!tid) { draw({ actor: T.actor, ch: T.ch, hs: T.hs }, false); place(T.el); return; }
+      const C = await charFor(tid, T.actor, T.ch, T.hs); if (CUR !== T.el) return;
+      draw(C, false); place(T.el);
+    } catch (e) { console.warn('RC character', e); if (CUR === T.el) { draw({ actor: T.actor, ch: T.ch, hs: T.hs }, false); place(T.el); } }
+  }
+  const hide = () => { CUR = null; pop.hidden = true; };
+  /* PC: hover for 0.3 s. Moving onto the card keeps it open (so the wiki link can be clicked). */
+  let tIn = 0, tOut = 0, touchAt = 0;
+  document.addEventListener('mouseover', e => {
+    if (Date.now() - touchAt < 800) return;   // phones fire mouseover after a tap
+    if (e.target.closest('#chpop')) { clearTimeout(tOut); return; }
+    const T = target(e.target); if (!T) return;
+    T.el.classList.add('chok');
+    clearTimeout(tOut); clearTimeout(tIn);
+    if (CUR === T.el && !pop.hidden) return;
+    tIn = setTimeout(() => show(T), 300);
+  });
+  document.addEventListener('mouseout', e => {
+    if (Date.now() - touchAt < 800) return;
+    const from = e.target.closest('.plink, .cadp, #chpop'); if (!from) return;
+    if (e.relatedTarget && from.contains(e.relatedTarget)) return;
+    clearTimeout(tIn); clearTimeout(tOut); tOut = setTimeout(hide, 200);
+  });
+  /* Phone: press and hold a cast name (a normal tap still does what it always did) */
+  let tHold = 0, held = false, sx = 0, sy = 0;
+  document.addEventListener('touchstart', e => {
+    touchAt = Date.now();
+    if (!e.target.closest('#chpop') && !pop.hidden) hide();
+    const T = target(e.target); if (!T) return;
+    T.el.classList.add('chok');
+    held = false; sx = e.touches[0].clientX; sy = e.touches[0].clientY;
+    clearTimeout(tHold); tHold = setTimeout(() => { held = true; show(T); if (navigator.vibrate) try { navigator.vibrate(15); } catch (x) {} }, 450);
+  }, { passive: true });
+  document.addEventListener('touchmove', e => { const t = e.touches[0]; if (Math.abs(t.clientX - sx) > 10 || Math.abs(t.clientY - sy) > 10) clearTimeout(tHold); }, { passive: true });
+  document.addEventListener('touchend', () => { touchAt = Date.now(); clearTimeout(tHold); }, { passive: true });
+  document.addEventListener('contextmenu', e => { if (held && e.target.closest('.plink, .cadp')) e.preventDefault(); });
+  document.addEventListener('click', e => { if (held && e.target.closest('.plink, .cadp')) { held = false; e.preventDefault(); e.stopImmediatePropagation(); } }, true);   // the hold isn't also a tap
+  addEventListener('scroll', () => { if (!pop.hidden && Date.now() - touchAt > 800) hide(); }, true);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !pop.hidden) hide(); });
+  /* the card goes away with the details it belongs to */
+  new MutationObserver(() => { if (CUR && !document.body.contains(CUR)) hide(); }).observe(document.body, { childList: true, subtree: true });
+})();
+
 </script>
 <div id="rcboot" class="rcboot"><div class="rcspin"></div><div id="rcbootmsg">Loading movies…</div></div>
-<script src="js/rcdata.js?v=109"></script>
-<script src="js/rcserver.js?v=109"></script>
-<script src="js/import.js?v=109"></script>
-<script src="js/setup.js?v=109"></script>
-<script src="js/boot.js?v=109"></script>
+<script src="js/rcdata.js?v=110"></script>
+<script src="js/rcserver.js?v=110"></script>
+<script src="js/import.js?v=110"></script>
+<script src="js/setup.js?v=110"></script>
+<script src="js/boot.js?v=110"></script>
 </body></html>
