@@ -9,9 +9,9 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#0E0E0F">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="css/phone.css?v=96">
-<link rel="stylesheet" href="css/b.css?v=96">
-<script>window.RC_TEST = true; document.documentElement.classList.add("rct"); window.RC_B = true; window.RC_BUILD = '96'; document.documentElement.classList.add("rcb");</script>
+<link rel="stylesheet" href="css/phone.css?v=97">
+<link rel="stylesheet" href="css/b.css?v=97">
+<script>window.RC_TEST = true; document.documentElement.classList.add("rct"); window.RC_B = true; window.RC_BUILD = '97'; document.documentElement.classList.add("rcb");</script>
 
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -598,7 +598,7 @@
   .hsp { display:inline-block; width:.9em; }
 </style></head>
 <body>
-<script src="js/splash.js?v=96"></script>
+<script src="js/splash.js?v=97"></script>
 <header><div class="lbtns"><button class="chartbtn" id="chartbtn">Stats</button><button class="viewbtn" id="viewbtn">Gallery</button></div><div class="htitle"><h1>ROLLING CREDITS</h1><div class="sub" id="sub"></div><div class="byline" id="byline"></div></div>
   <div class="hbtns"><a class="tmdbcred" href="https://www.themoviedb.org/" target="_blank" rel="noopener" title="This product uses the TMDB API but is not endorsed or certified by TMDB.">Powered by <b>TMDB</b></a><div class="hrow"><button class="penbtn" id="penbtn" title="Edit notes" aria-label="Edit notes"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button><button class="triviabtn" id="triviabtn">Games</button></div>
     <button class="recbtn" id="recbtn">Coming Attractions</button></div></header>
@@ -3408,7 +3408,7 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
       + '<div class="cadtag" id="cadtag"></div>'
       + '<div>' + (m.pred != null ? '<span class="pred" style="background:' + scoreColor(m.pred) + '">You\'d likely give it ' + m.pred + '</span>' : '')
       + (m.runtime ? '<span class="rt">' + fmtRt(m.runtime) + '</span>' : '') + (EDIT_KEY && m.drive ? '<span class="wdrive">💾 On my drive</span>' : '') + '</div>'
-      + '<dl class="cadfacts">' + (m.director ? '<dt>Directed by</dt><dd>' + esc(m.director) + '</dd>' : '') + '<dt class="cadw" hidden>Written by</dt><dd class="cadw" hidden></dd>'
+      + '<dl class="cadfacts">' + (m.director ? '<dt>Directed by</dt><dd class="cadd">' + cpLinks(String(m.director).split(',').map(n => ({ name: n.trim(), job: 'Director' })).filter(p => p.name), ', ') + '</dd>' : '') + '<dt class="cadw" hidden>Written by</dt><dd class="cadw" hidden></dd>'
       + (m.genre ? '<dt>Genre</dt><dd>' + esc(m.genre) + '</dd>' : '') + '<dt class="cadr" hidden>Released</dt><dd class="cadr" hidden></dd>'
       + '<dt class="cadc" hidden>Starring</dt><dd class="cadc" hidden></dd></dl>'
       + '<p class="cadov" id="cadov">' + esc(m.overview || '') + '</p>'
@@ -3431,12 +3431,75 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
         if (!m.poster && d.poster_path) document.querySelector('#cadbody .cadpost').innerHTML = '<img src="https://image.tmdb.org/t/p/w342' + d.poster_path + '" alt="">';
       }
       if (c) {
-        show('cadc', (c.cast || []).slice(0, 8).map(p => esc(p.name) + (p.character ? ' <span class="cadch">as ' + esc(p.character) + '</span>' : '')).join('<br>'));
-        const w = [...new Set((c.crew || []).filter(p => p.department === 'Writing').map(p => p.name))].slice(0, 4);
-        show('cadw', esc(w.join(', ')));
+        show('cadc', (c.cast || []).slice(0, 8).map(p => cpLinks([{ name: p.name, id: p.id, img: p.profile_path, job: 'Actor' }], '') + (p.character ? ' <span class="cadch">as ' + esc(p.character) + '</span>' : '')).join('<br>'));
+        const seen = new Set(), w = (c.crew || []).filter(p => p.department === 'Writing' && !seen.has(p.name) && seen.add(p.name)).slice(0, 4);
+        show('cadw', cpLinks(w.map(p => ({ name: p.name, id: p.id, img: p.profile_path, job: 'Writer' })), ', '));
+        const dd = document.querySelector('#cadbody dd.cadd'), dr = (c.crew || []).filter(p => p.job === 'Director');   // directors get their TMDB id too, so no name search is needed
+        if (dd && dr.length) dd.innerHTML = cpLinks(dr.map(p => ({ name: p.name, id: p.id, img: p.profile_path, job: 'Director' })), ', ');
       }
     });
   }
+  /* ---- v97 (Dec 14, Daniel): names in Coming Attractions details can be clicked, like everywhere else.
+     A small card opens on top: TMDB headshot, IMDb / TMDB / Wikipedia, and (if they're in your log) a jump to their movies in Watched.
+     Light on TMDB: credits already give the person's id, so one /person call (with external ids), remembered on this device (rc_ppl). ---- */
+  function cpLinks(list, sep){
+    return list.map(p => '<button type="button" class="cadp" data-pn="' + esc(p.name) + '"' + (p.id ? ' data-pid="' + esc(p.id) + '"' : '')
+      + (p.img ? ' data-pimg="' + esc(p.img) + '"' : '') + ' data-pjob="' + esc(p.job || '') + '">' + esc(p.name) + '</button>').join(sep);
+  }
+  document.body.insertAdjacentHTML('beforeend', '<div class="overlay" id="cpoverlay"><div class="npanel cppanel" role="dialog" aria-label="Person">'
+    + '<div class="phead"><h2 id="cptitle"></h2><button class="close" id="cpclose" aria-label="Close">×</button></div><div id="cpbody"></div></div></div>');
+  const CP = (() => { let st = {}; try { st = JSON.parse(localStorage.getItem('rc_ppl') || '{}') || {}; } catch (e) {} return st; })();
+  const cpSave = () => { try { const ks = Object.keys(CP); if (ks.length > 400) ks.slice(0, ks.length - 400).forEach(k => delete CP[k]); localStorage.setItem('rc_ppl', JSON.stringify(CP)); } catch (e) {} };
+  let CP_N = '';
+  const cpShut = () => { $('cpoverlay').classList.remove('open'); CP_N = ''; };
+  $('cpoverlay').addEventListener('click', e => {
+    if (e.target.id === 'cpoverlay' || e.target.id === 'cpclose') return cpShut();
+    const g = e.target.closest('#cpgo'); if (!g) return;
+    const n = g.dataset.pn; cpShut(); cadShut(); showTab('w'); showPerson(n);
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('cpoverlay').classList.contains('open')) { e.stopImmediatePropagation(); cpShut(); } }, true);
+  function cpDraw(n, job, P, loading){
+    const cnt = (peopleCounts()[n] || 0);
+    const a = (href, cls, txt) => '<a class="' + cls + '" href="' + esc(href) + '" target="_blank" rel="noopener">' + txt + ' ↗</a>';
+    const wiki = P && P.wd ? 'https://www.wikidata.org/wiki/Special:GoToLinkedPage/enwiki/' + P.wd
+      : 'https://en.wikipedia.org/w/index.php?search=' + encodeURIComponent(n + (job === 'Actor' ? ' actor' : ' film'));
+    const role = (P && P.dept ? ({ Acting: 'Actor', Directing: 'Director', Writing: 'Writer', Camera: 'Cinematographer', Production: 'Producer', Sound: 'Composer' })[P.dept] || P.dept : job) || '';
+    const sil = '<svg viewBox="0 0 24 24" width="44" height="44" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8.5" r="4.2"/><path d="M3.5 21c.8-4.6 4.2-7 8.5-7s7.7 2.4 8.5 7z"/></svg>';
+    const img = P && P.img;
+    $('cptitle').textContent = n;
+    $('cpbody').innerHTML = '<div class="pcard cpcard"><div class="pchead">' + (img ? '<img src="https://image.tmdb.org/t/p/w185' + esc(img) + '" alt="' + esc(n) + '">' : '<div class="pcsil' + (loading ? ' wait' : '') + '">' + sil + '</div>') + '</div>'
+      + '<div class="pctext"><div class="pcrole">' + esc(role) + (P && P.life ? ' · ' + esc(P.life) : '') + '</div>'
+      + '<div class="links">' + (P && P.imdb ? a('https://www.imdb.com/name/' + P.imdb + '/', 'l-imdb', 'IMDb') : '')
+      + (P && P.id ? a('https://www.themoviedb.org/person/' + P.id, 'l-tmdb', 'TMDB') : '') + a(wiki, 'l-wiki', 'Wikipedia') + '</div>'
+      + (cnt ? '<button type="button" class="skipbtn" id="cpgo" data-pn="' + esc(n) + '">See their ' + cnt + (cnt === 1 ? ' movie' : ' movies') + ' in Watched</button>' : '<div class="cpnone">Not in your Watched list yet.</div>')
+      + '</div></div>';
+  }
+  async function cpOpen(b){
+    const n = b.dataset.pn, job = b.dataset.pjob || '';
+    let id = b.dataset.pid || '';
+    const k = id ? 'i' + id : 'n' + n.toLowerCase();
+    CP_N = k;
+    let P = CP[k];
+    $('cpoverlay').classList.add('open');
+    cpDraw(n, job, P || (b.dataset.pimg ? { img: b.dataset.pimg } : null), !P && window.RCS && RCS.tm);
+    if (P || !window.RCS || !RCS.tm) return;
+    try {
+      if (!id) {   // only a name (director from the sheet before credits arrive): search, prefer an exact name match
+        const s = await RCS.tm('/search/person?query=' + encodeURIComponent(n) + '&include_adult=false');
+        const res = (s && s.results) || [], ex = res.filter(r => String(r.name).toLowerCase() === n.toLowerCase());
+        const best = (ex.length ? ex : res)[0]; if (best) id = String(best.id);
+      }
+      if (id) {
+        const d = await RCS.tm('/person/' + id + '?append_to_response=external_ids');
+        const x = (d && d.external_ids) || {}, y = s => String(s || '').slice(0, 4);
+        P = { id: Number(id), img: (d && d.profile_path) || b.dataset.pimg || '', imdb: (d && d.imdb_id) || x.imdb_id || '', wd: x.wikidata_id || '', dept: (d && d.known_for_department) || '',
+          life: d && d.birthday ? (d.deathday ? y(d.birthday) + '–' + y(d.deathday) : 'born ' + y(d.birthday)) : '' };
+      } else P = { none: 1 };
+      CP[k] = P; cpSave();
+    } catch (e) { console.warn('RC person', e); }
+    if (CP_N === k && $('cpoverlay').classList.contains('open')) cpDraw(n, job, P && !P.none ? P : (b.dataset.pimg ? { img: b.dataset.pimg } : null), false);
+  }
+  $('cadbody').addEventListener('click', e => { const b = e.target.closest('.cadp'); if (b) { e.stopPropagation(); cpOpen(b); } });
   $('cards').addEventListener('click', e => {
     if (e.target.closest('button, a, select, input, textarea, label')) return;
     const c = e.target.closest('.card[data-ck]'); if (!c) return;
@@ -4384,9 +4447,9 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
 
 </script>
 <div id="rcboot" class="rcboot"><div class="rcspin"></div><div id="rcbootmsg">Loading movies…</div></div>
-<script src="js/rcdata.js?v=96"></script>
-<script src="js/rcserver.js?v=96"></script>
-<script src="js/import.js?v=96"></script>
-<script src="js/setup.js?v=96"></script>
-<script src="js/boot.js?v=96"></script>
+<script src="js/rcdata.js?v=97"></script>
+<script src="js/rcserver.js?v=97"></script>
+<script src="js/import.js?v=97"></script>
+<script src="js/setup.js?v=97"></script>
+<script src="js/boot.js?v=97"></script>
 </body></html>

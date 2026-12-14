@@ -781,3 +781,14 @@ html.rct .rcnb2 .rcnblink.rcnbwhy { font-weight:400; color:#BDBDBD; font-size:13
 html.rct .rcnb2 .rcnblink:disabled { text-decoration:none; opacity:.7; cursor:default; }
 html.rct .rcnb2 #rcnotesgo { text-decoration:none; min-height:36px; margin:4px 0; }
 html.rct body:has(.overlay.open) .rcnotesbar { display:none; }   /* the FAQ (and other popups) sit on top without the bar covering them */
+/* v97 (b.html): names in Coming Attractions details are clickable; a small person card opens on top of the details */
+html.rct .cadp { background:none; border:none; padding:0; font:inherit; color:inherit; text-decoration:underline; text-decoration-color:var(--muted); text-underline-offset:3px; cursor:pointer; text-align:left; }
+html.rct .cadp:hover { color:var(--bulb); text-decoration-color:var(--bulb); }
+html.rct #cpoverlay { z-index:16; }
+html.rct .cppanel { max-width:480px !important; margin:14vh auto 0; }
+html.rct .cpcard { margin:16px; padding:14px; max-width:none; }
+html.rct .cpcard .pcrole { margin-top:0; }
+html.rct .cpcard .links { display:flex; flex-wrap:wrap; gap:8px; }
+html.rct #cpgo { margin-top:12px; }
+html.rct .cpnone { margin-top:12px; font-size:13px; color:var(--muted); }
+@media (max-width: 700px) { html.rct .cppanel { margin:18vh 12px 0; } html.rct .cpcard { margin:12px; padding:12px; } html.rct .cpcard .pcrole { padding-right:0; } }
