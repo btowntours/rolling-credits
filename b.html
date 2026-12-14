@@ -9,9 +9,9 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#0E0E0F">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="css/phone.css?v=111">
-<link rel="stylesheet" href="css/b.css?v=111">
-<script>window.RC_TEST = true; document.documentElement.classList.add("rct"); window.RC_B = true; window.RC_BUILD = '111'; document.documentElement.classList.add("rcb");</script>
+<link rel="stylesheet" href="css/phone.css?v=112">
+<link rel="stylesheet" href="css/b.css?v=112">
+<script>window.RC_TEST = true; document.documentElement.classList.add("rct"); window.RC_B = true; window.RC_BUILD = '112'; document.documentElement.classList.add("rcb");</script>
 
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -598,7 +598,7 @@
   .hsp { display:inline-block; width:.9em; }
 </style></head>
 <body>
-<script src="js/splash.js?v=111"></script>
+<script src="js/splash.js?v=112"></script>
 <header><div class="lbtns"><button class="chartbtn" id="chartbtn">Stats</button><button class="viewbtn" id="viewbtn">Gallery</button></div><div class="htitle"><h1>ROLLING CREDITS</h1><div class="sub" id="sub"></div><div class="byline" id="byline"></div></div>
   <div class="hbtns"><a class="tmdbcred" href="https://www.themoviedb.org/" target="_blank" rel="noopener" title="This product uses the TMDB API but is not endorsed or certified by TMDB.">Powered by <b>TMDB</b></a><div class="hrow"><button class="penbtn" id="penbtn" title="Edit notes" aria-label="Edit notes"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button><button class="triviabtn" id="triviabtn">Games</button></div>
     <button class="recbtn" id="recbtn">Coming Attractions</button></div></header>
@@ -5628,11 +5628,126 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
   new MutationObserver(() => { if (CUR && !document.body.contains(CUR)) hide(); }).observe(document.body, { childList: true, subtree: true });
 })();
 
+
+/* ---- v112 (Daniel, Dec 14: "In Shelf Life it pops up a reminder"): the backup pop-up, from Shelf Life v22/v23.
+   Backups used to run silently, and only once this visit's Google sign-in was in (Google's pass lasts about an hour), so a backup could
+   stay due for weeks. Now, on the owner's device:
+   - a backup is due and the sign-in ran out → a pop-up near the top: "A backup is due. Last backup Dec 7." [Back up now] (that tap signs in)
+   - signed in and due → it runs by itself, the pop-up says "Backing up…", then "Backed up to your Google Drive ✓"
+   - a backup failed → the pop-up says why (Drive full, or Google's message) with "Try now"; the site waits 20 h before trying by itself again
+   Like Shelf Life: it closes itself after 10 s (not while a backup runs or after a failure), × closes it. Visitors never see it.
+   How often comes from the sheet's Settings row "Backups" (off / daily / weekly / monthly, blank = weekly); "Last backup" is shared by
+   all the owner's devices. Test: b.html?mock=1&bkpop shows the reminder with a fake backup. ---- */
+(() => {
+  const S = window.RCS; if (!S) return;
+  const D = () => window.RCData, $ = id => document.getElementById(id), HR = 36e5;
+  const TEST = !!window.RC_TEST && /[?&]bkpop\b/.test(location.search);
+  const DAYS = { daily: 1, weekly: 7, monthly: 30 };
+  const MONS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const key = () => 'rc_bk_' + S.id;
+  const rec = () => { try { return JSON.parse(localStorage.getItem(key()) || '{}') || {}; } catch (e) { return {}; } };
+  const keep = o => { try { localStorage.setItem(key(), JSON.stringify(o)); } catch (e) {} };
+  const freq = () => { const f = String((S.site && S.site.backup) || 'weekly').trim().toLowerCase(); return f === 'off' ? 'off' : DAYS[f] ? f : 'weekly'; };
+  const every = () => DAYS[freq()] * 864e5 - HR;
+  const lastAt = () => Math.max(Date.parse((S.site && S.site.lastbk) || '') || 0, rec().at || 0);
+  const mine = () => !!S.id && (!!S.ownerDevice || !!S.owner || (S.id === 'mock' && TEST));
+  const due = () => freq() !== 'off' && (TEST || !lastAt() || Date.now() - lastAt() >= every());
+  const ago = t => { const d = new Date(t), n = new Date(), days = Math.floor((Date.now() - t) / 864e5);
+    return days < 1 && d.getDate() === n.getDate() ? 'today' : days < 2 ? 'yesterday' : MONS[d.getMonth()] + ' ' + d.getDate() + (d.getFullYear() !== n.getFullYear() ? ', ' + d.getFullYear() : ''); };
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const folderUrl = id => 'https://drive.google.com/drive/folders/' + encodeURIComponent(id);
+
+  document.head.insertAdjacentHTML('beforeend', '<style id="bkcss">'
+    + '#rcbk{position:fixed;left:50%;top:var(--bkt,72px);transform:translateX(-50%);z-index:960;width:min(560px,calc(100% - 24px));box-sizing:border-box;display:flex;align-items:center;gap:10px;'
+    + 'padding:12px 8px 12px 16px;background:#1B1B1D;color:#EDEDED;border:2px solid #BDBDBD;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.55);font:14px/1.4 Inter,Arial,sans-serif;animation:rcbkin .25s ease-out}'
+    + '#rcbk[hidden]{display:none}#rcbk.bad{border-color:#EDEDED}'
+    + '@keyframes rcbkin{from{opacity:0;transform:translate(-50%,-8px)}}'
+    + '#rcbk .bkt{flex:1;min-width:0}#rcbk .bkt b{display:block;font-size:15px;margin-bottom:1px}#rcbk .bkt small{color:#A3A3A3;font-size:13px}'
+    + '#rcbk .bkgo{flex:none;min-height:40px;padding:0 14px;border-radius:10px;border:0;background:#EDEDED;color:#0E0E0F;font:700 14px Inter,Arial,sans-serif;cursor:pointer;white-space:nowrap}'
+    + '#rcbk .bkgo:disabled{opacity:.6;cursor:default}'
+    + '#rcbk a.bkf{flex:none;color:#EDEDED;font-weight:700;text-decoration:underline;text-underline-offset:2px;white-space:nowrap}'
+    + '#rcbk .bkx{flex:none;width:36px;height:36px;border:0;background:transparent;color:#A3A3A3;font-size:22px;cursor:pointer}'
+    + '#rcbk .bkspin{display:inline-block;width:12px;height:12px;margin-right:8px;border:2px solid #555;border-top-color:#EDEDED;border-radius:50%;animation:rcbksp .8s linear infinite;vertical-align:-1px}'
+    + '@keyframes rcbksp{to{transform:rotate(360deg)}}'
+    + 'body:has(.overlay.open) #rcbk{display:none}'
+    + '@media (max-width:420px){#rcbk{flex-wrap:wrap;padding:12px 8px 10px 14px}#rcbk .bkt{flex:1 1 calc(100% - 50px)}#rcbk .bkgo{margin-left:auto}}'
+    + '@media (prefers-reduced-motion:reduce){#rcbk{animation:none}#rcbk .bkspin{animation:none}}'
+    + '</style>');
+  document.body.insertAdjacentHTML('beforeend', '<div id="rcbk" role="status" aria-live="polite" hidden></div>');
+  const el = $('rcbk');
+  let T = 0, run = false, closed = false;
+
+  /* sits just below the header (PC) or the phone's top bar */
+  function place(){ if (el.hidden) return; let y = 0;
+    ['bt'].forEach(id => { const e = $(id); if (e && e.offsetHeight) { const r = e.getBoundingClientRect(); if (r.bottom > 0 && r.top < 200) y = Math.max(y, r.bottom); } });
+    const h = document.querySelector('header'); if (h && h.offsetHeight) { const r = h.getBoundingClientRect(); if (r.bottom > 0 && r.top < 200) y = Math.max(y, r.bottom); }
+    el.style.setProperty('--bkt', Math.max(12, Math.round(y) + 10) + 'px'); }
+  addEventListener('resize', place); addEventListener('scroll', place, { passive: true });
+
+  function show(html, opt){ opt = opt || {};
+    clearTimeout(T); el.className = opt.bad ? 'bad' : ''; el.innerHTML = html + '<button type="button" class="bkx" aria-label="Close">×</button>'; el.hidden = false; place();
+    if (opt.close) T = setTimeout(hide, opt.close); }
+  function hide(){ clearTimeout(T); el.hidden = true; }
+  el.addEventListener('mouseenter', () => clearTimeout(T));
+  el.addEventListener('click', e => {
+    if (e.target.closest('.bkx')) { closed = true; hide(); return; }
+    if (e.target.closest('.bkgo')) backup(true);
+  });
+  const btn = t => '<button type="button" class="bkgo">' + t + '</button>';
+
+  function remind(){
+    if (closed || run || !mine() || !due() || !navigator.onLine) return;
+    const r = rec(), at = lastAt();
+    if (r.fail && Date.now() - r.fail < 20 * HR && !TEST) { failed(r.full ? 'full' : r.err || ''); return; }
+    show('<span class="bkt"><b>A backup is due</b><small>' + (at ? 'Last backup ' + ago(at) + '. ' : 'No backups yet. ') + 'A copy of your spreadsheet and private notes goes to your Google Drive.</small></span>' + btn('Back up now'), { close: 10000 });
+  }
+  function failed(why){
+    show('<span class="bkt"><b>' + (why === 'full' ? 'Your Google Drive is full' : 'The backup didn’t work') + '</b><small>'
+      + (why === 'full' ? 'So this backup was skipped. Older backups are kept. Google may not save changes to your sheet until you free up space.'
+        : (why ? esc(String(why).replace(/^Google said: /, '')) + '. ' : '') + 'It will try again tomorrow.') + '</small></span>' + btn('Try now'), { bad: true });
+  }
+
+  /* make a backup: force = the owner tapped (can sign in, ignores "not due yet") */
+  async function backup(force){
+    if (run || S.backingUp || !mine()) return;
+    if (!force && (!due() || freq() === 'off' || !navigator.onLine)) return;
+    if (!navigator.onLine) { show('<span class="bkt"><b>You’re offline</b><small>Backups need a connection.</small></span>', { close: 6000 }); return; }
+    const mock = S.id === 'mock';
+    if (!mock && !D().signedIn()) {
+      if (!force) { remind(); return; }
+      const b = el.querySelector('.bkgo'); if (b) { b.disabled = true; b.textContent = 'Signing in…'; }
+      try { await D().signIn(); } catch (er) { failed((er && er.message) || 'Sign-in didn’t work'); return; }
+    }
+    run = true; S.backingUp = true; closed = false;
+    show('<span class="bkt"><span class="bkspin"></span>Backing up your spreadsheet and private notes…</span>');
+    try {
+      let r;
+      if (mock) { await new Promise(res => setTimeout(res, 1500)); r = { at: Date.now(), made: true, count: 4, folder: '' }; }
+      else { const nid = S.notesId || await D().findNotes(S.id).catch(() => ''); if (nid) S.notesId = nid;
+        r = await D().backupNow(S.id, nid, (S.site && S.site.title) || 'Rolling Credits', force ? 0 : every()); }
+      keep({ at: r.at, folder: r.folder || '', n: r.count || 0 });
+      if (r.made && !mock) { const t = new Date(r.at).toLocaleString('en-US'); S.site.lastbk = t; D().setSetting(S.id, 'lastbk', t).catch(() => {}); }
+      if (r.made || force) show('<span class="bkt"><b>Backed up to your Google Drive ✓</b><small>' + (r.count ? 'The newest ' + Math.min(r.count, 4) + ' backup' + (r.count === 1 ? ' is' : 's are') + ' kept in “Rolling Credits backups”.' : '') + '</small></span>'
+        + (r.folder ? '<a class="bkf" href="' + folderUrl(r.folder) + '" target="_blank" rel="noopener">Open folder</a>' : ''), { close: 8000 });
+      else hide();
+    } catch (er) {
+      keep({ ...rec(), fail: Date.now(), full: !!(er && er.full), err: (er && er.message) || '' });
+      failed(er && er.full ? 'full' : (er && er.message) || '');
+    }
+    run = false; S.backingUp = false;
+  }
+
+  /* the owner's background jobs call S.maybeBackup after each sign-in (rcserver.js); it now goes through here so the pop-up shows */
+  S.maybeBackup = () => backup(false);
+  /* on opening: give the quiet sign-in check a moment, then remind (or the sign-in has started the backup itself) */
+  setTimeout(() => { if (!run && !(S.id !== 'mock' && D() && D().signedIn())) remind(); }, TEST ? 1200 : 3500);
+})();
+
 </script>
 <div id="rcboot" class="rcboot"><div class="rcspin"></div><div id="rcbootmsg">Loading movies…</div></div>
-<script src="js/rcdata.js?v=111"></script>
-<script src="js/rcserver.js?v=111"></script>
-<script src="js/import.js?v=111"></script>
-<script src="js/setup.js?v=111"></script>
-<script src="js/boot.js?v=111"></script>
+<script src="js/rcdata.js?v=112"></script>
+<script src="js/rcserver.js?v=112"></script>
+<script src="js/import.js?v=112"></script>
+<script src="js/setup.js?v=112"></script>
+<script src="js/boot.js?v=112"></script>
 </body></html>
