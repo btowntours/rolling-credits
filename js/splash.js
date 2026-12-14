@@ -1,4 +1,4 @@
-/* Rolling Credits opening animation: movie curtains opening, or a clapperboard clapping.
+/* Rolling Credits opening animation: a wall of your posters (v105), movie curtains opening, or a clapperboard clapping.
    Plays on the first visit each day on this device (like Shelf Life's books dropping onto a shelf). Tap to skip.
    Settings → Opening animation picks curtains, clapper or off (saved as rc_intro), and can play it again. */
 (function () {
@@ -46,6 +46,19 @@
 @keyframes rcclapin{from{opacity:0;transform:scale(.9)}}
 @keyframes rcflash{0%{opacity:0}30%{opacity:.18}100%{opacity:0}}
 #rcspl.clapper.open{opacity:0;visibility:hidden}
+/* posters (v105, Daniel: the year-in-movies poster wall as the opening): a tilted wall of your top posters drops in behind the title */
+#rcspl.posters{background:#0E0E0F}
+#rcspl .pwall{position:absolute;inset:-14vh -30vw;display:grid;grid-template-columns:repeat(var(--pc,6),1fr);gap:14px;align-content:center;transform:rotate(-12deg);opacity:.42;pointer-events:none}
+#rcspl .pwall i{display:block;aspect-ratio:2/3;border-radius:4px;background:#232326 center/cover no-repeat;box-shadow:0 8px 20px rgba(0,0,0,.55);animation:rcpdrop .9s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i) * 45ms)}
+#rcspl .pfront{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);z-index:2;text-align:center;width:min(92vw,620px);padding:40px 10px;
+  background:radial-gradient(closest-side,rgba(14,14,15,.94),rgba(14,14,15,.65) 70%,transparent);animation:rcpup .7s cubic-bezier(.2,.8,.2,1) .25s both}
+#rcspl .pfront b{display:block;font-family:Anton,Impact,sans-serif;font-weight:400;letter-spacing:.04em;text-transform:uppercase;font-size:clamp(44px,13vw,96px);line-height:1;overflow-wrap:anywhere;
+  background:linear-gradient(180deg,#FFFFFF 10%,#BDBDBD 60%,#E9B44C 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+#rcspl .pfront i{display:block;font-style:normal;color:#9A9A9E;font-size:13px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;margin-top:12px}
+#rcspl.posters.open{opacity:0;visibility:hidden;transition:opacity .6s ease,visibility .6s ease}
+#rcspl.posters.open .pwall{transform:rotate(-12deg) scale(1.08);transition:transform .6s ease}
+@keyframes rcpdrop{from{opacity:0;transform:translateY(-60px)}to{opacity:1;transform:none}}
+@keyframes rcpup{from{opacity:0;transform:translate(-50%,-40%)}to{opacity:1;transform:translate(-50%,-50%)}}
 `;
   function play(kind, title, force) {
     if (document.getElementById('rcspl')) return;
@@ -56,12 +69,20 @@
       el.innerHTML = '<div class="clap" aria-hidden="true"><div class="stick top"></div><div class="stick bot"></div><div class="slate"><b></b>'
         + '<div class="row"><span>Scene 1</span><span>Take 1</span><span>' + (d.getMonth() + 1) + '/' + d.getDate() + '</span></div></div></div>'
         + '<p>Now showing…</p><div class="flash"></div>';
+    } else if (kind === 'posters') {
+      el.innerHTML = '<div class="pwall" aria-hidden="true"></div><div class="pfront"><b></b><i>Now showing…</i></div>';
     } else {
       el.innerHTML = '<div class="cur l"></div><div class="cur r"></div><div class="val"></div><div class="sign"><b></b><i>Now showing…</i></div>';
     }
     el.querySelector('b').textContent = title || 'Rolling Credits';
     document.body.appendChild(el);
-    const t0 = Date.now(), MIN = kind === 'clapper' ? 1500 : 1100;
+    /* the poster wall: posters saved from your last visit (rc_splpost), or, on a first visit, filled in once your movies have loaded */
+    const wall = el.querySelector('.pwall'), siteId = posterSite();
+    const fillWall = list => { if (!wall || wall.childElementCount || !list || !list.length) return; const n = innerWidth > 700 ? 8 : 5, cnt = n * 6;
+      wall.style.setProperty('--pc', n);
+      wall.innerHTML = Array.from({ length: cnt }, (_, i) => '<i style="--i:' + i + ';background-image:url(&quot;' + String(list[i % list.length]).replace(/["\\<>]/g, '') + '&quot;)"></i>').join(''); };
+    if (wall) { const c = g('rc_splpost'); if (c && c.id === siteId) fillWall(c.p); if (force) fillWall(livePosters()); }
+    const t0 = Date.now(), MIN = kind === 'clapper' ? 1500 : kind === 'posters' ? 1900 : 1100;
     let ready = !!force, gone = false, opened = false;
     const finish = () => { if (gone) return; gone = true; el.classList.add('out'); setTimeout(() => el.remove(), 1500); };
     const open = () => {
@@ -71,15 +92,20 @@
     const tryOpen = () => { if (ready) setTimeout(open, Math.max(0, MIN - (Date.now() - t0))); };
     el.onclick = open;
     setTimeout(open, 4500);   // never hold the page longer than this
-    S.ready = () => { ready = true; tryOpen(); };
+    S.ready = () => { ready = true; if (wall && !wall.childElementCount) fillWall(livePosters()); tryOpen(); };
     tryOpen();
   }
-  const S = window.RCSPL = { play, ready() {} };
+  const posterSite = () => { try { const q = new URLSearchParams(location.search); return q.get('mock') ? 'mock' : ((q.get('s') || '').trim() || g('rc_mine')); } catch (e) { return ''; } };
+  /* top-rated posters of the movies on screen (w185 is plenty for a dimmed wall) */
+  const livePosters = () => { const M = (window.RCS && RCS.movies) || []; return M.filter(m => m.poster).slice().sort((a, b) => (b.score || 0) - (a.score || 0)).slice(0, 24).map(m => String(m.poster).replace(/\/w\d+\//, '/w185/')); };
+  const S = window.RCSPL = { play, ready() {}, savePosters() { const p = livePosters(), id = posterSite(); if (p.length >= 6 && id) put('rc_splpost', { id, p }); } };
   try {
     const q = new URLSearchParams(location.search);
     const id = q.get('mock') ? 'mock' : ((q.get('s') || '').trim() || g('rc_mine'));
     if (!id || q.has('setup') || q.has('nointro')) return;
-    const kind = g('rc_intro') || 'curtains';
+    /* v105 (b.html only until "push it"): the poster wall is the new default, and Daniel's test page switches to it once */
+    if (window.RC_TEST && !g('rc_intro105')) { put('rc_intro105', 1); put('rc_intro', 'posters'); }
+    const kind = g('rc_intro') || (window.RC_TEST ? 'posters' : 'curtains');
     if (kind === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const d = new Date(), day = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
     if (g('rc_splash') === day) return;
