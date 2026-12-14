@@ -81,8 +81,8 @@
     const fillWall = list => { if (!wall || wall.childElementCount || !list || !list.length) return; const n = innerWidth > 700 ? 8 : 5, cnt = n * 6;
       wall.style.setProperty('--pc', n);
       wall.innerHTML = Array.from({ length: cnt }, (_, i) => '<i style="--i:' + i + ';background-image:url(&quot;' + String(list[i % list.length]).replace(/["\\<>]/g, '') + '&quot;)"></i>').join(''); };
-    if (wall) { const c = g('rc_splpost'); if (c && c.id === siteId) fillWall(c.p); if (force) fillWall(livePosters()); }
-    const t0 = Date.now(), MIN = kind === 'clapper' ? 1500 : kind === 'posters' ? 1500 : 1100;   // v106 (Daniel): the poster wall shows for about 2 s in all (1.5 s + 0.5 s fade)
+    if (wall) { const c = g('rc_splpost'); if (force) fillWall(withPop(livePosters())); else fillWall(withPop(c && c.id === siteId ? c.p : [])); }
+    const t0 = Date.now(), MIN = kind === 'clapper' ? 1500 : kind === 'posters' ? 3500 : 1100;   // v108 (Daniel): the poster wall shows for about 4 s in all (3.5 s + 0.5 s fade)
     let ready = !!force, gone = false, opened = false;
     const finish = () => { if (gone) return; gone = true; el.classList.add('out'); setTimeout(() => el.remove(), 1500); };
     const open = () => {
@@ -91,10 +91,15 @@
     };
     const tryOpen = () => { if (ready) setTimeout(open, Math.max(0, MIN - (Date.now() - t0))); };
     el.onclick = open;
-    setTimeout(open, 4500);   // never hold the page longer than this
-    S.ready = () => { ready = true; if (wall && !wall.childElementCount) fillWall(livePosters()); tryOpen(); };
+    setTimeout(open, kind === 'posters' ? 6000 : 4500);   // never hold the page longer than this
+    S.ready = () => { ready = true; if (wall && !wall.childElementCount) fillWall(withPop(livePosters())); tryOpen(); };
     tryOpen();
   }
+  /* v108 (Daniel): well-known posters fill the wall for anyone with fewer than 8 of their own (Heat, Dune: Part Two, Groundhog Day, Empire Strikes Back, The Social Network, WALL·E, Blade Runner,
+     The Good the Bad and the Ugly, Lawrence of Arabia, No Country for Old Men, Arrival, Oppenheimer, Rocky, Pan's Labyrinth, Close Encounters, The Grand Budapest Hotel, Vertigo,
+     Raiders of the Lost Ark, Psycho, 12 Angry Men, North by Northwest, Chinatown, Back to the Future, Jurassic Park, Akira, Casablanca; TMDB paths) */
+  const POP = 'umSVjVdbVwtx5ryCA2QXL44Durm 6izwz7rsy95ARzTR3poZ8H6c5pp gCgt1WARPZaXnq523ySQEUKinCs nNAeTmF4CtdSgMDplXTDPOpYzsX n0ybibhJtQ5icDqTp8eRytcIHJx hbhFnRzzg6ZDmm8YAmxBnQpQIPh 63N9uy8nd9j7Eog2axPQ8lbr3Wj bX2xnavhMYjWDoZp1VM6VnU1xwe AiAm0EtDvyGqNpVoieRw4u65vD1 6d5XOczc226jECq0LIX0siKtgHR pEzNVQfdzYDzVK0XqxERIw2x2se 8Gxv8gSFCU0XGDykEGv7zR1n2ua raayaQ9WTUGolsYHPWc2bGonu58 khBQ6nN5FLfg9XgPXIZDkABJjqo dTWvLWur0XM7YezSTSoZxZ7gDfM eWdyYQreja6JGCzqHWXpWHDrrPo 15uOEfqBNTVtDUT7hGBVCka0rZz ceG9VzoRAVGwivFU403Wc3AHRys yz4QVqPx3h1hD1DfqqQkCq3rmxW zhG3vKWyDRaZYoaww1UVAi29T9h kNOFPQrel9YFCVzI0DF8FnCEpCw kZRSP3FmOcq0xnBulqpUQngJUXY vN5B5WgYscRGcQpVhHl6p9DDTP0 oU7Oq2kFAAlGqbU4VoAE36g4hoI neZ0ykEsPqxamsX6o5QNUFILQrz lGCEKlJo2CnWydQj7aamY7s1S7Q'.split(' ').map(x => 'https://image.tmdb.org/t/p/w185/' + x + '.jpg');
+  const withPop = l => { l = (l || []).slice(); return l.length >= 8 ? l : l.concat(POP); };
   const posterSite = () => { try { const q = new URLSearchParams(location.search); return q.get('mock') ? 'mock' : ((q.get('s') || '').trim() || g('rc_mine')); } catch (e) { return ''; } };
   /* top-rated posters of the movies on screen (w185 is plenty for a dimmed wall) */
   const livePosters = () => { const M = (window.RCS && RCS.movies) || []; return M.filter(m => m.poster).slice().sort((a, b) => (b.score || 0) - (a.score || 0)).slice(0, 24).map(m => String(m.poster).replace(/\/w\d+\//, '/w185/')); };
@@ -110,8 +115,6 @@
     const d = new Date(), day = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
     /* v107 (Daniel): on b.html it plays on every visit (tap to skip; Off in Settings). The main page keeps once a day until "push it". */
     if (!window.RC_TEST) { if (g('rc_splash') === day) return; put('rc_splash', day); }
-    /* a site with fewer than 8 posters (new, or not seen on this device yet) gets the curtains instead of a thin, repeating wall */
-    let k = kind; if (k === 'posters') { const c = g('rc_splpost'); if (!c || c.id !== id || !c.p || c.p.length < 8) k = 'curtains'; }
-    play(k, (g('rc_titles') || {})[id] || '');
+    play(kind, (g('rc_titles') || {})[id] || '');
   } catch (e) {}
 })();
