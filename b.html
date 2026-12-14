@@ -2836,7 +2836,7 @@ function tryUnlock(){
 const RCSET = (() => {
   const get = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } };
   const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
-  const st = { cols: Number(get('rc_cols', 3)) || 3, scroll: get('rc_scroll', 'down'), intro: get('rc_intro', window.RC_TEST ? 'posters' : 'curtains') };
+  const st = { cols: Number(get('rc_cols', 3)) || 3, scroll: get('rc_scroll', 'down'), intro: get('rc_intro', 'posters') };
   const bar = document.querySelector('.bar'), sort = document.getElementById('gsort');
   /* sort menu: on phones it shrinks to an icon so the search box gets the row */
   const sw = document.createElement('span'); sw.className = 'gsortw'; sort.parentNode.insertBefore(sw, sort); sw.appendChild(sort);
@@ -2850,7 +2850,7 @@ const RCSET = (() => {
   ov.innerHTML = '<div class="panel setpanel" role="dialog" aria-label="Settings"><div class="phead"><h2>Settings</h2><button class="close" id="setclose" aria-label="Close">×</button></div><div class="setbody">'
     + '<div class="setrow setphone"><div class="setlbl">Posters per row<small>On phones</small></div>' + seg('cols', [[2, '2'], [3, '3'], [4, '4']]) + '</div>'
     + '<div class="setrow"><div class="setlbl">Gallery scrolls<small>Side to side swipes through the posters like pages</small></div>' + seg('scroll', [['down', 'Up and down'], ['side', 'Side to side']]) + '</div>'
-    + '<div class="setrow"><div class="setlbl">Opening animation<small>' + (window.RC_TEST ? 'Plays each time you open the site. Tap it to skip. Until you have 8 movies with posters, the poster wall uses well-known classics.' : 'Plays the first time you open the site each day') + '</small></div>' + seg('intro', (window.RC_TEST ? [['posters', 'Posters']] : []).concat([['curtains', 'Curtains'], ['clapper', 'Clapper'], ['off', 'Off']]))
+    + '<div class="setrow"><div class="setlbl">Opening animation<small>Plays each time you open the site. Tap it to skip. Until you have 8 movies with posters, the poster wall uses well-known classics.</small></div>' + seg('intro', [['posters', 'Posters']].concat([['curtains', 'Curtains'], ['clapper', 'Clapper'], ['off', 'Off']]))
     + '<button type="button" class="skipbtn" id="setplay">Play it now</button></div>'
     + '<p class="setnote">These settings are saved on this device only.</p>'
     + '<p class="setver">Rolling Credits version ' + ((window.RCS && RCS.version) || '') + (window.RC_TEST ? ' (B test)' : '') + '</p></div></div>';
@@ -5560,14 +5560,19 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
     return String(ch || '').replace(/\((?:voice|uncredited|archive|singing|credit)[^)]*\)/gi, '').split(/\s*\/\s*|\s*;\s*|\s+aka\s+|\s+a\.k\.a\.\s+/i)
       .map(s => s.replace(/["“”]/g, '').trim()).filter(s => s && !/^(him|her|them)sel(f|ves)$|^self$|^narrator$/i.test(s));
   }
-  /* loose = the actor was part of the search, so "Joker" may stand for "The Joker" or "Kris" for "Kris Williams" */
+  /* loose = the actor was part of the search (so the results are about them): a page sharing one real word with the character counts,
+     e.g. "Héctor" → "Héctor Rivera", "Mamá Imelda" → "Imelda Rivera", "Bruce Wayne / Batman" → "Batman (Nolanverse)".
+     Without the actor, only the exact name counts. */
+  const COMMON = new Set(['the', 'and', 'mr', 'mrs', 'ms', 'miss', 'dr', 'young', 'old', 'little', 'big', 'man', 'woman', 'boy', 'girl', 'uncle', 'aunt', 'mama', 'papa', 'la', 'el', 'de', 'del', 'von', 'van', 'le',
+    'sir', 'lady', 'lord', 'captain', 'king', 'queen', 'prince', 'princess', 'officer', 'agent', 'detective', 'father', 'mother', 'son', 'daughter', 'professor', 'doctor', 'general', 'sergeant', 'guard', 'mrs', 'jr', 'sr']);
+  const words = s => nThe(s).split(' ').filter(w => w.length >= 3 && !COMMON.has(w) && !/^\d+$/.test(w));
   function fits(title, ps, actor, film, loose){
     if (title.indexOf('/') >= 0) return false;   // gallery pages and alternate versions
     const pm = title.match(/\s*\(([^)]*)\)\s*$/), paren = pm ? pm[1] : '', base = nThe(pm ? title.slice(0, pm.index) : title);
     if (/film|movie|franchise|series|soundtrack|disambiguation|video game|episode|song|book|novel|album/i.test(paren)) return false;
     if (base === nThe(actor) || (!paren && base === nThe(film))) return false;
     return ps.some(p => { const np = nThe(p); if (np === base) return true; if (!loose) return false;
-      const bt = base.split(' '), pt = np.split(' '); return bt.length < pt.length && base.length >= 3 && bt.every(w => pt.indexOf(w) >= 0); });
+      const pw = words(p); return words(base).some(w => pw.indexOf(w) >= 0); });
   }
   async function wikiFind(wiki, ps, actor, film){
     const host = 'https://' + wiki + '.fandom.com';
