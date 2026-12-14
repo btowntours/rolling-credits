@@ -814,3 +814,30 @@ html.rct .awsrc { margin-top:4px; font-size:11.5px; color:var(--muted); }
 html.rct .awbox button.aworg { background:none; border:0; padding:0; font:inherit; font-weight:700; color:var(--ink); text-decoration:underline; text-decoration-color:var(--muted); text-underline-offset:3px; cursor:pointer; }
 html.rct .awbox button.aworg:hover { color:var(--bulb); text-decoration-color:var(--bulb); }
 html.rct .awyr { color:var(--muted); margin-left:4px; }
+/* v102 (Daniel, Dec 14: "jazz up our logo, add some color, make the marquee sparkle"): warm gold sign with real bulbs (src/sparkle.js).
+   The bulbs chase around the sign on load, flash twice, then glow steady. b.html only (html.rcb). Reduced motion = no chase. */
+html.rcb .htitle.mqon::before, html.rcb .htitle.mqon::after { display:none; }
+html.rcb .htitle.mqon { border-color:#E9B44C; background:radial-gradient(ellipse at 50% 0%, rgba(255,196,92,.10), transparent 70%), var(--bg);
+  box-shadow:0 0 0 5px var(--bg), 0 0 0 7px rgba(233,180,76,.32), 0 0 26px rgba(255,190,80,.22), inset 0 0 14px rgba(255,190,80,.10) !important; }
+html.rcb .htitle.mqon h1 { color:#FFF4DC; text-shadow:0 0 10px rgba(255,190,80,.45), 0 0 2px rgba(255,214,140,.6); }
+html.rcb .mqb { position:absolute; left:-13px; top:-13px; width:0; height:0; pointer-events:none; }
+html.rcb .mqb i { position:absolute; width:5px; height:5px; margin:-2.5px 0 0 -2.5px; border-radius:50%;
+  background:#FFE3A3; box-shadow:0 0 3px 1px rgba(255,196,92,.85), 0 0 7px rgba(255,170,60,.45); }
+html.rcb .mqb.chase i { animation:mqchase .6s step-end infinite; animation-delay:calc(var(--k) * -.4s); }
+html.rcb .mqb.flash i { animation:mqflash 1s step-end 1; }
+@keyframes mqchase {
+  0% { background:#FFF2CC; box-shadow:0 0 4px 2px rgba(255,206,110,.95), 0 0 12px 2px rgba(255,170,60,.6); }
+  33.4% { background:#6A4A1C; box-shadow:none; } }
+@keyframes mqflash {
+  0% { background:#FFF2CC; box-shadow:0 0 5px 2px rgba(255,206,110,.95), 0 0 14px 3px rgba(255,170,60,.6); }
+  25% { background:#6A4A1C; box-shadow:none; }
+  50% { background:#FFF2CC; box-shadow:0 0 5px 2px rgba(255,206,110,.95), 0 0 14px 3px rgba(255,170,60,.6); }
+  75% { background:#6A4A1C; box-shadow:none; } }
+/* the phone's top-bar title: a gold glint runs across it once on load */
+html.rcb #btname { background:linear-gradient(100deg, #FFF4DC 0 42%, #FFC75A 50%, #FFF4DC 58% 100%); background-size:300% 100%; background-position:100% 0;
+  -webkit-background-clip:text; background-clip:text; color:transparent; animation:mqshine 1.6s .9s ease-in-out 2; }
+@keyframes mqshine { from { background-position:100% 0; } to { background-position:0 0; } }
+@media (prefers-reduced-motion: reduce) {
+  html.rcb .mqb i { animation:none !important; }
+  html.rcb #btname { animation:none; }
+}

@@ -9,9 +9,9 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#0E0E0F">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="css/phone.css?v=101">
-<link rel="stylesheet" href="css/b.css?v=101">
-<script>window.RC_TEST = true; document.documentElement.classList.add("rct"); window.RC_B = true; window.RC_BUILD = '101'; document.documentElement.classList.add("rcb");</script>
+<link rel="stylesheet" href="css/phone.css?v=102">
+<link rel="stylesheet" href="css/b.css?v=102">
+<script>window.RC_TEST = true; document.documentElement.classList.add("rct"); window.RC_B = true; window.RC_BUILD = '102'; document.documentElement.classList.add("rcb");</script>
 
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -598,7 +598,7 @@
   .hsp { display:inline-block; width:.9em; }
 </style></head>
 <body>
-<script src="js/splash.js?v=101"></script>
+<script src="js/splash.js?v=102"></script>
 <header><div class="lbtns"><button class="chartbtn" id="chartbtn">Stats</button><button class="viewbtn" id="viewbtn">Gallery</button></div><div class="htitle"><h1>ROLLING CREDITS</h1><div class="sub" id="sub"></div><div class="byline" id="byline"></div></div>
   <div class="hbtns"><a class="tmdbcred" href="https://www.themoviedb.org/" target="_blank" rel="noopener" title="This product uses the TMDB API but is not endorsed or certified by TMDB.">Powered by <b>TMDB</b></a><div class="hrow"><button class="penbtn" id="penbtn" title="Edit notes" aria-label="Edit notes"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button><button class="triviabtn" id="triviabtn">Games</button></div>
     <button class="recbtn" id="recbtn">Coming Attractions</button></div></header>
@@ -4740,11 +4740,67 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
   window.rcLookupAdd = () => lkOpen('', true);
 })();
 
+
+/* v102 (Daniel, Dec 14: "jazz up our logo ... make the marquee sparkle for a bit, the lights around the edge"):
+   the sign's bulbs become real little lights in warm bulb gold. On page load they chase around the sign for a few seconds,
+   flash twice, then settle to a steady glow. They chase again when the phone's menu opens (that's where the sign lives on a phone)
+   and when the mouse comes over the sign on a computer. Reduced motion: steady warm bulbs, no chase. */
+(function(){
+  const sign = document.querySelector('.htitle');
+  if (!sign) return;
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const ring = document.createElement('div');
+  ring.className = 'mqb'; ring.setAttribute('aria-hidden', 'true');
+  sign.prepend(ring); sign.classList.add('mqon');
+  const GAP = 14, OUT = 11;   // bulbs every 14px, 11px outside the sign's frame (same as the old dotted ring)
+  let lastW = 0, lastH = 0;
+  function lay(){
+    const w = sign.offsetWidth + OUT * 2, h = sign.offsetHeight + OUT * 2;
+    if (!w || !h || (w === lastW && h === lastH)) return;
+    lastW = w; lastH = h;
+    const nx = Math.max(2, Math.round(w / GAP)), ny = Math.max(2, Math.round(h / GAP)), pts = [];
+    for (let i = 0; i < nx; i++) pts.push([i * w / nx, 0]);          // top, left to right
+    for (let j = 0; j < ny; j++) pts.push([w, j * h / ny]);          // right, top to bottom
+    for (let i = nx; i > 0; i--) pts.push([i * w / nx, h]);          // bottom, right to left
+    for (let j = ny; j > 0; j--) pts.push([0, j * h / ny]);          // left, bottom to top
+    ring.innerHTML = pts.map((p, k) => '<i style="left:' + p[0].toFixed(1) + 'px;top:' + p[1].toFixed(1) + 'px;--k:' + (k % 3) + ';--r:' + (Math.random() * 1.2).toFixed(2) + 's"></i>').join('');
+  }
+  lay();
+  if (window.ResizeObserver) new ResizeObserver(lay).observe(sign);
+  window.addEventListener('resize', lay);
+  let tmr = null;
+  function show(ms){
+    if (still.matches) return;
+    lay();
+    clearTimeout(tmr);
+    ring.classList.remove('flash'); ring.classList.add('chase');
+    tmr = setTimeout(() => {
+      ring.classList.remove('chase'); void ring.offsetWidth; ring.classList.add('flash');
+      tmr = setTimeout(() => ring.classList.remove('flash'), 1000);
+    }, ms);
+  }
+  window.rcSparkle = show;
+  /* first show: once the opening curtains (if any) have gone and the page has settled */
+  (function wait(n){
+    if (document.getElementById('rcspl') && n < 40) return setTimeout(() => wait(n + 1), 250);
+    setTimeout(() => show(4200), 400);
+  })(0);
+  /* the phone's menu: the sign comes into view, so it chases again (short) */
+  new MutationObserver(() => {
+    const o = document.body.classList.contains('bdo');
+    if (o && !ring.dataset.o) show(2200);
+    ring.dataset.o = o ? '1' : '';
+  }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  /* computer: hovering the sign sets it off again */
+  let hov = 0;
+  sign.addEventListener('mouseenter', () => { if (Date.now() - hov > 3000 && !ring.classList.contains('chase')) { hov = Date.now(); show(2200); } });
+})();
+
 </script>
 <div id="rcboot" class="rcboot"><div class="rcspin"></div><div id="rcbootmsg">Loading movies…</div></div>
-<script src="js/rcdata.js?v=101"></script>
-<script src="js/rcserver.js?v=101"></script>
-<script src="js/import.js?v=101"></script>
-<script src="js/setup.js?v=101"></script>
-<script src="js/boot.js?v=101"></script>
+<script src="js/rcdata.js?v=102"></script>
+<script src="js/rcserver.js?v=102"></script>
+<script src="js/import.js?v=102"></script>
+<script src="js/setup.js?v=102"></script>
+<script src="js/boot.js?v=102"></script>
 </body></html>
