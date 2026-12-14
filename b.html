@@ -9,9 +9,9 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#0E0E0F">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="css/phone.css?v=112">
-<link rel="stylesheet" href="css/b.css?v=112">
-<script>window.RC_TEST = true; document.documentElement.classList.add("rct"); window.RC_B = true; window.RC_BUILD = '112'; document.documentElement.classList.add("rcb");</script>
+<link rel="stylesheet" href="css/phone.css?v=113">
+<link rel="stylesheet" href="css/b.css?v=113">
+<script>window.RC_TEST = true; document.documentElement.classList.add("rct"); window.RC_B = true; window.RC_BUILD = '113'; document.documentElement.classList.add("rcb");</script>
 
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -598,7 +598,7 @@
   .hsp { display:inline-block; width:.9em; }
 </style></head>
 <body>
-<script src="js/splash.js?v=112"></script>
+<script src="js/splash.js?v=113"></script>
 <header><div class="lbtns"><button class="chartbtn" id="chartbtn">Stats</button><button class="viewbtn" id="viewbtn">Gallery</button></div><div class="htitle"><h1>ROLLING CREDITS</h1><div class="sub" id="sub"></div><div class="byline" id="byline"></div></div>
   <div class="hbtns"><a class="tmdbcred" href="https://www.themoviedb.org/" target="_blank" rel="noopener" title="This product uses the TMDB API but is not endorsed or certified by TMDB.">Powered by <b>TMDB</b></a><div class="hrow"><button class="penbtn" id="penbtn" title="Edit notes" aria-label="Edit notes"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button><button class="triviabtn" id="triviabtn">Games</button></div>
     <button class="recbtn" id="recbtn">Coming Attractions</button></div></header>
@@ -5670,6 +5670,11 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
     + '#rcbk .bkspin{display:inline-block;width:12px;height:12px;margin-right:8px;border:2px solid #555;border-top-color:#EDEDED;border-radius:50%;animation:rcbksp .8s linear infinite;vertical-align:-1px}'
     + '@keyframes rcbksp{to{transform:rotate(360deg)}}'
     + 'body:has(.overlay.open) #rcbk{display:none}'
+    + '#setbk .bkseg{display:inline-flex;border:1px solid var(--bulb);border-radius:999px;overflow:hidden;max-width:100%}'
+    + '#setbk .bkseg button{background:var(--panel);color:var(--ink);border:0;padding:9px 14px;font:600 14px Inter,Arial,sans-serif;cursor:pointer;min-width:48px}'
+    + '#setbk .bkseg button+button{border-left:1px solid #48484C}#setbk .bkseg button.on{background:var(--bulb);color:#111}#setbk .bkseg button:disabled{opacity:.6}'
+    + '#setbk .bkst{font-size:13px;color:var(--muted)}#setbk .bkbtns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}'
+    + '#setbk a.skipbtn{text-decoration:none;display:inline-flex;align-items:center}'
     + '@media (max-width:420px){#rcbk{flex-wrap:wrap;padding:12px 8px 10px 14px}#rcbk .bkt{flex:1 1 calc(100% - 50px)}#rcbk .bkgo{margin-left:auto}}'
     + '@media (prefers-reduced-motion:reduce){#rcbk{animation:none}#rcbk .bkspin{animation:none}}'
     + '</style>');
@@ -5716,9 +5721,9 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
     if (!mock && !D().signedIn()) {
       if (!force) { remind(); return; }
       const b = el.querySelector('.bkgo'); if (b) { b.disabled = true; b.textContent = 'Signing in…'; }
-      try { await D().signIn(); } catch (er) { failed((er && er.message) || 'Sign-in didn’t work'); return; }
+      try { await D().signIn(); } catch (er) { failed((er && er.message) || 'Sign-in didn’t work'); setDraw(); return; }
     }
-    run = true; S.backingUp = true; closed = false;
+    run = true; S.backingUp = true; closed = false; setDraw();
     show('<span class="bkt"><span class="bkspin"></span>Backing up your spreadsheet and private notes…</span>');
     try {
       let r;
@@ -5734,8 +5739,50 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
       keep({ ...rec(), fail: Date.now(), full: !!(er && er.full), err: (er && er.message) || '' });
       failed(er && er.full ? 'full' : (er && er.message) || '');
     }
-    run = false; S.backingUp = false;
+    run = false; S.backingUp = false; setDraw();
   }
+
+  /* ---- v113 (Daniel, Dec 14: "Yes" to Shelf Life's Settings → Backups): how often (saved to the sheet's "Backups" row),
+     the last backup, Back up now, and the backups folder. Owner only, at the end of Settings (after Watch goal). ---- */
+  const FREQS = [['off', 'Off'], ['daily', 'Daily'], ['weekly', 'Weekly'], ['monthly', 'Monthly']];
+  let saving = false;
+  function status(){
+    const r = rec(), at = lastAt();
+    if (run) return 'Backing up…';
+    if (r.fail && !(at > r.fail)) return r.full ? 'Last try: your Google Drive was full, so no copy was made. Older backups are kept.' : 'Last try didn’t work' + (r.err ? ' (' + esc(String(r.err).replace(/^Google said: /, '')) + ')' : '') + '.';
+    return at ? 'Last backup: ' + ago(at) + (r.n ? ' (' + Math.min(r.n, 4) + ' kept)' : '') + '.' : 'No backups yet.';
+  }
+  function setDraw(){
+    const ov = $('setoverlay'); if (!ov) return;
+    let row = $('setbk');
+    if (!row) { const sn = ov.querySelector('.setnote'); if (!sn) return; sn.insertAdjacentHTML('beforebegin', '<div class="setrow" id="setbk"></div>'); row = $('setbk');
+      row.addEventListener('click', onRow); }
+    if (!mine()) { row.hidden = true; return; }
+    row.hidden = false;
+    const f = freq(), r = rec();
+    row.innerHTML = '<div class="setlbl">Backups<small>Copies of your spreadsheet and private notes go to a “Rolling Credits backups” folder in your Google Drive. Only you can see them. The newest 4 are kept. A backup is made when you open your site and one is due.</small></div>'
+      + '<div class="bkseg">' + FREQS.map(([v, n]) => '<button type="button" data-bkf="' + v + '"' + (f === v ? ' class="on"' : '') + (saving ? ' disabled' : '') + '>' + n + '</button>').join('') + '</div>'
+      + '<div class="bkst">' + status() + '</div>'
+      + '<div class="bkbtns"><button type="button" class="skipbtn" data-bknow="1"' + (run ? ' disabled' : '') + '>' + (run ? 'Backing up…' : 'Back up now') + '</button>'
+      + '<a class="skipbtn" href="' + (r.folder ? folderUrl(r.folder) : 'https://drive.google.com/drive/search?q=' + encodeURIComponent('Rolling Credits backups')) + '" target="_blank" rel="noopener">Open backups folder</a></div>';
+  }
+  async function onRow(e){
+    e.stopPropagation();   // keep phone.js's own Settings buttons handler out of it
+    if (e.target.closest('[data-bknow]')) { backup(true); return; }
+    const b = e.target.closest('[data-bkf]'); if (!b || saving) return;
+    const v = b.dataset.bkf, was = S.site.backup || '';
+    if (v === freq()) return;
+    S.site.backup = v; saving = true; setDraw();
+    let msg = v === 'off' ? 'Backups off' : 'Backups: ' + v;
+    try {
+      if (S.id !== 'mock') { if (!navigator.onLine) throw new Error('You’re offline. Changes need a connection.');
+        if (!D().signedIn()) await D().signIn(); await D().setSetting(S.id, 'backup', v); }
+    } catch (er) { S.site.backup = was; msg = 'Couldn’t save it: ' + ((er && er.message) || 'try again'); }
+    saving = false; setDraw();
+    const t = document.createElement('div'); t.className = 'gctoast'; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 1800);
+  }
+  setDraw();
+  const gear = $('setbtn'); if (gear) gear.addEventListener('click', setDraw);
 
   /* the owner's background jobs call S.maybeBackup after each sign-in (rcserver.js); it now goes through here so the pop-up shows */
   S.maybeBackup = () => backup(false);
@@ -5745,9 +5792,9 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
 
 </script>
 <div id="rcboot" class="rcboot"><div class="rcspin"></div><div id="rcbootmsg">Loading movies…</div></div>
-<script src="js/rcdata.js?v=112"></script>
-<script src="js/rcserver.js?v=112"></script>
-<script src="js/import.js?v=112"></script>
-<script src="js/setup.js?v=112"></script>
-<script src="js/boot.js?v=112"></script>
+<script src="js/rcdata.js?v=113"></script>
+<script src="js/rcserver.js?v=113"></script>
+<script src="js/import.js?v=113"></script>
+<script src="js/setup.js?v=113"></script>
+<script src="js/boot.js?v=113"></script>
 </body></html>
