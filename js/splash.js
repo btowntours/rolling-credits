@@ -55,8 +55,8 @@
 #rcspl .pfront b{display:block;font-family:Anton,Impact,sans-serif;font-weight:400;letter-spacing:.04em;text-transform:uppercase;font-size:clamp(44px,13vw,96px);line-height:1;overflow-wrap:anywhere;
   background:linear-gradient(180deg,#FFFFFF 10%,#BDBDBD 60%,#E9B44C 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
 #rcspl .pfront i{display:block;font-style:normal;color:#9A9A9E;font-size:13px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;margin-top:12px}
-#rcspl.posters.open{opacity:0;visibility:hidden;transition:opacity .6s ease,visibility .6s ease}
-#rcspl.posters.open .pwall{transform:rotate(-12deg) scale(1.08);transition:transform .6s ease}
+#rcspl.posters.open{opacity:0;visibility:hidden;transition:opacity .5s ease,visibility .5s ease}
+#rcspl.posters.open .pwall{transform:rotate(-12deg) scale(1.08);transition:transform .5s ease}
 @keyframes rcpdrop{from{opacity:0;transform:translateY(-60px)}to{opacity:1;transform:none}}
 @keyframes rcpup{from{opacity:0;transform:translate(-50%,-40%)}to{opacity:1;transform:translate(-50%,-50%)}}
 `;
@@ -82,12 +82,12 @@
       wall.style.setProperty('--pc', n);
       wall.innerHTML = Array.from({ length: cnt }, (_, i) => '<i style="--i:' + i + ';background-image:url(&quot;' + String(list[i % list.length]).replace(/["\\<>]/g, '') + '&quot;)"></i>').join(''); };
     if (wall) { const c = g('rc_splpost'); if (c && c.id === siteId) fillWall(c.p); if (force) fillWall(livePosters()); }
-    const t0 = Date.now(), MIN = kind === 'clapper' ? 1500 : kind === 'posters' ? 1900 : 1100;
+    const t0 = Date.now(), MIN = kind === 'clapper' ? 1500 : kind === 'posters' ? 1500 : 1100;   // v106 (Daniel): the poster wall shows for about 2 s in all (1.5 s + 0.5 s fade)
     let ready = !!force, gone = false, opened = false;
     const finish = () => { if (gone) return; gone = true; el.classList.add('out'); setTimeout(() => el.remove(), 1500); };
     const open = () => {
       if (opened) return; opened = true; el.classList.add('open');
-      setTimeout(finish, kind === 'clapper' ? 450 : 1400);
+      setTimeout(finish, kind === 'clapper' ? 450 : kind === 'posters' ? 500 : 1400);
     };
     const tryOpen = () => { if (ready) setTimeout(open, Math.max(0, MIN - (Date.now() - t0))); };
     el.onclick = open;
