@@ -9,9 +9,9 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#0E0E0F">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="css/phone.css?v=95">
-<link rel="stylesheet" href="css/b.css?v=95">
-<script>window.RC_B = true; window.RC_BUILD = '95'; document.documentElement.classList.add("rcb");</script>
+<link rel="stylesheet" href="css/phone.css?v=102">
+<link rel="stylesheet" href="css/b.css?v=102">
+<script>window.RC_B = true; window.RC_BUILD = '102'; document.documentElement.classList.add("rcb");</script>
 
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -598,7 +598,7 @@
   .hsp { display:inline-block; width:.9em; }
 </style></head>
 <body>
-<script src="js/splash.js?v=95"></script>
+<script src="js/splash.js?v=102"></script>
 <header><div class="lbtns"><button class="chartbtn" id="chartbtn">Stats</button><button class="viewbtn" id="viewbtn">Gallery</button></div><div class="htitle"><h1>ROLLING CREDITS</h1><div class="sub" id="sub"></div><div class="byline" id="byline"></div></div>
   <div class="hbtns"><a class="tmdbcred" href="https://www.themoviedb.org/" target="_blank" rel="noopener" title="This product uses the TMDB API but is not endorsed or certified by TMDB.">Powered by <b>TMDB</b></a><div class="hrow"><button class="penbtn" id="penbtn" title="Edit notes" aria-label="Edit notes"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button><button class="triviabtn" id="triviabtn">Games</button></div>
     <button class="recbtn" id="recbtn">Coming Attractions</button></div></header>
@@ -904,7 +904,8 @@ function render(){
   if (typeof syncLangNames === 'function') syncLangNames();
   const lq = q.indexOf('language:') === 0 ? q.slice(9).trim() : '';
   const fq = q.indexOf('filmed at:') === 0 ? q.slice(10).trim() : '';
-  let list = MOVIES.filter(m => !q || (lq ? String(m.langName || '').toLowerCase() === lq
+  const awf = window.rcAwM ? rcAwM(q) : null;   // v99: award search ("oscar", "cannes winner"), on top of the usual word search
+  let list = MOVIES.filter(m => !q || (awf && awf(m.tmdbId)) || (lq ? String(m.langName || '').toLowerCase() === lq
     : fq ? (m.locs || []).some(l => String(l[0]).toLowerCase() === fq)
     : [m.title,m.director,m.top,m.cast,m.genre,m.dp,m.plot,m.year,m.review,m.priv,(m.writers || []).join(' ')].join(' ').toLowerCase().includes(q)));
   list.sort((a,b)=>{
@@ -3280,7 +3281,7 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
   });
   ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => ab.addEventListener(t, () => clearTimeout(lpT)));
   ab.addEventListener('contextmenu', e => e.preventDefault());
-  ab.onclick = () => { if (lpDone) { lpDone = false; return; } EDIT_KEY ? openWhere() : openPw(); };
+  ab.onclick = () => { if (lpDone) { lpDone = false; return; } EDIT_KEY ? (window.rcLookupAdd ? rcLookupAdd() : openWhere()) : openPw(); };   // v100: tap = search any movie first (src/lookup.js)
 
   /* ---- Coming Attractions as its own tab beside Watched (Daniel, Dec 10: "if I don't like it, we can always change it") ----
      The Coming Attractions panel shows in the page instead of popping up; Watched is the normal list/gallery. */
@@ -3408,7 +3409,7 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
       + '<div class="cadtag" id="cadtag"></div>'
       + '<div>' + (m.pred != null ? '<span class="pred" style="background:' + scoreColor(m.pred) + '">You\'d likely give it ' + m.pred + '</span>' : '')
       + (m.runtime ? '<span class="rt">' + fmtRt(m.runtime) + '</span>' : '') + (EDIT_KEY && m.drive ? '<span class="wdrive">💾 On my drive</span>' : '') + '</div>'
-      + '<dl class="cadfacts">' + (m.director ? '<dt>Directed by</dt><dd>' + esc(m.director) + '</dd>' : '') + '<dt class="cadw" hidden>Written by</dt><dd class="cadw" hidden></dd>'
+      + '<dl class="cadfacts">' + (m.director ? '<dt>Directed by</dt><dd class="cadd">' + cpLinks(String(m.director).split(',').map(n => ({ name: n.trim(), job: 'Director' })).filter(p => p.name), ', ') + '</dd>' : '') + '<dt class="cadw" hidden>Written by</dt><dd class="cadw" hidden></dd>'
       + (m.genre ? '<dt>Genre</dt><dd>' + esc(m.genre) + '</dd>' : '') + '<dt class="cadr" hidden>Released</dt><dd class="cadr" hidden></dd>'
       + '<dt class="cadc" hidden>Starring</dt><dd class="cadc" hidden></dd></dl>'
       + '<p class="cadov" id="cadov">' + esc(m.overview || '') + '</p>'
@@ -3431,12 +3432,75 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
         if (!m.poster && d.poster_path) document.querySelector('#cadbody .cadpost').innerHTML = '<img src="https://image.tmdb.org/t/p/w342' + d.poster_path + '" alt="">';
       }
       if (c) {
-        show('cadc', (c.cast || []).slice(0, 8).map(p => esc(p.name) + (p.character ? ' <span class="cadch">as ' + esc(p.character) + '</span>' : '')).join('<br>'));
-        const w = [...new Set((c.crew || []).filter(p => p.department === 'Writing').map(p => p.name))].slice(0, 4);
-        show('cadw', esc(w.join(', ')));
+        show('cadc', (c.cast || []).slice(0, 8).map(p => cpLinks([{ name: p.name, id: p.id, img: p.profile_path, job: 'Actor' }], '') + (p.character ? ' <span class="cadch">as ' + esc(p.character) + '</span>' : '')).join('<br>'));
+        const seen = new Set(), w = (c.crew || []).filter(p => p.department === 'Writing' && !seen.has(p.name) && seen.add(p.name)).slice(0, 4);
+        show('cadw', cpLinks(w.map(p => ({ name: p.name, id: p.id, img: p.profile_path, job: 'Writer' })), ', '));
+        const dd = document.querySelector('#cadbody dd.cadd'), dr = (c.crew || []).filter(p => p.job === 'Director');   // directors get their TMDB id too, so no name search is needed
+        if (dd && dr.length) dd.innerHTML = cpLinks(dr.map(p => ({ name: p.name, id: p.id, img: p.profile_path, job: 'Director' })), ', ');
       }
     });
   }
+  /* ---- v97 (Dec 14, Daniel): names in Coming Attractions details can be clicked, like everywhere else.
+     A small card opens on top: TMDB headshot, IMDb / TMDB / Wikipedia, and (if they're in your log) a jump to their movies in Watched.
+     Light on TMDB: credits already give the person's id, so one /person call (with external ids), remembered on this device (rc_ppl). ---- */
+  function cpLinks(list, sep){
+    return list.map(p => '<button type="button" class="cadp" data-pn="' + esc(p.name) + '"' + (p.id ? ' data-pid="' + esc(p.id) + '"' : '')
+      + (p.img ? ' data-pimg="' + esc(p.img) + '"' : '') + ' data-pjob="' + esc(p.job || '') + '">' + esc(p.name) + '</button>').join(sep);
+  }
+  document.body.insertAdjacentHTML('beforeend', '<div class="overlay" id="cpoverlay"><div class="npanel cppanel" role="dialog" aria-label="Person">'
+    + '<div class="phead"><h2 id="cptitle"></h2><button class="close" id="cpclose" aria-label="Close">×</button></div><div id="cpbody"></div></div></div>');
+  const CP = (() => { let st = {}; try { st = JSON.parse(localStorage.getItem('rc_ppl') || '{}') || {}; } catch (e) {} return st; })();
+  const cpSave = () => { try { const ks = Object.keys(CP); if (ks.length > 400) ks.slice(0, ks.length - 400).forEach(k => delete CP[k]); localStorage.setItem('rc_ppl', JSON.stringify(CP)); } catch (e) {} };
+  let CP_N = '';
+  const cpShut = () => { $('cpoverlay').classList.remove('open'); CP_N = ''; };
+  $('cpoverlay').addEventListener('click', e => {
+    if (e.target.id === 'cpoverlay' || e.target.id === 'cpclose') return cpShut();
+    const g = e.target.closest('#cpgo'); if (!g) return;
+    const n = g.dataset.pn; cpShut(); cadShut(); showTab('w'); showPerson(n);
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('cpoverlay').classList.contains('open')) { e.stopImmediatePropagation(); cpShut(); } }, true);
+  function cpDraw(n, job, P, loading){
+    const cnt = (peopleCounts()[n] || 0);
+    const a = (href, cls, txt) => '<a class="' + cls + '" href="' + esc(href) + '" target="_blank" rel="noopener">' + txt + ' ↗</a>';
+    const wiki = P && P.wd ? 'https://www.wikidata.org/wiki/Special:GoToLinkedPage/enwiki/' + P.wd
+      : 'https://en.wikipedia.org/w/index.php?search=' + encodeURIComponent(n + (job === 'Actor' ? ' actor' : ' film'));
+    const role = (P && P.dept ? ({ Acting: 'Actor', Directing: 'Director', Writing: 'Writer', Camera: 'Cinematographer', Production: 'Producer', Sound: 'Composer' })[P.dept] || P.dept : job) || '';
+    const sil = '<svg viewBox="0 0 24 24" width="44" height="44" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8.5" r="4.2"/><path d="M3.5 21c.8-4.6 4.2-7 8.5-7s7.7 2.4 8.5 7z"/></svg>';
+    const img = P && P.img;
+    $('cptitle').textContent = n;
+    $('cpbody').innerHTML = '<div class="cpcard"><div class="pchead">' + (img ? '<img src="https://image.tmdb.org/t/p/w185' + esc(img) + '" alt="' + esc(n) + '">' : '<div class="pcsil' + (loading ? ' wait' : '') + '">' + sil + '</div>') + '</div>'
+      + '<div class="pctext"><div class="pcrole">' + esc(role) + (P && P.life ? ' · ' + esc(P.life) : '') + '</div>'
+      + '<div class="links">' + (P && P.imdb ? a('https://www.imdb.com/name/' + P.imdb + '/', 'l-imdb', 'IMDb') : '')
+      + (P && P.id ? a('https://www.themoviedb.org/person/' + P.id, 'l-tmdb', 'TMDB') : '') + a(wiki, 'l-wiki', 'Wikipedia') + '</div>'
+      + (cnt ? '<button type="button" class="skipbtn" id="cpgo" data-pn="' + esc(n) + '">See their ' + cnt + (cnt === 1 ? ' movie' : ' movies') + ' in Watched</button>' : '<div class="cpnone">Not in your Watched list yet.</div>')
+      + '</div></div>';
+  }
+  async function cpOpen(b){
+    const n = b.dataset.pn, job = b.dataset.pjob || '';
+    let id = b.dataset.pid || '';
+    const k = id ? 'i' + id : 'n' + n.toLowerCase();
+    CP_N = k;
+    let P = CP[k];
+    $('cpoverlay').classList.add('open');
+    cpDraw(n, job, P || (b.dataset.pimg ? { img: b.dataset.pimg } : null), !P && window.RCS && RCS.tm);
+    if (P || !window.RCS || !RCS.tm) return;
+    try {
+      if (!id) {   // only a name (director from the sheet before credits arrive): search, prefer an exact name match
+        const s = await RCS.tm('/search/person?query=' + encodeURIComponent(n) + '&include_adult=false');
+        const res = (s && s.results) || [], ex = res.filter(r => String(r.name).toLowerCase() === n.toLowerCase());
+        const best = (ex.length ? ex : res)[0]; if (best) id = String(best.id);
+      }
+      if (id) {
+        const d = await RCS.tm('/person/' + id + '?append_to_response=external_ids');
+        const x = (d && d.external_ids) || {}, y = s => String(s || '').slice(0, 4);
+        P = { id: Number(id), img: (d && d.profile_path) || b.dataset.pimg || '', imdb: (d && d.imdb_id) || x.imdb_id || '', wd: x.wikidata_id || '', dept: (d && d.known_for_department) || '',
+          life: d && d.birthday ? (d.deathday ? y(d.birthday) + '–' + y(d.deathday) : 'born ' + y(d.birthday)) : '' };
+      } else P = { none: 1 };
+      CP[k] = P; cpSave();
+    } catch (e) { console.warn('RC person', e); }
+    if (CP_N === k && $('cpoverlay').classList.contains('open')) cpDraw(n, job, P && !P.none ? P : (b.dataset.pimg ? { img: b.dataset.pimg } : null), false);
+  }
+  $('cadbody').addEventListener('click', e => { const b = e.target.closest('.cadp'); if (b) { e.stopPropagation(); cpOpen(b); } });
   $('cards').addEventListener('click', e => {
     if (e.target.closest('button, a, select, input, textarea, label')) return;
     const c = e.target.closest('.card[data-ck]'); if (!c) return;
@@ -3868,24 +3932,30 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
     /* ---- v61 (Daniel, Dec 11: Heartbreak Ridge "notes are gone"): private notes only load after a Google sign-in, and Google's pass
        lasts about an hour, so a later visit quietly showed no private notes. Now: if the pass has run out on the owner's device, a bar
        says so and one tap ("Show my notes") gets a new pass and loads them. A website can't renew the pass without a tap (Google's rule). */
-    document.body.insertAdjacentHTML('beforeend', '<div id="rcnotesbar" class="rcnotesbar" hidden><span>🔒 Your private notes are hidden because your Google sign-in ran out.</span>'
-      + '<button type="button" id="rcnotesgo">Show my notes</button><button type="button" id="rcnotesx" aria-label="Hide">×</button></div>');
+    /* v96 (Daniel, Dec 14): plainer wording; "Click to sign back in" is the sign-in, "Why?" opens the FAQ entry about the hourly sign-in */
+    const NBMSG = '🔒 Your Google Sheets sign-in token expired, so your private notes are hidden. '
+      + '<button type="button" class="rcnblink" id="rcnotesgo">Click to sign back in</button> <button type="button" class="rcnblink rcnbwhy" id="rcnoteswhy">Why?</button>';
+    document.body.insertAdjacentHTML('beforeend', '<div id="rcnotesbar" class="rcnotesbar rcnb2" hidden><span>' + NBMSG + '</span>'
+      + '<button type="button" id="rcnotesx" aria-label="Hide">×</button></div>');
     const nb = $('rcnotesbar'), nbShow = on => { nb.hidden = !on; document.body.classList.toggle('rcnb', on); };
     const nbCheck = () => nbShow(mineHere() && !notesIn && !!window.RCS && !!RCS.ownerDevice && !!window.RCData && !RCData.signedIn());
     const applied0 = applyUnlock; applyUnlock = function (p, json) { applied0(p, json); nbShow(false); };
     const lock1 = lockEdit; lockEdit = function () { lock1(); nbShow(false); };
     $('rcnotesx').onclick = () => nbShow(false);
-    $('rcnotesgo').onclick = () => {
-      const g = $('rcnotesgo'); g.disabled = true; g.textContent = 'Signing in…';
-      google.script.run.withSuccessHandler(json => { g.disabled = false; g.textContent = 'Show my notes'; applyUnlock('google', json); })
-        .withFailureHandler(err => { g.disabled = false; g.textContent = 'Try again'; nb.querySelector('span').textContent = '⚠️ ' + ((err && err.message) || 'Google sign-in didn’t work.'); })
+    nb.addEventListener('click', e => {
+      if (e.target.id === 'rcnoteswhy') { if (window.rcFaq) rcFaq('signin'); return; }
+      if (e.target.id !== 'rcnotesgo') return;
+      const g = e.target; g.disabled = true; g.textContent = 'Signing in…';
+      google.script.run.withSuccessHandler(json => { nb.querySelector('span').innerHTML = NBMSG; applyUnlock('google', json); })
+        .withFailureHandler(err => { nb.querySelector('span').innerHTML = '⚠️ ' + esc((err && err.message) || 'Google sign-in didn’t work.')
+          + ' <button type="button" class="rcnblink" id="rcnotesgo">Try again</button> <button type="button" class="rcnblink rcnbwhy" id="rcnoteswhy">Why?</button>'; })
         .notesUnlock('google');
-    };
+    });
     setTimeout(nbCheck, 1500);   // after the quiet sign-in check at load (autoUnlock) has had its chance
 
     /* the note editor says when the saved private note isn't loaded, and a save then adds to it instead of replacing it */
     const side0 = neSide; neSide = function (side) { side0(side);
-      if (side === 'priv' && !notesIn && mineHere()) $('nehint').textContent = 'Your saved private note isn’t loaded yet (Google sign-in ran out). Anything you type here is added to it, not swapped in.'; };
+      if (side === 'priv' && !notesIn && mineHere()) $('nehint').textContent = 'Your saved private note isn’t loaded yet (your Google Sheets sign-in token expired). Anything you type here is added to it, not swapped in.'; };
     if (window.RCServer && RCServer.saveMovieEdit) { const save0 = RCServer.saveMovieEdit;
       RCServer.saveMovieEdit = async function (pass, title, dateText, rating, review, priv) {
         let p = String(priv || '').trim();
@@ -4227,10 +4297,14 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
        + '<p><b>Spin the wheel</b> is pure luck. It picks a decade and a genre, finds real movies on TMDB at the level you choose (Crowd pleaser, Mixed or Deep cut), skips the ones you’ve seen or already have on your list, and lands on one.</p>'],
       ['Who is Bob?',
        '<p>Bob is our picking algorithm. When you’re new, the wheel opens for you: each time it lands, give the movie a 👍 or 👎 (or say you haven’t seen it). Bob learns your taste from those answers, and they count like movies in your log, so your score guesses and Recommendations get better right away. Bob keeps the wheel’s filters locked until he has a feel for your taste, then unlocks them. You can spin with Bob again any time from Settings → Hone my picks.</p>'],
+      ['Why do I have to sign in to Google again every hour?',
+       '<p>Rolling Credits has no server of its own. It’s just a web page that talks straight to your own Google Sheet, so your movies stay in your Google account, not ours.</p>'
+       + '<p>Google’s rule for web pages like that: the sign-in pass (a “token”) lasts one hour, and getting a new one needs a tap from you. That way no website can quietly keep using your Google account after you’ve left it. When the pass runs out, your movies and public reviews still show, but your private notes and editing wait until you sign back in.</p>'
+       + '<p><b>Will it always be like this?</b> No. When Rolling Credits grows, we plan to add a small private server. It can hold a longer-lasting permission from Google and renew your pass in the background, so you stay signed in.</p>', 'signin'],
     ];
     document.body.insertAdjacentHTML('beforeend', '<div class="overlay" id="faqoverlay"><div class="npanel faqpanel" role="dialog" aria-labelledby="faqtitle">'
       + '<div class="phead"><h2 id="faqtitle">FAQ</h2><button class="close" id="faqclose" aria-label="Close">×</button></div><div class="faqbody">'
-      + FAQ.map((f, k) => '<details class="faq"' + (k ? '' : ' open') + '><summary>' + f[0] + '</summary>' + f[1] + '</details>').join('') + '</div></div></div>');
+      + FAQ.map((f, k) => '<details class="faq"' + (f[2] ? ' id="faq-' + f[2] + '"' : '') + (k ? '' : ' open') + '><summary>' + f[0] + '</summary>' + f[1] + '</details>').join('') + '</div></div></div>');
     const faqOpen = () => $('faqoverlay').classList.add('open'), faqShut = () => $('faqoverlay').classList.remove('open');
     $('faqoverlay').addEventListener('click', e => { if (e.target.id === 'faqoverlay' || e.target.id === 'faqclose') faqShut(); });
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('faqoverlay').classList.contains('open')) faqShut(); });
@@ -4240,7 +4314,8 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
     placeFaq(); placeList(); new MutationObserver(() => { placeFaq(); placeList(); }).observe($('bdtools'), { childList: true });
     new MutationObserver(placeList).observe($('bdnav'), { childList: true });
     document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#bdfaq')) { $('bdscrim').click(); setTimeout(faqOpen, 50); } });
-    window.rcFaq = faqOpen;
+    /* v96: rcFaq('signin') opens the FAQ on that question (opened and scrolled to) */
+    window.rcFaq = key => { faqOpen(); const d = key && $('faq-' + key); if (d) { d.open = true; setTimeout(() => d.scrollIntoView({ block: 'start' }), 60); } };
   }
 
 
@@ -4369,13 +4444,363 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
     }
   }
 
+  window.rcCadOpen = m => cadOpen(m);   // v100: src/lookup.js opens any TMDB movie in this details panel
+})();
+
+
+/* ---- v99 (Dec 14, Daniel): awards. Settings → Awards has a switch for each of the big 10 (all off to start, saved per device).
+   With any switched on, a film's details (Watched, Watchlist, Recommendations) list its wins and nominations for those awards,
+   and searching an award ("oscar", "cannes winner", "golden globe best actor") finds your films that have it.
+   Data: Wikidata (free, CC0), matched by TMDB id, fetched only while an award is on, in batches of 100, remembered 30 days per device (rc_awd).
+   v101: the award names in the box are buttons that run that award search.
+   Acting awards carry the person's name. Festivals (Cannes, Venice, Berlin, Sundance) say "In competition" instead of "Nominated". ---- */
+(function () {
+  const AW_ORGS = [['oscar', 'Oscars', 'Academy Awards'], ['globe', 'Golden Globes'], ['bafta', 'BAFTA'], ['sag', 'Actor Awards (SAG)'], ['ccma', 'Critics Choice'],
+    ['spirit', 'Independent Spirit'], ['cannes', 'Cannes'], ['venice', 'Venice'], ['berlin', 'Berlin'], ['sundance', 'Sundance']];
+  const AW_FEST = { cannes: 1, venice: 1, berlin: 1, sundance: 1 };
+  const AW_ALIAS = { oscar: ['oscar', 'oscars', 'academy award', 'academy awards'], globe: ['golden globe', 'golden globes', 'globe', 'globes'], bafta: ['bafta', 'baftas', 'british academy'],
+    sag: ['sag', 'screen actors guild', 'actor award', 'actor awards'], ccma: ['critics choice', 'critics\' choice', 'critic\'s choice'], spirit: ['independent spirit', 'spirit award', 'spirit awards'],
+    cannes: ['cannes', 'palme', 'palme d\'or'], venice: ['venice', 'golden lion'], berlin: ['berlin', 'berlinale', 'golden bear'], sundance: ['sundance'] };
+  const AW_Q = { oscar: 'oscars', globe: 'golden globes', bafta: 'bafta', sag: 'actor awards', ccma: 'critics choice', spirit: 'independent spirit', cannes: 'cannes', venice: 'venice', berlin: 'berlinale', sundance: 'sundance' };
+  const AW_NAME = Object.fromEntries(AW_ORGS.map(o => [o[0], o[1]]));
+  const CATS = {"41375":["bafta","Best Original Screenplay"],"41417":["oscar","Best Original Screenplay"],"49025":["venice","Volpi Cup"],"102427":["oscar","Best Picture"],"103360":["oscar","Best Director"],"103618":["oscar","Best Actress"],"103916":["oscar","Best Actor"],"105304":["oscar","Best International Feature Film"],"106291":["oscar","Best Supporting Actor"],"106301":["oscar","Best Supporting Actress"],"106800":["oscar","Best Animated Feature"],"107258":["oscar","Best Adapted Screenplay"],"111332":["oscar","Best Documentary Feature"],"112243":["oscar","Best Original Song"],"131520":["oscar","Best Cinematography"],"139184":["bafta","Best Film"],"154590":["berlin","Golden Bear"],"164200":["cannes","Jury Prize"],"179808":["cannes","Palme d'Or"],"181883":["globe","Best Actor, Musical or Comedy"],"182836":["berlin","Teddy Award"],"209459":["venice","Golden Lion"],"240201":["bafta","Best Animated Film"],"277536":["oscar","Best Costume Design"],"277751":["oscar","Best Production Design"],"281939":["oscar","Best Film Editing"],"321207":["berlin","Silver Bear Jury Prize"],"376834":["berlin","Silver Bear, Best Actress"],"387380":["globe","Best Non-English Language Film"],"393686":["oscar","Best Visual Effects"],"400007":["bafta","Best Actor"],"463085":["globe","Best Actress, Drama"],"487136":["oscar","Best Makeup and Hairstyling"],"488645":["oscar","Best Sound Editing"],"488651":["oscar","Best Original Score"],"498690":["oscar","Best Dance Direction"],"501004":["oscar","Best Assistant Director"],"504298":["oscar","Best Story"],"508166":["bafta","Best Production Design"],"510175":["cannes","Best Director"],"511553":["bafta","Best Documentary"],"518675":["sag","Best Cast"],"548389":["bafta","Best Supporting Actor"],"569979":["bafta","Best Newcomer"],"586140":["cannes","Best Actor"],"586356":["globe","Best Director"],"593098":["globe","Best Actor, Drama"],"654599":["ccma","Best Documentary"],"654620":["sag","Best Actor"],"664212":["berlin","Silver Bear Grand Jury Prize"],"670282":["globe","Best Picture, Musical or Comedy"],"687123":["bafta","Best Actress"],"706031":["berlin","Silver Bear, Best Director"],"708135":["berlin","Silver Bear"],"723830":["globe","Best Supporting Actor"],"739633":["bafta","Best Sound"],"739694":["bafta","Best Adapted Screenplay"],"775091":["cannes","Caméra d'Or"],"778870":["bafta","Best Cinematography"],"787065":["bafta","Best British Screenplay"],"787089":["bafta","Best Screenplay"],"787098":["bafta","Best Original Music"],"787104":["bafta","Best Costume Design"],"787123":["bafta","Best Supporting Actress"],"787127":["bafta","Best Visual Effects"],"787131":["bafta","Best Director"],"787145":["bafta","Best Editing"],"819973":["berlin","Silver Bear, Best Actor"],"822907":["globe","Best Supporting Actress"],"828289":["ccma","Best Foreign Language Film"],"830079":["oscar","Best Sound"],"838403":["cannes","Directors' Fortnight"],"840286":["cannes","Best Actress"],"844804":["cannes","Grand Prix"],"849124":["globe","Best Screenplay"],"878902":["globe","Best Animated Film"],"904344":["ccma","Best Song"],"918617":["bafta","Best Makeup and Hair"],"922226":["ccma","Best Actress"],"922229":["ccma","Best Young Performer"],"922263":["ccma","Best Director"],"922273":["ccma","Best Supporting Actress"],"922281":["ccma","Best Family Film"],"922299":["ccma","Best Picture"],"922322":["ccma","Best Actor"],"922326":["ccma","Best Score"],"922348":["ccma","Best Supporting Actor"],"922357":["ccma","Best Animated Feature"],"922379":["ccma","Best Original Screenplay"],"922396":["ccma","Best Cast"],"944480":["venice","Grand Jury Prize"],"969394":["sundance","World Cinema Grand Jury Prize, Drama"],"978420":["cannes","Best Screenplay"],"1011509":["globe","Best Picture, Drama"],"1011564":["globe","Best Actress, Musical or Comedy"],"1060024":["venice","Marcello Mastroianni Award"],"1071326":["cannes","Un Certain Regard"],"1129487":["sag","Best Actress"],"1170493":["spirit","Best Cinematography"],"1170500":["spirit","Best First Feature"],"1170507":["spirit","Best Screenplay"],"1171956":["spirit","Best First Screenplay"],"1260789":["sag","Best Supporting Actor"],"1266608":["berlin","Silver Bear, Artistic Contribution"],"1291221":["globe","New Star of the Year"],"1320315":["sag","Best Supporting Actress"],"1337827":["venice","Silver Lion"],"1419872":["sundance","Audience Award, U.S. Drama"],"1422140":["globe","Best Original Score"],"1444982":["venice","Golden Osella"],"1472235":["globe","Best Original Song"],"1534906":["globe","New Star of the Year"],"1574973":["sundance","World Cinema Audience Award, Documentary"],"1640593":["sundance","Directing Award, U.S. Documentary"],"1756888":["sundance","World Cinema Directing Award, Documentary"],"1763328":["sundance","Alfred P. Sloan Prize"],"2032630":["oscar","Special Achievement Award"],"2089918":["venice","Volpi Cup, Best Actress"],"2285851":["berlin","Silver Bear, Best Screenplay"],"2285858":["berlin","Silver Bear, Best Music"],"2294693":["spirit","Best Supporting Actor"],"2294705":["spirit","Best Supporting Actress"],"2295011":["spirit","Best International Film"],"2295041":["spirit","Best Director"],"2366078":["sundance","World Cinema Directing Award, Drama"],"2366084":["sundance","Directing Award, U.S. Drama"],"2366088":["sundance","Grand Jury Prize, U.S. Documentary"],"2366099":["sundance","World Cinema Grand Jury Prize, Documentary"],"2366108":["sundance","Audience Award, U.S. Documentary"],"2366116":["sundance","Audience Award, Foreign Film"],"2504862":["venice","Queer Lion"],"2544844":["spirit","Best Film"],"2544851":["spirit","Best Actress"],"2544859":["spirit","Best Actor"],"2663714":["bafta","Best British Film"],"2665874":["sag","Best Stunt Ensemble"],"2856444":["globe","Best English-Language Foreign Film"],"2925679":["bafta","Best Original Song"],"2925687":["bafta","Best Film Not in English"],"2936410":["cannes","Cannes Classics"],"3002936":["ccma","Best Comedy"],"3110053":["globe","Best Actress"],"3110061":["globe","Best Actor"],"3110063":["globe","Best Picture"],"3209190":["ccma","Best Cinematography"],"3225371":["ccma","Best Production Design"],"3225582":["ccma","Best Action Movie"],"3276722":["ccma","Best Makeup"],"3276733":["ccma","Best Sound"],"3276829":["ccma","Best Costume Design"],"3298549":["oscar","Unique and Artistic Production"],"3404587":["cannes","FIPRESCI Prize"],"3405119":["venice","Best Screenplay"],"3405570":["cannes","Youth Award"],"3451157":["oscar","Best Director, Comedy"],"3772959":["globe","Best Film Promoting International Understanding"],"3772974":["globe","Best Cinematography"],"3774974":["sundance","Grand Jury Prize, U.S. Drama"],"3830565":["venice","Silver Lion for Revelation"],"3886190":["berlin","Silver Bear, Single Achievement"],"3886463":["oscar","Best Engineering Effects"],"3886486":["oscar","Best Title Writing"],"3910543":["spirit","John Cassavetes Award"],"3910727":["berlin","Der Blaue Engel"],"3922507":["spirit","Producers Award"],"3958373":["venice","Critics' Week"],"4671338":["oscar","Best Original Musical Score"],"4834543":["bafta","Most Promising Newcomer"],"4972078":["ccma","Best Cast"],"7027841":["spirit","Best Documentary"],"7886343":["venice","Mussolini Cup"],"12143912":["sundance","Waldo Salt Screenwriting Award"],"15830903":["ccma","Best Actress in a Comedy"],"15830911":["ccma","Best Actor in a Comedy"],"15844227":["ccma","Best Actor in an Action Movie"],"15844554":["ccma","Best Actress in an Action Movie"],"15972045":["venice","FIPRESCI Prize"],"15974895":["sundance","Grand Jury Prize"],"16020747":["sundance","Audience Award"],"16020748":["berlin","FIPRESCI Prize"],"16565637":["spirit","Best Editing"],"16847061":["ccma","Best Visual Effects"],"17354954":["cannes","Un Certain Regard Award"],"19878150":["ccma","Best Sci-Fi/Horror Movie"],"20001886":["venice","Special Jury Prize"],"20012526":["berlin","Best First Feature"],"20052644":["oscar","Best Unique and Artistic Picture"],"21096107":["ccma","Best Young Actor"],"21162336":["bafta","Best Foreign Actress"],"21426586":["berlin","Extraordinary Silver Bear"],"21427820":["cannes","OCIC Prize"],"21995136":["oscar","Best Cinematography, Color"],"21995139":["oscar","Best Cinematography, Black and White"],"21995338":["oscar","Best Director, Drama"],"22117120":["oscar","Best Writing"],"22120066":["oscar","Best Costume Design, Color"],"22120095":["oscar","Best Costume Design, Black and White"],"22235305":["oscar","Best Musical or Comedy Score"],"22235329":["oscar","Best Dramatic Score"],"22253131":["oscar","Best Art Direction, Color"],"22253133":["oscar","Best Art Direction, Black and White"],"22344608":["oscar","Best Original Song Score"],"22752734":["oscar","Best Original Score, Non-Musical"],"22752811":["oscar","Best Adapted Score"],"22752868":["oscar","Best Dramatic or Comedy Score"],"22917729":["oscar","Best Special Effects"],"24042413":["bafta","Best Production Design, Color"],"24042414":["bafta","Best Production Design, Black and White"],"24203593":["ccma","Best Actor in an Action Movie"],"24261862":["ccma","Best Actress in an Action Movie"],"24905095":["spirit","Robert Altman Award"],"24939546":["venice","Venice Days"],"24950989":["venice","Venice Days Award"],"25383773":["berlin","Amnesty International Film Award"],"28154384":["cannes","Pierre Angénieux Prize"],"28229080":["venice","Orizzonti"],"28799939":["berlin","Documentary Award"],"56315170":["cannes","Special Jury Prize"],"57376112":["cannes","Best Supporting Actress"],"66370965":["berlin","Wolfgang Staudte Award"],"74810213":["berlin","Glass Bear"],"84567890":["bafta","Best Casting"],"85491366":["berlin","In Competition"],"85500498":["berlin","Berlinale Special"],"91994045":["ccma","Best Young Actress"],"105786956":["berlin","Silver Bear Jury Prize"],"109796991":["berlin","Silver Bear, Artistic Contribution"],"109875823":["ccma","Best Adapted Screenplay"],"110961983":["berlin","Silver Bear, Supporting Performance"],"110961984":["berlin","Silver Bear, Leading Performance"],"111210907":["oscar","Fan Favorite"],"111979696":["cannes","Cinéma de la Plage"],"114267430":["bafta","Best Foreign Actor"],"115325414":["bafta","Children's and Young People Award"],"115803140":["spirit","Best Lead Performance"],"115803342":["spirit","Best Supporting Performance"],"121411281":["sundance","World Cinema Special Jury Award, Drama"],"123038118":["cannes","ACID"],"124366584":["sundance","World Cinema Special Jury Award, Ensemble"],"124458547":["sundance","Audience Favorite Award"],"124458550":["sundance","Festival Favorite Award"],"124458553":["sundance","Filmmaker Trophy, Drama"],"124458552":["sundance","Filmmaker Trophy, Documentary"],"124458554":["sundance","Freedom of Expression Award"],"124458573":["sundance","Producers Award"],"124458586":["sundance","Special Jury Prize"],"124458587":["sundance","Special Jury Prize, Documentary"],"124458588":["sundance","Special Jury Prize, Drama"],"124458590":["sundance","Special Jury Prize for Acting"],"124458593":["sundance","Special Jury Prize for Cinematography"],"124458598":["sundance","Special Jury Prize, Ensemble Cast"],"124458610":["sundance","Special Jury Prize for Writing"],"124458618":["sundance","World Cinema Audience Award"],"124458620":["sundance","World Cinema Screenwriting Award"],"133252175":["bafta","Best Children's and Family Film"],"135815498":["venice","Silver Lion, First or Second Film"],"136352333":["venice","Lion of the Future"],"137423654":["oscar","Best Casting"],"138081159":["venice","Orizzonti Best Film"],"141142497":["bafta","Best Single Documentary"]};
+  const ACT = /Act(or|ress)|Performance|Performer|Cast|Newcomer|New Star|Volpi|Mastroianni|Rising Star/;
+  const get = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } };
+  const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  let ON = new Set((get('rc_awards', []) || []).filter(k => AW_NAME[k]));
+  const D = get('rc_awd', null) || {}; D.at = D.at || {}; D.d = D.d || {};
+  const DAY = 864e5, FRESH = 30 * DAY;
+  const isId = v => /^\d+$/.test(String(v || ''));
+  const myIds = () => { const s = new Set(); (MOVIES || []).forEach(m => isId(m.tmdbId) && s.add(String(m.tmdbId)));
+    Object.keys(RECS || {}).forEach(k => (RECS[k] || []).forEach(m => isId(m.id) && s.add(String(m.id)))); return [...s]; };
+  /* ---- fetching ---- */
+  let busy = false, again = false;
+  async function sparql(ids) {
+    const q = 'SELECT ?t ?c ?k ?y ?pl WHERE { VALUES ?t {' + ids.map(i => '"' + i + '"').join(' ') + '} ?f wdt:P4947 ?t .'
+      + ' VALUES (?pp ?k ?psv) {(p:P166 "w" ps:P166) (p:P1411 "n" ps:P1411)}'
+      + ' { ?f ?pp ?st . ?st ?psv ?c . } UNION { ?st pq:P1686 ?f . ?p ?pp ?st . ?st ?psv ?c . ?p rdfs:label ?pl . FILTER(lang(?pl)="en") }'
+      + ' OPTIONAL { ?st pq:P585 ?d } BIND(YEAR(?d) AS ?y) }';
+    const r = await fetch('https://query.wikidata.org/sparql', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/sparql-results+json' }, body: 'query=' + encodeURIComponent(q) });
+    if (!r.ok) throw new Error('wikidata ' + r.status);
+    return (await r.json()).results.bindings;
+  }
+  function store(ids, rows) {
+    const by = {}; ids.forEach(i => { by[i] = {}; });
+    rows.forEach(b => {
+      const c = b.c.value.split('/Q').pop(), C = CATS[c]; if (!C || !by[b.t.value]) return;
+      const e = by[b.t.value][c] || (by[b.t.value][c] = { w: 0, y: 0, p: new Set() });
+      if (b.k.value === 'w') e.w = 1;
+      const y = b.y ? Number(b.y.value) : 0; if (y && (!e.y || y < e.y)) e.y = y;
+      if (b.pl && ACT.test(C[1])) e.p.add(b.pl.value);
+    });
+    const now = Date.now();
+    ids.forEach(i => { D.at[i] = now; const L = Object.entries(by[i]).map(([c, e]) => [Number(c), e.w, e.y, [...e.p].slice(0, 4).join(';')]);
+      if (L.length) D.d[i] = L; else delete D.d[i]; });
+    put('rc_awd', D);
+  }
+  async function load() {
+    if (!ON.size) return;
+    if (busy) { again = true; return; }
+    busy = true;
+    try {
+      const need = myIds().filter(i => !D.at[i] || Date.now() - D.at[i] > FRESH);
+      for (let n = 0; n < need.length && ON.size; n += 100) {
+        const ids = need.slice(n, n + 100);
+        try { store(ids, await sparql(ids)); } catch (e) { break; }   // try again next visit; never hammer Wikidata
+        redraw();
+        if (n + 100 < need.length) await new Promise(r => setTimeout(r, 1500));
+      }
+    } finally { busy = false; }
+    if (again) { again = false; setTimeout(load, 2000); }
+  }
+  /* lists arrive and change after the page opens (the Watchlist loads later, + Add): look for new films a moment after each redraw */
+  let kickT = 0;
+  const kick = () => { if (!ON.size) return; clearTimeout(kickT); kickT = setTimeout(load, 1500); };
+  /* ---- what a film has ---- */
+  function awardsOf(tid) {
+    const L = D.d[String(tid || '')]; if (!L || !ON.size) return [];
+    return L.filter(r => CATS[r[0]] && ON.has(CATS[r[0]][0])).map(r => ({ org: CATS[r[0]][0], cat: CATS[r[0]][1], w: r[1], y: r[2], p: r[3] ? r[3].split(';') : [] }));
+  }
+  function awardsHtml(tid) {
+    if (!ON.size) return '';
+    const L = awardsOf(tid), id = String(tid || '');
+    if (!L.length) { if (isId(id) && !D.at[id]) { kick(); return '<div class="awbox awwait">Checking awards…</div>'; } return ''; }
+    const groups = AW_ORGS.map(o => o[0]).filter(k => L.some(e => e.org === k));
+    const item = e => esc(e.cat) + (e.p.length ? ' <span class="awp">(' + e.p.map(esc).join(', ') + ')</span>' : '');
+    return '<div class="awbox"><div class="awhead">Awards</div>' + groups.map(k => {
+      const G = L.filter(e => e.org === k), W = G.filter(e => e.w), N = G.filter(e => !e.w), y = Math.min(...G.map(e => e.y || 9999));
+      return '<div class="awrow"><button type="button" class="aworg" data-awq="' + AW_Q[k] + '" title="See all your films with ' + esc(AW_NAME[k]) + '">' + esc(AW_NAME[k]) + '</button>' + (y < 9999 ? ' <small class="awyr">' + y + '</small>' : '')
+        + (W.length ? '<div class="aww"><b>🏆 Won:</b> ' + W.map(item).join(', ') + '</div>' : '')
+        + (N.length ? '<div class="awn"><b>' + (AW_FEST[k] ? 'In competition' : 'Nominated') + ':</b> ' + N.map(item).join(', ') + '</div>' : '') + '</div>';
+    }).join('') + '<div class="awsrc">From Wikidata, which can miss some.</div></div>';
+  }
+  /* ---- search: "oscar", "oscar winner", "golden globe best actor", "cannes palme" ---- */
+  function awMatch(q) {
+    if (!ON.size) return null;
+    q = String(q || '').toLowerCase().replace(/[‘’`]/g, '\'').replace(/\s+/g, ' ').trim(); if (q.length < 3) return null;
+    let org = null, rest = '';
+    for (const k of AW_ORGS.map(o => o[0])) { if (!ON.has(k)) continue;
+      for (const a of AW_ALIAS[k]) { if (q === a || q.startsWith(a + ' ') || (a.length >= 5 && a.startsWith(q) && q.length >= 4)) { if (!org || a.length > org[1].length) { org = [k, a]; rest = q.startsWith(a) ? q.slice(a.length).trim() : ''; } } } }
+    if (!org) return null;
+    const k = org[0];
+    let wins = false; rest = rest.replace(/\b(winners?|won|wins?)\b/g, () => { wins = true; return ''; }).replace(/\b(nominees?|nominated|nominations?|award|awards|for)\b/g, '').replace(/\s+/g, ' ').trim();
+    return tid => awardsOf(tid).some(e => e.org === k && (!wins || e.w) && (!rest || e.cat.toLowerCase().includes(rest)));
+  }
+  window.rcAwM = q => awMatch(q);
+  /* ---- details: Watched (detailHtml, list and Gallery) ---- */
+  const dh0 = detailHtml;
+  detailHtml = function (m, id) {
+    const h = dh0(m, id), a = awardsHtml(m.tmdbId); if (!a) return h;
+    const i = h.lastIndexOf('<div class="links">'); return i < 0 ? h : h.slice(0, i) + a + h.slice(i);
+  };
+  /* ---- details: Coming Attractions (the popup fills itself; add the box after the facts) ---- */
+  const cadBox = () => {
+    const body = document.getElementById('cadbody'), ov = document.getElementById('cadoverlay'); if (!body || !ov.classList.contains('open')) return;
+    const a = body.querySelector('a.cadlink[href*="themoviedb.org/movie/"]'), tid = a ? (a.getAttribute('href').match(/movie\/(\d+)/) || [])[1] : '';
+    const old = body.querySelector('.awbox'), h = tid ? awardsHtml(tid) : '';
+    if (old) { if (old.outerHTML === h) return; old.remove(); }
+    if (!h) return;
+    const at = body.querySelector('.cadov') || body.querySelector('.cadfacts'); if (at) at.insertAdjacentHTML('afterend', h);
+  };
+  const cbody = document.getElementById('cadbody');
+  if (cbody) new MutationObserver(() => { if (!cbody.querySelector('.awbox') || cbody.querySelector('.awwait')) cadBox(); }).observe(cbody, { childList: true });
+  /* ---- Coming Attractions search ---- */
+  const rr = renderRecs;
+  renderRecs = function () {
+    const qe = document.getElementById('q'), q = qe ? qe.value : '', f = window.RC_CA_ON && recTab !== 'skipped' ? awMatch(q) : null;
+    kick();
+    if (!f) return rr();
+    const key = recTab, all = RECS[key];
+    const ql = q.trim().toLowerCase();   // award hits, plus anything the words match anyway ("venice" can be a title)
+    RECS[key] = (all || []).filter(m => f(m.id) || [m.title, m.year, m.director, m.from].join(' ').toLowerCase().includes(ql));
+    qe.value = '';
+    try { rr(); } finally { RECS[key] = all; qe.value = q; }
+    const e = document.querySelector('#cards .empty'); if (e) e.innerHTML = 'Nothing here has that award' + (busy ? ' (still checking awards…)' : '') + '.';
+  };
+  function redraw() {
+    const q = (document.getElementById('q') || {}).value || '';
+    if (window.RC_CA_ON) { if (q) renderRecs(); } else if (q || open !== null) render();
+    if (open !== null && document.getElementById('gdoverlay') && document.getElementById('gdoverlay').classList.contains('open') && typeof gridDetail === 'function') gridDetail();
+    cadBox();
+  }
+  /* v101 (Daniel): tap an award's name in the Awards box to search your films for it, on the screen you're on */
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('.awbox .aworg'); if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    ['cpoverlay', 'cadoverlay', 'gdoverlay'].forEach(i => { const o = document.getElementById(i); if (o) o.classList.remove('open'); });
+    if (!window.RC_CA_ON) open = null;
+    const q = document.getElementById('q'); q.value = b.dataset.awq;
+    q.dispatchEvent(new Event('input', { bubbles: true }));
+    window.scrollTo(0, 0);
+  }, true);
+  /* ---- Settings → Awards ---- */
+  const sn = document.getElementById('setoverlay') && document.getElementById('setoverlay').querySelector('.setnote');
+  if (sn) {
+    sn.insertAdjacentHTML('beforebegin', '<div class="setrow" id="setaw"><div class="setlbl">Awards<small>Turn on the awards you care about. Their wins and nominations show in a film’s details, and you can search them, like “oscar”, “cannes winner” or “golden globe best actor”.</small></div>'
+      + '<div class="awtogs">' + AW_ORGS.map(o => '<button type="button" class="awtog" data-aw="' + o[0] + '" aria-pressed="false">' + esc(o[1]) + '</button>').join('') + '</div>'
+      + '<div class="awall"><button type="button" class="awlink" data-awall="1">All on</button> · <button type="button" class="awlink" data-awall="0">All off</button></div></div>');
+    const paint = () => document.querySelectorAll('#setaw .awtog').forEach(b => { const on = ON.has(b.dataset.aw); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    paint();
+    document.getElementById('setaw').addEventListener('click', e => {
+      const t = e.target.closest('.awtog'), all = e.target.closest('[data-awall]');
+      if (t) { ON.has(t.dataset.aw) ? ON.delete(t.dataset.aw) : ON.add(t.dataset.aw); }
+      else if (all) ON = new Set(all.dataset.awall === '1' ? AW_ORGS.map(o => o[0]) : []);
+      else return;
+      put('rc_awards', [...ON]); paint(); redraw(); load();
+    });
+  }
+  if (ON.size) setTimeout(load, 4000);   // after the page and its posters have settled
+})();
+
+
+/* ---- v100 (Daniel, Dec 14): look up ANY movie, like his own IMDb, then add it.
+   1. Typing in the search box shows a line above the list: "Search all movies for “heat”". It only asks TMDB when tapped (Daniel's pick: saves TMDB calls).
+   2. Results (posters) open the same details panel as Coming Attractions (cadOpen in watch.js, exposed as window.rcCadOpen).
+      The details say if it's already on a list ("You watched this Mar 3, 2025 and gave it 8").
+   3. Owner gets "Add to Watched" (the usual date / rating / notes form) and "Add to Coming Attractions" (the usual note form).
+   4. + Add a movie (tap) opens this search instead of "Where does it go?". Press and hold still goes straight to Watched (Daniel: keep it).
+   Everyone can look up (visitors too); only the owner sees the Add buttons. ---- */
+(function lookupAny(){
+  const $ = id => document.getElementById(id);
+  if (!window.rcCadOpen) return;
+  const st = document.createElement('style');
+  st.textContent = '#lkoverlay { z-index:12; }'
+    + '.lkline { margin:10px 10px; }'
+    + '@media (min-width:761px) { .lkline { margin:12px 22px; } }'
+    + '.cards > .lkline { grid-column:1 / -1; margin:0 0 4px; }'
+    + '.lkline[hidden] { display:none; }'
+    + '.lkline button { width:100%; text-align:left; background:transparent; color:var(--ink); border:1px dashed #48484C; border-radius:10px; padding:10px 14px; font:inherit; font-size:15px; cursor:pointer; }'
+    + '.lkline button:hover, .lkline button:focus-visible { border-color:var(--bulb); color:var(--bulb); outline:none; }'
+    + '.lkline b { font-weight:700; }'
+    + '.lkhint { color:var(--muted); font-size:13px; }'
+    + '.lkon { margin-top:10px; padding:8px 12px; border-radius:10px; background:var(--panel2,#262628); font-size:14px; }'
+    + '.lkadd { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }'
+    + '.lkadd .skipbtn { margin:0; flex:1 1 0; min-height:40px; font-size:14px; }';
+  document.head.appendChild(st);
+
+  /* ---- 1. the line under the search box ---- */
+  const line = document.createElement('div'); line.className = 'lkline'; line.id = 'lkline'; line.hidden = true;
+  line.innerHTML = '<button type="button" id="lkgo"></button>';
+  const go = line.firstChild;
+  const qv = () => ($('q').value || '').trim();
+  function placeLine(){
+    const q = qv(), special = /^(language:|filmed at:)/i.test(q);
+    line.hidden = q.length < 2 || special;
+    if (line.hidden) return;
+    go.innerHTML = '🔎 <b>Search all movies for “' + esc(q) + '”</b>';
+    if (window.RC_CA_ON) { const c = $('cards'); if (c.firstElementChild !== line) c.prepend(line); return; }   // CA: first row of its own list
+    const t = document.querySelector('table'); if (t && line.nextElementSibling !== t) t.before(line);
+  }
+  const r0 = render; render = function () { r0.apply(this, arguments); placeLine(); };
+  const rr0 = renderRecs; renderRecs = function () { rr0.apply(this, arguments); placeLine(); };
+  $('q').addEventListener('input', placeLine);
+  line.addEventListener('click', e => { if (e.target.closest('#lkgo')) lkOpen(qv(), false); });
+
+  /* ---- 2. the results panel ---- */
+  document.body.insertAdjacentHTML('beforeend', '<div class="overlay" id="lkoverlay"><div class="npanel addpanel" role="dialog" aria-labelledby="lktitle">'
+    + '<div class="phead"><h2 id="lktitle">Search all movies</h2><button class="close" id="lkclose" aria-label="Close">×</button></div><div class="addbody" id="lkbody"></div></div></div>');
+  let LK = { q: '', year: '', results: [], msg: '', add: false, seq: 0 };
+  const lkShut = () => $('lkoverlay').classList.remove('open');
+  $('lkoverlay').addEventListener('click', e => { if (e.target.id === 'lkoverlay' || e.target.id === 'lkclose') lkShut(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('lkoverlay').classList.contains('open') && !$('cadoverlay').classList.contains('open')) lkShut(); }, true);
+  function lkRender(){
+    $('lktitle').textContent = LK.add ? 'Add a movie' : 'Search all movies';
+    let h = '<div class="lgrow"><input id="lkq" placeholder="Movie title" maxlength="120" value="' + esc(LK.q) + '">'
+      + '<input id="lky" placeholder="Year" inputmode="numeric" maxlength="4" value="' + esc(LK.year) + '">'
+      + '<button class="skipbtn on" id="lksearch">Search</button></div>';
+    if (LK.add && !LK.results.length && !LK.msg) h += '<div class="lkhint">Type a title and tap Search. Tap a movie to see its details, then add it to Watched or Coming Attractions.'
+      + '<br>Tip: press and hold <b>+ Add a movie</b> to go straight to Watched.</div>';
+    if (LK.results.length) h += '<div class="lkhint">Tap a movie for its details.</div>' + LK.results.map((r, i) => pickRow(r, 'data-lkpick="' + i + '"')).join('');
+    if (LK.msg) h += '<div class="lgmsg">' + esc(LK.msg) + '</div>';
+    $('lkbody').innerHTML = h;
+  }
+  function lkSearch(){
+    const q = $('lkq'), y = $('lky');
+    if (q) { LK.q = q.value.trim(); LK.year = y.value.trim(); }
+    if (!LK.q) { LK.msg = 'Type a title first.'; lkRender(); return; }
+    const seq = ++LK.seq;
+    LK.results = []; LK.msg = 'Searching…'; lkRender();
+    google.script.run.withSuccessHandler(json => {
+      if (seq !== LK.seq) return;
+      try { LK.results = JSON.parse(json) || []; } catch (e) { LK.results = []; }
+      LK.msg = LK.results.length ? '' : 'No movies found. Try a shorter title or leave out the year.'; lkRender();
+    }).withFailureHandler(err => { if (seq !== LK.seq) return; LK.msg = 'Couldn’t search right now: ' + ((err && err.message) || 'try again'); lkRender(); })
+      .searchMovies(LK.q, LK.year);
+  }
+  function lkOpen(q, add){
+    LK = { q: q || '', year: '', results: [], msg: '', add: !!add, seq: LK.seq + 1 };
+    lkRender(); $('lkoverlay').classList.add('open');
+    if (LK.q) lkSearch(); else setTimeout(() => { const i = $('lkq'); if (i) i.focus(); }, 50);
+  }
+  $('lkbody').addEventListener('click', e => {
+    if (e.target.closest('#lksearch')) return lkSearch();
+    const p = e.target.closest('[data-lkpick]'); if (p) showMovie(LK.results[Number(p.dataset.lkpick)]);
+  });
+  $('lkbody').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.target.id === 'lkq' || e.target.id === 'lky')) { e.preventDefault(); lkSearch(); } });
+
+  /* ---- 3. details: already on a list? + the Add buttons ---- */
+  const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const same = (id, title, year) => x => (x.id != null && String(x.id) === String(id)) || (x.tmdbId != null && String(x.tmdbId) === String(id))
+    || (norm(x.title) === norm(title) && (!year || !x.year || String(x.year) === String(year)));
+  let LK_M = null;
+  function showMovie(r){
+    if (!r) return;
+    const ca = (RECS.folder || []).find(same(r.id, r.title, r.year));
+    if (ca) { LK_M = null; return rcCadOpen(ca); }   // already on Coming Attractions: open its own details (Watched it / Remove …)
+    const m = { id: String(r.id), title: r.title, year: r.year, director: r.director, poster: r.poster, overview: r.overview, lookup: true };
+    LK_M = m; rcCadOpen(m);
+  }
+  const cad0 = window.rcCadOpen;
+  window.rcCadOpen = function (m) {
+    cad0(m);
+    const box = document.querySelector('#cadbody .cadinfo'); if (!box) return;
+    const seen = MOVIES.filter(same(m.id, m.title, m.year)).sort((a, b) => (b.date || 0) - (a.date || 0));
+    const onCA = !m.row && (RECS.folder || []).some(same(m.id, m.title, m.year));
+    let h = '';
+    if (seen.length) {
+      const w = seen[0], sc = w.score != null && w.score !== '' ? ' and gave it ' + scoreText(w.score) : '';
+      h += '<div class="lkon">✓ You watched this ' + (w.dateText ? 'on ' + esc(w.dateText) : '') + sc + (seen.length > 1 ? ' (' + seen.length + ' times)' : '') + '.</div>';
+    } else if (onCA) h += '<div class="lkon">✓ On your Coming Attractions list.</div>';
+    if (m.lookup && EDIT_KEY && /^\d+$/.test(String(m.id))) {
+      h += '<div class="lkadd"><button type="button" class="skipbtn on" data-lkto="add">' + (seen.length ? 'Watched it again' : 'Add to Watched') + '</button>'
+        + (onCA ? '' : '<button type="button" class="skipbtn on" data-lkto="watch">Add to Coming Attractions</button>') + '</div>';
+    }
+    if (h) box.insertAdjacentHTML('beforeend', h);
+  };
+  $('cadbody').addEventListener('click', e => {
+    const b = e.target.closest('[data-lkto]'); if (!b || !LK_M) return;
+    const m = LK_M;
+    $('cadoverlay').classList.remove('open'); lkShut();
+    AD = { mode: b.dataset.lkto, q: m.title, year: String(m.year || ''), results: [], msg: '', busy: false,
+      picked: { id: Number(m.id), title: m.title, year: m.year, director: m.director, poster: m.poster, overview: String(m.overview || '').slice(0, 220) } };
+    renderAdd(); $('addoverlay').classList.add('open');
+  });
+
+  /* ---- 4. + Add a movie (tap) opens the search; watch.js calls this ---- */
+  window.rcLookupAdd = () => lkOpen('', true);
+})();
+
+
+/* v102 (Daniel, Dec 14: "jazz up our logo ... make the marquee sparkle for a bit, the lights around the edge"):
+   the sign's bulbs become real little lights in warm bulb gold. On page load they chase around the sign for a few seconds,
+   flash twice, then settle to a steady glow. They chase again when the phone's menu opens (that's where the sign lives on a phone)
+   and when the mouse comes over the sign on a computer. Reduced motion: steady warm bulbs, no chase. */
+(function(){
+  const sign = document.querySelector('.htitle');
+  if (!sign) return;
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const ring = document.createElement('div');
+  ring.className = 'mqb'; ring.setAttribute('aria-hidden', 'true');
+  sign.prepend(ring); sign.classList.add('mqon');
+  const GAP = 14, OUT = 11;   // bulbs every 14px, 11px outside the sign's frame (same as the old dotted ring)
+  let lastW = 0, lastH = 0;
+  function lay(){
+    const w = sign.offsetWidth + OUT * 2, h = sign.offsetHeight + OUT * 2;
+    if (!w || !h || (w === lastW && h === lastH)) return;
+    lastW = w; lastH = h;
+    const nx = Math.max(2, Math.round(w / GAP)), ny = Math.max(2, Math.round(h / GAP)), pts = [];
+    for (let i = 0; i < nx; i++) pts.push([i * w / nx, 0]);          // top, left to right
+    for (let j = 0; j < ny; j++) pts.push([w, j * h / ny]);          // right, top to bottom
+    for (let i = nx; i > 0; i--) pts.push([i * w / nx, h]);          // bottom, right to left
+    for (let j = ny; j > 0; j--) pts.push([0, j * h / ny]);          // left, bottom to top
+    ring.innerHTML = pts.map((p, k) => '<i style="left:' + p[0].toFixed(1) + 'px;top:' + p[1].toFixed(1) + 'px;--k:' + (k % 3) + ';--r:' + (Math.random() * 1.2).toFixed(2) + 's"></i>').join('');
+  }
+  lay();
+  if (window.ResizeObserver) new ResizeObserver(lay).observe(sign);
+  window.addEventListener('resize', lay);
+  let tmr = null;
+  function show(ms){
+    if (still.matches) return;
+    lay();
+    clearTimeout(tmr);
+    ring.classList.remove('flash'); ring.classList.add('chase');
+    tmr = setTimeout(() => {
+      ring.classList.remove('chase'); void ring.offsetWidth; ring.classList.add('flash');
+      tmr = setTimeout(() => ring.classList.remove('flash'), 1000);
+    }, ms);
+  }
+  window.rcSparkle = show;
+  /* first show: once the opening curtains (if any) have gone and the page has settled */
+  (function wait(n){
+    if (document.getElementById('rcspl') && n < 40) return setTimeout(() => wait(n + 1), 250);
+    setTimeout(() => show(4200), 400);
+  })(0);
+  /* the phone's menu: the sign comes into view, so it chases again (short) */
+  new MutationObserver(() => {
+    const o = document.body.classList.contains('bdo');
+    if (o && !ring.dataset.o) show(2200);
+    ring.dataset.o = o ? '1' : '';
+  }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  /* computer: hovering the sign sets it off again */
+  let hov = 0;
+  sign.addEventListener('mouseenter', () => { if (Date.now() - hov > 3000 && !ring.classList.contains('chase')) { hov = Date.now(); show(2200); } });
 })();
 
 </script>
 <div id="rcboot" class="rcboot"><div class="rcspin"></div><div id="rcbootmsg">Loading movies…</div></div>
-<script src="js/rcdata.js?v=95"></script>
-<script src="js/rcserver.js?v=95"></script>
-<script src="js/import.js?v=95"></script>
-<script src="js/setup.js?v=95"></script>
-<script src="js/boot.js?v=95"></script>
+<script src="js/rcdata.js?v=102"></script>
+<script src="js/rcserver.js?v=102"></script>
+<script src="js/import.js?v=102"></script>
+<script src="js/setup.js?v=102"></script>
+<script src="js/boot.js?v=102"></script>
 </body></html>
