@@ -98,7 +98,7 @@
   const posterSite = () => { try { const q = new URLSearchParams(location.search); return q.get('mock') ? 'mock' : ((q.get('s') || '').trim() || g('rc_mine')); } catch (e) { return ''; } };
   /* top-rated posters of the movies on screen (w185 is plenty for a dimmed wall) */
   const livePosters = () => { const M = (window.RCS && RCS.movies) || []; return M.filter(m => m.poster).slice().sort((a, b) => (b.score || 0) - (a.score || 0)).slice(0, 24).map(m => String(m.poster).replace(/\/w\d+\//, '/w185/')); };
-  const S = window.RCSPL = { play, ready() {}, savePosters() { const p = livePosters(), id = posterSite(); if (p.length >= 6 && id) put('rc_splpost', { id, p }); } };
+  const S = window.RCSPL = { play, ready() {}, savePosters() { const p = livePosters(), id = posterSite(); if (id) put('rc_splpost', { id, p }); } };
   try {
     const q = new URLSearchParams(location.search);
     const id = q.get('mock') ? 'mock' : ((q.get('s') || '').trim() || g('rc_mine'));
@@ -108,8 +108,10 @@
     const kind = g('rc_intro') || (window.RC_TEST ? 'posters' : 'curtains');
     if (kind === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const d = new Date(), day = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
-    if (g('rc_splash') === day) return;
-    put('rc_splash', day);
-    play(kind, (g('rc_titles') || {})[id] || '');
+    /* v107 (Daniel): on b.html it plays on every visit (tap to skip; Off in Settings). The main page keeps once a day until "push it". */
+    if (!window.RC_TEST) { if (g('rc_splash') === day) return; put('rc_splash', day); }
+    /* a site with fewer than 8 posters (new, or not seen on this device yet) gets the curtains instead of a thin, repeating wall */
+    let k = kind; if (k === 'posters') { const c = g('rc_splpost'); if (!c || c.id !== id || !c.p || c.p.length < 8) k = 'curtains'; }
+    play(k, (g('rc_titles') || {})[id] || '');
   } catch (e) {}
 })();

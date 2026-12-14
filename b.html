@@ -9,9 +9,9 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#0E0E0F">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="css/phone.css?v=106">
-<link rel="stylesheet" href="css/b.css?v=106">
-<script>window.RC_TEST = true; document.documentElement.classList.add("rct"); window.RC_B = true; window.RC_BUILD = '106'; document.documentElement.classList.add("rcb");</script>
+<link rel="stylesheet" href="css/phone.css?v=107">
+<link rel="stylesheet" href="css/b.css?v=107">
+<script>window.RC_TEST = true; document.documentElement.classList.add("rct"); window.RC_B = true; window.RC_BUILD = '107'; document.documentElement.classList.add("rcb");</script>
 
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -598,7 +598,7 @@
   .hsp { display:inline-block; width:.9em; }
 </style></head>
 <body>
-<script src="js/splash.js?v=106"></script>
+<script src="js/splash.js?v=107"></script>
 <header><div class="lbtns"><button class="chartbtn" id="chartbtn">Stats</button><button class="viewbtn" id="viewbtn">Gallery</button></div><div class="htitle"><h1>ROLLING CREDITS</h1><div class="sub" id="sub"></div><div class="byline" id="byline"></div></div>
   <div class="hbtns"><a class="tmdbcred" href="https://www.themoviedb.org/" target="_blank" rel="noopener" title="This product uses the TMDB API but is not endorsed or certified by TMDB.">Powered by <b>TMDB</b></a><div class="hrow"><button class="penbtn" id="penbtn" title="Edit notes" aria-label="Edit notes"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button><button class="triviabtn" id="triviabtn">Games</button></div>
     <button class="recbtn" id="recbtn">Coming Attractions</button></div></header>
@@ -2850,7 +2850,7 @@ const RCSET = (() => {
   ov.innerHTML = '<div class="panel setpanel" role="dialog" aria-label="Settings"><div class="phead"><h2>Settings</h2><button class="close" id="setclose" aria-label="Close">×</button></div><div class="setbody">'
     + '<div class="setrow setphone"><div class="setlbl">Posters per row<small>On phones</small></div>' + seg('cols', [[2, '2'], [3, '3'], [4, '4']]) + '</div>'
     + '<div class="setrow"><div class="setlbl">Gallery scrolls<small>Side to side swipes through the posters like pages</small></div>' + seg('scroll', [['down', 'Up and down'], ['side', 'Side to side']]) + '</div>'
-    + '<div class="setrow"><div class="setlbl">Opening animation<small>Plays the first time you open the site each day</small></div>' + seg('intro', (window.RC_TEST ? [['posters', 'Posters']] : []).concat([['curtains', 'Curtains'], ['clapper', 'Clapper'], ['off', 'Off']]))
+    + '<div class="setrow"><div class="setlbl">Opening animation<small>' + (window.RC_TEST ? 'Plays each time you open the site. Tap it to skip. The poster wall needs 8 movies with posters; until then you get the curtains.' : 'Plays the first time you open the site each day') + '</small></div>' + seg('intro', (window.RC_TEST ? [['posters', 'Posters']] : []).concat([['curtains', 'Curtains'], ['clapper', 'Clapper'], ['off', 'Off']]))
     + '<button type="button" class="skipbtn" id="setplay">Play it now</button></div>'
     + '<p class="setnote">These settings are saved on this device only.</p>'
     + '<p class="setver">Rolling Credits version ' + ((window.RCS && RCS.version) || '') + (window.RC_TEST ? ' (B test)' : '') + '</p></div></div>';
@@ -5487,9 +5487,9 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
 
 </script>
 <div id="rcboot" class="rcboot"><div class="rcspin"></div><div id="rcbootmsg">Loading movies…</div></div>
-<script src="js/rcdata.js?v=106"></script>
-<script src="js/rcserver.js?v=106"></script>
-<script src="js/import.js?v=106"></script>
-<script src="js/setup.js?v=106"></script>
-<script src="js/boot.js?v=106"></script>
+<script src="js/rcdata.js?v=107"></script>
+<script src="js/rcserver.js?v=107"></script>
+<script src="js/import.js?v=107"></script>
+<script src="js/setup.js?v=107"></script>
+<script src="js/boot.js?v=107"></script>
 </body></html>
