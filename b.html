@@ -9,9 +9,9 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#0E0E0F">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="css/phone.css?v=95">
-<link rel="stylesheet" href="css/b.css?v=95">
-<script>window.RC_TEST = true; document.documentElement.classList.add("rct"); window.RC_B = true; window.RC_BUILD = '95'; document.documentElement.classList.add("rcb");</script>
+<link rel="stylesheet" href="css/phone.css?v=96">
+<link rel="stylesheet" href="css/b.css?v=96">
+<script>window.RC_TEST = true; document.documentElement.classList.add("rct"); window.RC_B = true; window.RC_BUILD = '96'; document.documentElement.classList.add("rcb");</script>
 
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -598,7 +598,7 @@
   .hsp { display:inline-block; width:.9em; }
 </style></head>
 <body>
-<script src="js/splash.js?v=95"></script>
+<script src="js/splash.js?v=96"></script>
 <header><div class="lbtns"><button class="chartbtn" id="chartbtn">Stats</button><button class="viewbtn" id="viewbtn">Gallery</button></div><div class="htitle"><h1>ROLLING CREDITS</h1><div class="sub" id="sub"></div><div class="byline" id="byline"></div></div>
   <div class="hbtns"><a class="tmdbcred" href="https://www.themoviedb.org/" target="_blank" rel="noopener" title="This product uses the TMDB API but is not endorsed or certified by TMDB.">Powered by <b>TMDB</b></a><div class="hrow"><button class="penbtn" id="penbtn" title="Edit notes" aria-label="Edit notes"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button><button class="triviabtn" id="triviabtn">Games</button></div>
     <button class="recbtn" id="recbtn">Coming Attractions</button></div></header>
@@ -3868,24 +3868,30 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
     /* ---- v61 (Daniel, Dec 11: Heartbreak Ridge "notes are gone"): private notes only load after a Google sign-in, and Google's pass
        lasts about an hour, so a later visit quietly showed no private notes. Now: if the pass has run out on the owner's device, a bar
        says so and one tap ("Show my notes") gets a new pass and loads them. A website can't renew the pass without a tap (Google's rule). */
-    document.body.insertAdjacentHTML('beforeend', '<div id="rcnotesbar" class="rcnotesbar" hidden><span>🔒 Your private notes are hidden because your Google sign-in ran out.</span>'
-      + '<button type="button" id="rcnotesgo">Show my notes</button><button type="button" id="rcnotesx" aria-label="Hide">×</button></div>');
+    /* v96 (Daniel, Dec 14): plainer wording; "Click to sign back in" is the sign-in, "Why?" opens the FAQ entry about the hourly sign-in */
+    const NBMSG = '🔒 Your Google Sheets sign-in token expired, so your private notes are hidden. '
+      + '<button type="button" class="rcnblink" id="rcnotesgo">Click to sign back in</button> <button type="button" class="rcnblink rcnbwhy" id="rcnoteswhy">Why?</button>';
+    document.body.insertAdjacentHTML('beforeend', '<div id="rcnotesbar" class="rcnotesbar rcnb2" hidden><span>' + NBMSG + '</span>'
+      + '<button type="button" id="rcnotesx" aria-label="Hide">×</button></div>');
     const nb = $('rcnotesbar'), nbShow = on => { nb.hidden = !on; document.body.classList.toggle('rcnb', on); };
     const nbCheck = () => nbShow(mineHere() && !notesIn && !!window.RCS && !!RCS.ownerDevice && !!window.RCData && !RCData.signedIn());
     const applied0 = applyUnlock; applyUnlock = function (p, json) { applied0(p, json); nbShow(false); };
     const lock1 = lockEdit; lockEdit = function () { lock1(); nbShow(false); };
     $('rcnotesx').onclick = () => nbShow(false);
-    $('rcnotesgo').onclick = () => {
-      const g = $('rcnotesgo'); g.disabled = true; g.textContent = 'Signing in…';
-      google.script.run.withSuccessHandler(json => { g.disabled = false; g.textContent = 'Show my notes'; applyUnlock('google', json); })
-        .withFailureHandler(err => { g.disabled = false; g.textContent = 'Try again'; nb.querySelector('span').textContent = '⚠️ ' + ((err && err.message) || 'Google sign-in didn’t work.'); })
+    nb.addEventListener('click', e => {
+      if (e.target.id === 'rcnoteswhy') { if (window.rcFaq) rcFaq('signin'); return; }
+      if (e.target.id !== 'rcnotesgo') return;
+      const g = e.target; g.disabled = true; g.textContent = 'Signing in…';
+      google.script.run.withSuccessHandler(json => { nb.querySelector('span').innerHTML = NBMSG; applyUnlock('google', json); })
+        .withFailureHandler(err => { nb.querySelector('span').innerHTML = '⚠️ ' + esc((err && err.message) || 'Google sign-in didn’t work.')
+          + ' <button type="button" class="rcnblink" id="rcnotesgo">Try again</button> <button type="button" class="rcnblink rcnbwhy" id="rcnoteswhy">Why?</button>'; })
         .notesUnlock('google');
-    };
+    });
     setTimeout(nbCheck, 1500);   // after the quiet sign-in check at load (autoUnlock) has had its chance
 
     /* the note editor says when the saved private note isn't loaded, and a save then adds to it instead of replacing it */
     const side0 = neSide; neSide = function (side) { side0(side);
-      if (side === 'priv' && !notesIn && mineHere()) $('nehint').textContent = 'Your saved private note isn’t loaded yet (Google sign-in ran out). Anything you type here is added to it, not swapped in.'; };
+      if (side === 'priv' && !notesIn && mineHere()) $('nehint').textContent = 'Your saved private note isn’t loaded yet (your Google Sheets sign-in token expired). Anything you type here is added to it, not swapped in.'; };
     if (window.RCServer && RCServer.saveMovieEdit) { const save0 = RCServer.saveMovieEdit;
       RCServer.saveMovieEdit = async function (pass, title, dateText, rating, review, priv) {
         let p = String(priv || '').trim();
@@ -4227,10 +4233,14 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
        + '<p><b>Spin the wheel</b> is pure luck. It picks a decade and a genre, finds real movies on TMDB at the level you choose (Crowd pleaser, Mixed or Deep cut), skips the ones you’ve seen or already have on your list, and lands on one.</p>'],
       ['Who is Bob?',
        '<p>Bob is our picking algorithm. When you’re new, the wheel opens for you: each time it lands, give the movie a 👍 or 👎 (or say you haven’t seen it). Bob learns your taste from those answers, and they count like movies in your log, so your score guesses and Recommendations get better right away. Bob keeps the wheel’s filters locked until he has a feel for your taste, then unlocks them. You can spin with Bob again any time from Settings → Hone my picks.</p>'],
+      ['Why do I have to sign in to Google again every hour?',
+       '<p>Rolling Credits has no server of its own. It’s just a web page that talks straight to your own Google Sheet, so your movies stay in your Google account, not ours.</p>'
+       + '<p>Google’s rule for web pages like that: the sign-in pass (a “token”) lasts one hour, and getting a new one needs a tap from you. That way no website can quietly keep using your Google account after you’ve left it. When the pass runs out, your movies and public reviews still show, but your private notes and editing wait until you sign back in.</p>'
+       + '<p><b>Will it always be like this?</b> No. When Rolling Credits grows, we plan to add a small private server. It can hold a longer-lasting permission from Google and renew your pass in the background, so you stay signed in.</p>', 'signin'],
     ];
     document.body.insertAdjacentHTML('beforeend', '<div class="overlay" id="faqoverlay"><div class="npanel faqpanel" role="dialog" aria-labelledby="faqtitle">'
       + '<div class="phead"><h2 id="faqtitle">FAQ</h2><button class="close" id="faqclose" aria-label="Close">×</button></div><div class="faqbody">'
-      + FAQ.map((f, k) => '<details class="faq"' + (k ? '' : ' open') + '><summary>' + f[0] + '</summary>' + f[1] + '</details>').join('') + '</div></div></div>');
+      + FAQ.map((f, k) => '<details class="faq"' + (f[2] ? ' id="faq-' + f[2] + '"' : '') + (k ? '' : ' open') + '><summary>' + f[0] + '</summary>' + f[1] + '</details>').join('') + '</div></div></div>');
     const faqOpen = () => $('faqoverlay').classList.add('open'), faqShut = () => $('faqoverlay').classList.remove('open');
     $('faqoverlay').addEventListener('click', e => { if (e.target.id === 'faqoverlay' || e.target.id === 'faqclose') faqShut(); });
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('faqoverlay').classList.contains('open')) faqShut(); });
@@ -4240,7 +4250,8 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
     placeFaq(); placeList(); new MutationObserver(() => { placeFaq(); placeList(); }).observe($('bdtools'), { childList: true });
     new MutationObserver(placeList).observe($('bdnav'), { childList: true });
     document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#bdfaq')) { $('bdscrim').click(); setTimeout(faqOpen, 50); } });
-    window.rcFaq = faqOpen;
+    /* v96: rcFaq('signin') opens the FAQ on that question (opened and scrolled to) */
+    window.rcFaq = key => { faqOpen(); const d = key && $('faq-' + key); if (d) { d.open = true; setTimeout(() => d.scrollIntoView({ block: 'start' }), 60); } };
   }
 
 
@@ -4373,9 +4384,9 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
 
 </script>
 <div id="rcboot" class="rcboot"><div class="rcspin"></div><div id="rcbootmsg">Loading movies…</div></div>
-<script src="js/rcdata.js?v=95"></script>
-<script src="js/rcserver.js?v=95"></script>
-<script src="js/import.js?v=95"></script>
-<script src="js/setup.js?v=95"></script>
-<script src="js/boot.js?v=95"></script>
+<script src="js/rcdata.js?v=96"></script>
+<script src="js/rcserver.js?v=96"></script>
+<script src="js/import.js?v=96"></script>
+<script src="js/setup.js?v=96"></script>
+<script src="js/boot.js?v=96"></script>
 </body></html>

@@ -774,3 +774,10 @@ html.rcb .rshbtns { display:grid; grid-template-columns:repeat(auto-fit, minmax(
 html.rcb .rshbtns button { height:40px; background:transparent; color:var(--ink); border:1.5px solid var(--bulb); border-radius:999px; font:600 14px Inter, Arial, sans-serif; cursor:pointer; padding:0 8px; white-space:nowrap; }
 html.rcb .rshbtns button:hover:not(:disabled) { background:var(--bulb); color:#111; }
 html.rcb .rshmsg { margin-top:12px; font-size:14px; font-weight:600; color:var(--bulb); min-height:1em; }
+
+/* v96 (b.html): notes bar wording — "Click to sign back in" and "Why?" are links inside the sentence */
+html.rct .rcnb2 .rcnblink { display:inline; padding:0; margin:0; border:0; background:none; color:#FFFFFF; font:inherit; font-weight:700; text-decoration:underline; text-underline-offset:2px; cursor:pointer; }
+html.rct .rcnb2 .rcnblink.rcnbwhy { font-weight:400; color:#BDBDBD; font-size:13px; }
+html.rct .rcnb2 .rcnblink:disabled { text-decoration:none; opacity:.7; cursor:default; }
+html.rct .rcnb2 #rcnotesgo { text-decoration:none; min-height:36px; margin:4px 0; }
+html.rct body:has(.overlay.open) .rcnotesbar { display:none; }   /* the FAQ (and other popups) sit on top without the bar covering them */
