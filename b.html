@@ -9,9 +9,9 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#0E0E0F">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="css/phone.css?v=110">
-<link rel="stylesheet" href="css/b.css?v=110">
-<script>window.RC_TEST = true; document.documentElement.classList.add("rct"); window.RC_B = true; window.RC_BUILD = '110'; document.documentElement.classList.add("rcb");</script>
+<link rel="stylesheet" href="css/phone.css?v=111">
+<link rel="stylesheet" href="css/b.css?v=111">
+<script>window.RC_TEST = true; document.documentElement.classList.add("rct"); window.RC_B = true; window.RC_BUILD = '111'; document.documentElement.classList.add("rcb");</script>
 
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -598,7 +598,7 @@
   .hsp { display:inline-block; width:.9em; }
 </style></head>
 <body>
-<script src="js/splash.js?v=110"></script>
+<script src="js/splash.js?v=111"></script>
 <header><div class="lbtns"><button class="chartbtn" id="chartbtn">Stats</button><button class="viewbtn" id="viewbtn">Gallery</button></div><div class="htitle"><h1>ROLLING CREDITS</h1><div class="sub" id="sub"></div><div class="byline" id="byline"></div></div>
   <div class="hbtns"><a class="tmdbcred" href="https://www.themoviedb.org/" target="_blank" rel="noopener" title="This product uses the TMDB API but is not endorsed or certified by TMDB.">Powered by <b>TMDB</b></a><div class="hrow"><button class="penbtn" id="penbtn" title="Edit notes" aria-label="Edit notes"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button><button class="triviabtn" id="triviabtn">Games</button></div>
     <button class="recbtn" id="recbtn">Coming Attractions</button></div></header>
@@ -5499,47 +5499,25 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
 })();
 
 
-/* ---- v110 (Daniel, Dec 14): character photos. In a movie's details, hover a cast name (PC) or press and hold it (phone):
-   a small card shows the character as they look in the movie, taken from the movie's Fandom fan wiki,
-   or the actor's TMDB headshot when no wiki has one.
-   How the wiki is found: TMDB gives the movie's Wikidata id; Wikidata lists the movie's fan wikis (P4073 / P6262),
-   or those of its series / franchise / source (P179, P8345, P144). Then each wiki (at most 3) is searched for the character,
-   first together with the actor's name, then by the character's name alone; see wikiFind for how a page is chosen.
-   Light on everyone: nothing runs until a name is hovered for 0.3 s; one TMDB call per movie; everything is remembered on this device (rc_chars). ---- */
+/* ---- v110 (Daniel, Dec 14): hover a cast name (PC) or press and hold it (phone) in a movie's details:
+   a small card shows the actor's TMDB headshot (if they have one) and who they play in that movie.
+   (Fan-wiki character photos were tried first; Daniel preferred the plain headshot, Dec 14.)
+   Light on TMDB: nothing runs until a name is hovered for 0.3 s; one credits call per movie, remembered on this device (rc_cast). ---- */
 (() => {
-  let ST = {}; try { ST = JSON.parse(localStorage.getItem('rc_chars') || '{}') || {}; } catch (e) {}
-  const stSave = () => { try { const ks = Object.keys(ST); if (ks.length > 600) ks.slice(0, ks.length - 600).forEach(k => delete ST[k]); localStorage.setItem('rc_chars', JSON.stringify(ST)); } catch (e) {} };
+  try { localStorage.removeItem('rc_chars'); } catch (e) {}   // the fan-wiki version's cache
+  let ST = {}; try { ST = JSON.parse(localStorage.getItem('rc_cast') || '{}') || {}; } catch (e) {}
+  const stSave = () => { try { const ks = Object.keys(ST); if (ks.length > 600) ks.slice(0, ks.length - 600).forEach(k => delete ST[k]); localStorage.setItem('rc_cast', JSON.stringify(ST)); } catch (e) {} };
   const busy = {};
   const once = (k, f) => busy[k] || (busy[k] = f().finally(() => { delete busy[k]; }));
   const tm = p => (window.RCS && RCS.tm) ? RCS.tm(p) : Promise.reject(new Error('no TMDB'));
   const norm = s => String(s || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
-  const nThe = s => norm(s).replace(/^the /, '');
-  /* wikis that cover everything (dubbing lists, logos, tropes…), never a movie's own characters */
-  const GENERIC = new Set(['movies', 'dubdb', 'logos', 'closinglogos', 'tropedia', 'animation', 'films', 'to-hollywood-and-beyond', 'mst3k', 'fictionalfighters', 'superfriends',
-    'vsbattles', 'villains', 'hero', 'heroes', 'dubbing', 'voiceacting', 'behindthevoiceactors', 'soundeffects', 'listofdeaths', 'awards', 'cartoons', 'filmguide', 'parody', 'crossover', 'aliens', 'monster', 'monsters']);
-
-  /* ---- the movie: its cast (name, character, TMDB id, headshot) and its fan wikis ---- */
-  async function wikisFor(wd){
-    if (!wd) return [];
-    const get = ids => fetch('https://www.wikidata.org/w/api.php?action=wbgetentities&ids=' + ids.join('|') + '&props=claims&format=json&origin=*').then(r => r.json()).then(j => j.entities || {});
-    const vals = (c, p) => ((c && c[p]) || []).map(v => v.mainsnak && v.mainsnak.datavalue && v.mainsnak.datavalue.value).filter(Boolean);
-    const names = c => vals(c, 'P4073').concat(vals(c, 'P6262').map(s => String(s).split(':')[0]));
-    const e = await get([wd]), c = (e[wd] || {}).claims || {};
-    let list = names(c);
-    const up = vals(c, 'P179').concat(vals(c, 'P8345'), vals(c, 'P144')).map(v => v.id).filter(Boolean).slice(0, 8);
-    if (up.length) { const e2 = await get(up).catch(() => ({})); Object.values(e2).forEach(x => { list = list.concat(names(x.claims)); }); }
-    const seen = new Set();
-    return list.map(String).filter(w => /^[a-z0-9-]+$/.test(w) && !GENERIC.has(w) && !seen.has(w) && seen.add(w)).slice(0, 3);   // English wikis only ("fr.disney" has a dot)
-  }
+  /* ---- the movie's cast: name, character, TMDB id, headshot ---- */
   function movieInfo(tid){
     const k = 'm' + tid, have = ST[k];
     if (have && Date.now() - have.t < 30 * 864e5) return Promise.resolve(have);
     return once(k, async () => {
-      const d = await tm('/movie/' + tid + '?append_to_response=credits,external_ids');
-      const cast = ((d && d.credits && d.credits.cast) || []).slice(0, 30).map(p => [p.name, p.character || '', p.id, p.profile_path || '']);
-      const wd = d && d.external_ids && d.external_ids.wikidata_id;
-      const wikis = await wikisFor(wd).catch(() => []);
-      const M = { t: Date.now(), title: (d && d.title) || '', cast, wikis };
+      const d = await tm('/movie/' + tid + '/credits');
+      const M = { t: Date.now(), cast: ((d && d.cast) || []).slice(0, 40).map(p => [p.name, p.character || '', p.id, p.profile_path || '']) };
       ST[k] = M; stSave(); return M;
     });
   }
@@ -5555,82 +5533,10 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
     });
   }
 
-  /* ---- the character's page on a fan wiki ---- */
-  function parts(ch){
-    return String(ch || '').replace(/\((?:voice|uncredited|archive|singing|credit)[^)]*\)/gi, '').split(/\s*\/\s*|\s*;\s*|\s+aka\s+|\s+a\.k\.a\.\s+/i)
-      .map(s => s.replace(/["“”]/g, '').trim()).filter(s => s && !/^(him|her|them)sel(f|ves)$|^self$|^narrator$/i.test(s));
-  }
-  /* Which page is this movie's version of the character? Each candidate page's top part (where the infobox lives) is read:
-     best is an infobox that names the actor (actor / voice / portrayed by…) and mentions the movie or shares a word of the name
-     (Nolan's Batman, not the Titans one; Akio Ogino, not another role of the same voice actor).
-     Wikis that don't list actors (Harry Potter) fall back to the name: exact, or a shared word plus a mention of the movie.
-     A page whose infobox names a different actor is never used. Pages about real people (by their title or category), the movie itself
-     (its infobox has a director / release date), galleries and songs are skipped. */
-  const CUT = /\b(film|movie|franchise|series|soundtrack|disambiguation|video game|episode|song|book|novel|album|comics?|in-universe)\b/i;
-  const FILMBOX = /\|\s*(director|directed[ _]by|release[ _]?date|released|running[ _]time|runtime|starring|music[ _]by|budget|box[ _]office)\s*=/i;
-  const PERSON = /\[\[category:\s*(?:actors|actresses|voice actors|cast|crew|real[ -]world people|people)\b/i;   // only the category: character pages often read like bios ("was a Mexican musician")
-  const ROLEKEY = /actor|actress|portray|played|voice|perform|cast|motion|interpret|seiyu/i;
-  const COMMON = new Set(['the', 'and', 'mr', 'mrs', 'ms', 'miss', 'dr', 'young', 'old', 'little', 'big', 'man', 'woman', 'boy', 'girl', 'uncle', 'aunt', 'mama', 'papa', 'la', 'el', 'de', 'del', 'von', 'van', 'le',
-    'sir', 'lady', 'lord', 'captain', 'king', 'queen', 'prince', 'princess', 'officer', 'agent', 'detective', 'father', 'mother', 'son', 'daughter', 'professor', 'doctor', 'general', 'sergeant', 'guard', 'jr', 'sr']);
-  const words = s => nThe(s).split(' ').filter(w => w.length >= 3 && !COMMON.has(w) && !/^\d+$/.test(w));
-  const baseOf = t => nThe(t.replace(/\s*\([^)]*\)\s*$/, ''));
-  function okTitle(title, actor){
-    if (title.indexOf('/') >= 0) return false;
-    const pm = title.match(/\s*\(([^)]*)\)\s*$/);
-    if (pm && CUT.test(pm[1])) return false;
-    const base = baseOf(title), an = norm(actor).split(' ').filter(w => !/^(jr|sr|ii|iii)$/.test(w));
-    return !(base === nThe(actor) || (an.length > 1 && base.indexOf(an[0]) >= 0 && base.indexOf(an[an.length - 1]) >= 0));   // the actor's own page
-  }
-  /* the actor-ish infobox lines: 'none' (the wiki lists no actors), 'yes' (names our actor), 'other' (names someone else) */
-  function roleCheck(w, actor){
-    const a = ' ' + norm(actor) + ' ', an = norm(actor).split(' ').filter(x => !/^(jr|sr|ii|iii)$/.test(x)), a2 = an.length > 1 ? ' ' + an[0] + ' ' + an[an.length - 1] + ' ' : a;
-    let key = '', any = false, yes = false;
-    w.split('\n').forEach(l => {
-      const m = l.match(/^\s*\|\s*([^=|\[\]{}]+?)\s*=(.*)$/); let val = l;
-      if (m) { key = m[1]; val = m[2]; } else if (/^\s*\}\}/.test(l)) key = '';
-      if (!key || !ROLEKEY.test(key)) return;
-      const v = ' ' + norm(val.replace(/<!--.*?-->/g, '')) + ' ';
-      if (v.trim()) any = true;
-      if (v.indexOf(a) >= 0 || v.indexOf(a2) >= 0) yes = true;
-    });
-    return yes ? 'yes' : any ? 'other' : 'none';
-  }
-  async function wikiFind(wiki, ps, actor, film){
-    const host = 'https://' + wiki + '.fandom.com';
-    const q = s => fetch(host + '/api.php?action=query&generator=search&gsrsearch=' + encodeURIComponent(s) + '&gsrlimit=6&prop=pageimages&piprop=thumbnail&pithumbsize=400&format=json&origin=*')
-      .then(r => r.json()).then(j => Object.values((j.query && j.query.pages) || {}).sort((a, b) => a.index - b.index)).catch(() => []);
-    const top = t => fetch(host + '/api.php?action=parse&page=' + encodeURIComponent(t) + '&prop=wikitext&section=0&redirects=1&format=json&origin=*')
-      .then(r => r.json()).then(j => (j.parse && j.parse.wikitext && (j.parse.wikitext['*'] || '')) || '').catch(() => '');
-    const usable = l => l.filter(p => p.thumbnail && p.thumbnail.source && okTitle(p.title, actor));
-    const [l1, l2] = await Promise.all([q(ps[0] + ' ' + actor), q(ps[0])]);
-    const seen = new Set(), cands = usable(l1).slice(0, 4).concat(usable(l2).slice(0, 3)).filter(p => !seen.has(p.title) && seen.add(p.title));
-    const texts = await Promise.all(cands.map(p => top(p.title)));
-    const fn = nThe(film), pw = new Set(ps.flatMap(words)), exact = new Set(ps.map(nThe));
-    let best = null, bestScore = 0;
-    cands.forEach((p, i) => {
-      const w = texts[i]; if (!w || FILMBOX.test(w) || PERSON.test(w)) return;
-      const role = roleCheck(w, actor), filmIn = fn.length >= 3 && (' ' + norm(w) + ' ').indexOf(' ' + fn + ' ') >= 0;
-      const share = words(baseOf(p.title)).some(x => pw.has(x)), ex = exact.has(baseOf(p.title));
-      let s = 0;
-      if (role === 'yes' && (filmIn || share || ex)) s = 4 + (filmIn ? 1 : 0);
-      else if (role === 'none' && (ex || (share && filmIn))) s = 2 + (ex ? 1 : 0);
-      if (s > bestScore) { best = p; bestScore = s; }
-    });
-    return best ? { img: best.thumbnail.source, wiki, page: host + '/wiki/' + encodeURIComponent(best.title.replace(/ /g, '_')), title: best.title } : null;
-  }
   function charFor(tid, actor, ch, headshot){
     return movieInfo(tid).then(M => {
       const row = M.cast.find(c => norm(c[0]) === norm(actor));
-      const C = { actor, ch: ch || (row && row[1]) || '', hs: headshot || (row && row[3]) || '' };
-      const k = 'c' + tid + '|' + norm(actor);
-      if (ST[k]) return Object.assign(C, ST[k]);
-      return once(k, async () => {
-        const ps = parts(C.ch);
-        let F = null;
-        for (const w of (ps.length ? M.wikis : [])) { F = await wikiFind(w, ps, actor, M.title).catch(() => null); if (F) break; }
-        ST[k] = F || { none: 1 }; stSave();
-        return Object.assign(C, ST[k]);
-      });
+      return { actor, ch: ch || (row && row[1]) || '', hs: headshot || (row && row[3]) || '' };
     });
   }
 
@@ -5646,16 +5552,12 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
   const pop = document.createElement('div'); pop.id = 'chpop'; pop.hidden = true; pop.setAttribute('role', 'tooltip');
   document.body.appendChild(pop);
   const e2 = s => esc(String(s == null ? '' : s));
-  const prettyWiki = w => w.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
   let CUR = null;   // the name the card is for
   function draw(C, loading){
-    const ch = parts(C.ch)[0] || C.ch;
-    const img = C.img || (C.hs ? 'https://image.tmdb.org/t/p/w342' + C.hs : '');
-    pop.innerHTML = '<div class="chimg">' + (img ? '<img src="' + e2(img) + '" alt="' + e2(ch || C.actor) + '" referrerpolicy="no-referrer">' : '<span>No photo</span>') + '</div>'
-      + (ch ? '<div class="chn">' + e2(ch) + '</div><div class="cha">' + e2(C.actor) + '</div>' : '<div class="chn">' + e2(C.actor) + '</div>')
-      + (loading ? '<div class="chwait">Looking for a character photo…</div>'
-        : C.img ? '<div class="chs">From the <a href="' + e2(C.page) + '" target="_blank" rel="noopener">' + e2(prettyWiki(C.wiki)) + ' fan wiki ↗</a></div>'
-        : '<div class="chs">' + (img ? 'Actor photo · no character photo found' : 'No photo found') + '</div>');
+    const img = C.hs ? 'https://image.tmdb.org/t/p/w342' + C.hs : '';
+    pop.innerHTML = '<div class="chimg">' + (img ? '<img src="' + e2(img) + '" alt="' + e2(C.actor) + '">' : '<span>No photo</span>') + '</div>'
+      + '<div class="chn">' + e2(C.actor) + '</div>'
+      + (C.ch ? '<div class="cha">as ' + e2(C.ch) + '</div>' : loading ? '<div class="chwait">…</div>' : '');
   }
   function place(el){
     const r = el.getBoundingClientRect(), W = 200, H = pop.offsetHeight || 330, vw = innerWidth, vh = innerHeight;
@@ -5689,7 +5591,7 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
     } catch (e) { console.warn('RC character', e); if (CUR === T.el) { draw({ actor: T.actor, ch: T.ch, hs: T.hs }, false); place(T.el); } }
   }
   const hide = () => { CUR = null; pop.hidden = true; };
-  /* PC: hover for 0.3 s. Moving onto the card keeps it open (so the wiki link can be clicked). */
+  /* PC: hover for 0.3 s. Moving onto the card keeps it open. */
   let tIn = 0, tOut = 0, touchAt = 0;
   document.addEventListener('mouseover', e => {
     if (Date.now() - touchAt < 800) return;   // phones fire mouseover after a tap
@@ -5728,9 +5630,9 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
 
 </script>
 <div id="rcboot" class="rcboot"><div class="rcspin"></div><div id="rcbootmsg">Loading movies…</div></div>
-<script src="js/rcdata.js?v=110"></script>
-<script src="js/rcserver.js?v=110"></script>
-<script src="js/import.js?v=110"></script>
-<script src="js/setup.js?v=110"></script>
-<script src="js/boot.js?v=110"></script>
+<script src="js/rcdata.js?v=111"></script>
+<script src="js/rcserver.js?v=111"></script>
+<script src="js/import.js?v=111"></script>
+<script src="js/setup.js?v=111"></script>
+<script src="js/boot.js?v=111"></script>
 </body></html>
