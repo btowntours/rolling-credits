@@ -5504,7 +5504,7 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
    or the actor's TMDB headshot when no wiki has one.
    How the wiki is found: TMDB gives the movie's Wikidata id; Wikidata lists the movie's fan wikis (P4073 / P6262),
    or those of its series / franchise / source (P179, P8345, P144). Then each wiki (at most 3) is searched for the character,
-   first together with the actor's name, then by the character's name alone; a page is used only if its infobox names the actor.
+   first together with the actor's name, then by the character's name alone; see wikiFind for how a page is chosen.
    Light on everyone: nothing runs until a name is hovered for 0.3 s; one TMDB call per movie; everything is remembered on this device (rc_chars). ---- */
 (() => {
   let ST = {}; try { ST = JSON.parse(localStorage.getItem('rc_chars') || '{}') || {}; } catch (e) {}
@@ -5560,42 +5560,63 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
     return String(ch || '').replace(/\((?:voice|uncredited|archive|singing|credit)[^)]*\)/gi, '').split(/\s*\/\s*|\s*;\s*|\s+aka\s+|\s+a\.k\.a\.\s+/i)
       .map(s => s.replace(/["“”]/g, '').trim()).filter(s => s && !/^(him|her|them)sel(f|ves)$|^self$|^narrator$/i.test(s));
   }
-  /* A page counts only if its top part (where the infobox lives) names the actor: that's how we know it's this movie's version
-     of the character (Nolan's Batman, not the Titans one) and not a comic or video-game version. Pages about the actor,
-     the movie itself (its infobox has a director / release date), galleries and songs are skipped. */
-  const CUT = /\b(film|movie|franchise|series|soundtrack|disambiguation|video game|episode|song|book|novel|album|comics?)\b/i;
+  /* Which page is this movie's version of the character? Each candidate page's top part (where the infobox lives) is read:
+     best is an infobox that names the actor (actor / voice / portrayed by…) and mentions the movie or shares a word of the name
+     (Nolan's Batman, not the Titans one; Akio Ogino, not another role of the same voice actor).
+     Wikis that don't list actors (Harry Potter) fall back to the name: exact, or a shared word plus a mention of the movie.
+     A page whose infobox names a different actor is never used. Pages about real people, the movie itself
+     (its infobox has a director / release date), galleries and songs are skipped. */
+  const CUT = /\b(film|movie|franchise|series|soundtrack|disambiguation|video game|episode|song|book|novel|album|comics?|in-universe)\b/i;
   const FILMBOX = /\|\s*(director|directed[ _]by|release[ _]?date|released|running[ _]time|runtime|starring|music[ _]by|budget|box[ _]office)\s*=/i;
-  function okTitle(title, actor, film){
+  const PERSON = /\b(is|was) an? (?:[a-z-]+ ){0,3}(actor|actress|comedian|singer|musician|presenter|director|producer|screenwriter|writer|stuntman|stuntwoman|model)\b|\[\[category:\s*(actors|actresses|voice actors|cast|crew|real[ -]world people|people)\b/i;
+  const ROLEKEY = /actor|actress|portray|played|voice|perform|cast|motion|interpret|seiyu/i;
+  const COMMON = new Set(['the', 'and', 'mr', 'mrs', 'ms', 'miss', 'dr', 'young', 'old', 'little', 'big', 'man', 'woman', 'boy', 'girl', 'uncle', 'aunt', 'mama', 'papa', 'la', 'el', 'de', 'del', 'von', 'van', 'le',
+    'sir', 'lady', 'lord', 'captain', 'king', 'queen', 'prince', 'princess', 'officer', 'agent', 'detective', 'father', 'mother', 'son', 'daughter', 'professor', 'doctor', 'general', 'sergeant', 'guard', 'jr', 'sr']);
+  const words = s => nThe(s).split(' ').filter(w => w.length >= 3 && !COMMON.has(w) && !/^\d+$/.test(w));
+  const baseOf = t => nThe(t.replace(/\s*\([^)]*\)\s*$/, ''));
+  function okTitle(title, actor){
     if (title.indexOf('/') >= 0) return false;
-    const pm = title.match(/\s*\(([^)]*)\)\s*$/), paren = pm ? pm[1] : '', base = nThe(pm ? title.slice(0, pm.index) : title);
-    if (CUT.test(paren)) return false;
-    const an = norm(actor).split(' ').filter(w => !/^(jr|sr|ii|iii)$/.test(w));
-    if (base === nThe(actor) || (an.length > 1 && base.indexOf(an[an.length - 1]) >= 0 && base.indexOf(an[0]) >= 0)) return false;   // the actor's own page
-    return true;
+    const pm = title.match(/\s*\(([^)]*)\)\s*$/);
+    if (pm && CUT.test(pm[1])) return false;
+    const base = baseOf(title), an = norm(actor).split(' ').filter(w => !/^(jr|sr|ii|iii)$/.test(w));
+    return !(base === nThe(actor) || (an.length > 1 && base.indexOf(an[0]) >= 0 && base.indexOf(an[an.length - 1]) >= 0));   // the actor's own page
   }
-  function namesActor(text, actor){
-    const t = ' ' + norm(text) + ' ', an = norm(actor).split(' ').filter(w => !/^(jr|sr|ii|iii)$/.test(w));
-    return t.indexOf(' ' + norm(actor) + ' ') >= 0 || (an.length > 1 && t.indexOf(' ' + an[0] + ' ' + an[an.length - 1] + ' ') >= 0);
+  /* the actor-ish infobox lines: 'none' (the wiki lists no actors), 'yes' (names our actor), 'other' (names someone else) */
+  function roleCheck(w, actor){
+    const a = ' ' + norm(actor) + ' ', an = norm(actor).split(' ').filter(x => !/^(jr|sr|ii|iii)$/.test(x)), a2 = an.length > 1 ? ' ' + an[0] + ' ' + an[an.length - 1] + ' ' : a;
+    let key = '', any = false, yes = false;
+    w.split('\n').forEach(l => {
+      const m = l.match(/^\s*\|\s*([^=|\[\]{}]+?)\s*=(.*)$/); let val = l;
+      if (m) { key = m[1]; val = m[2]; } else if (/^\s*\}\}/.test(l)) key = '';
+      if (!key || !ROLEKEY.test(key)) return;
+      const v = ' ' + norm(val.replace(/<!--.*?-->/g, '')) + ' ';
+      if (v.trim()) any = true;
+      if (v.indexOf(a) >= 0 || v.indexOf(a2) >= 0) yes = true;
+    });
+    return yes ? 'yes' : any ? 'other' : 'none';
   }
   async function wikiFind(wiki, ps, actor, film){
     const host = 'https://' + wiki + '.fandom.com';
     const q = s => fetch(host + '/api.php?action=query&generator=search&gsrsearch=' + encodeURIComponent(s) + '&gsrlimit=6&prop=pageimages&piprop=thumbnail&pithumbsize=400&format=json&origin=*')
-      .then(r => r.json()).then(j => Object.values((j.query && j.query.pages) || {}).sort((a, b) => a.index - b.index));
+      .then(r => r.json()).then(j => Object.values((j.query && j.query.pages) || {}).sort((a, b) => a.index - b.index)).catch(() => []);
     const top = t => fetch(host + '/api.php?action=parse&page=' + encodeURIComponent(t) + '&prop=wikitext&section=0&redirects=1&format=json&origin=*')
       .then(r => r.json()).then(j => (j.parse && j.parse.wikitext && (j.parse.wikitext['*'] || '')) || '').catch(() => '');
-    const tried = new Set();
-    async function pick(list){
-      for (const p of list.filter(p => p.thumbnail && p.thumbnail.source && okTitle(p.title, actor, film) && !tried.has(p.title)).slice(0, 3)) {
-        tried.add(p.title);
-        const w = await top(p.title);
-        if (w && !FILMBOX.test(w) && namesActor(w, actor)) return p;
-      }
-      return null;
-    }
-    let hit = await pick(await q(ps[0] + ' ' + actor));
-    if (!hit) hit = await pick((await q(ps[0])).filter(p => nThe(p.title.replace(/\s*\([^)]*\)\s*$/, '')) === nThe(ps[0])));
-    if (!hit && ps[1]) hit = await pick(await q(ps[1] + ' ' + actor));
-    return hit ? { img: hit.thumbnail.source, wiki, page: host + '/wiki/' + encodeURIComponent(hit.title.replace(/ /g, '_')), title: hit.title } : null;
+    const usable = l => l.filter(p => p.thumbnail && p.thumbnail.source && okTitle(p.title, actor));
+    const [l1, l2] = await Promise.all([q(ps[0] + ' ' + actor), q(ps[0])]);
+    const seen = new Set(), cands = usable(l1).slice(0, 4).concat(usable(l2).slice(0, 3)).filter(p => !seen.has(p.title) && seen.add(p.title));
+    const texts = await Promise.all(cands.map(p => top(p.title)));
+    const fn = nThe(film), pw = new Set(ps.flatMap(words)), exact = new Set(ps.map(nThe));
+    let best = null, bestScore = 0;
+    cands.forEach((p, i) => {
+      const w = texts[i]; if (!w || FILMBOX.test(w) || PERSON.test(w)) return;
+      const role = roleCheck(w, actor), filmIn = fn.length >= 3 && (' ' + norm(w) + ' ').indexOf(' ' + fn + ' ') >= 0;
+      const share = words(baseOf(p.title)).some(x => pw.has(x)), ex = exact.has(baseOf(p.title));
+      let s = 0;
+      if (role === 'yes' && (filmIn || share || ex)) s = 4 + (filmIn ? 1 : 0);
+      else if (role === 'none' && (ex || (share && filmIn))) s = 2 + (ex ? 1 : 0);
+      if (s > bestScore) { best = p; bestScore = s; }
+    });
+    return best ? { img: best.thumbnail.source, wiki, page: host + '/wiki/' + encodeURIComponent(best.title.replace(/ /g, '_')), title: best.title } : null;
   }
   function charFor(tid, actor, ch, headshot){
     return movieInfo(tid).then(M => {
