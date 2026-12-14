@@ -14,10 +14,11 @@
     'Poster', 'IMDb ID', 'Language', 'Countries', 'Filming locations', 'Country pin', 'Writers', 'Extras updated'];
   const LASTCOL = 'Z';
   const TABS = { movies: 0, settings: 1, skipped: 2, recs: 3, watch: 4 };
-  const SETTING_ROWS = [['Your name', 'name'], ['Site title', 'title'], ['Google account', 'email'], ['Backups', 'backup'], ['Last backup', 'lastbk'], ['Recs updated', 'recsAt']];
+  const SETTING_ROWS = [['Your name', 'name'], ['Site title', 'title'], ['Google account', 'email'], ['Backups', 'backup'], ['Last backup', 'lastbk'], ['Recs updated', 'recsAt'], ['Watch goal', 'goal']];
   const HELP = { name: 'Shown on your site.', title: 'The big title at the top of your site.', email: 'The Google account this sheet belongs to.',
     backup: 'How often your site copies this sheet and your private notes to a “Rolling Credits backups” folder: off, daily, weekly or monthly (blank = weekly).',
-    lastbk: 'Filled in by the site.', recsAt: 'When Coming Attractions was last refreshed (filled in by the site).' };
+    lastbk: 'Filled in by the site.', recsAt: 'When Coming Attractions was last refreshed (filled in by the site).',
+    goal: 'Your yearly watch goal, year:movies, newest first, like 2027:150,2026:120 (set it from the site).' };
   const SKIP_COLS = ['TMDB ID', 'Title', 'Year', 'Poster', 'Skip until', 'Skipped on', 'Kind', 'Taste'];
   /* Coming Attractions tab: the owner's to-watch list. Only Title is needed (a script on the owner's PC can add Title + Year + From),
      the owner's page fills in the rest from TMDB. Taste = directors/cast/cinematographers/genres for the "you'd likely give it" guess. */

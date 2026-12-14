@@ -9,9 +9,9 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#0E0E0F">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="css/phone.css?v=102">
-<link rel="stylesheet" href="css/b.css?v=102">
-<script>window.RC_TEST = true; document.documentElement.classList.add("rct"); window.RC_B = true; window.RC_BUILD = '102'; document.documentElement.classList.add("rcb");</script>
+<link rel="stylesheet" href="css/phone.css?v=103">
+<link rel="stylesheet" href="css/b.css?v=103">
+<script>window.RC_TEST = true; document.documentElement.classList.add("rct"); window.RC_B = true; window.RC_BUILD = '103'; document.documentElement.classList.add("rcb");</script>
 
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -598,7 +598,7 @@
   .hsp { display:inline-block; width:.9em; }
 </style></head>
 <body>
-<script src="js/splash.js?v=102"></script>
+<script src="js/splash.js?v=103"></script>
 <header><div class="lbtns"><button class="chartbtn" id="chartbtn">Stats</button><button class="viewbtn" id="viewbtn">Gallery</button></div><div class="htitle"><h1>ROLLING CREDITS</h1><div class="sub" id="sub"></div><div class="byline" id="byline"></div></div>
   <div class="hbtns"><a class="tmdbcred" href="https://www.themoviedb.org/" target="_blank" rel="noopener" title="This product uses the TMDB API but is not endorsed or certified by TMDB.">Powered by <b>TMDB</b></a><div class="hrow"><button class="penbtn" id="penbtn" title="Edit notes" aria-label="Edit notes"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button><button class="triviabtn" id="triviabtn">Games</button></div>
     <button class="recbtn" id="recbtn">Coming Attractions</button></div></header>
@@ -4796,11 +4796,676 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
   sign.addEventListener('mouseenter', () => { if (Date.now() - hov > 3000 && !ring.classList.contains('chase')) { hov = Date.now(); show(2200); } });
 })();
 
+
+/* ---- v103 (Daniel, Dec 14: "a year end review like we do on Shelf Life"). Ported from Shelf Life's ink test 54/56 (handoff Dec 14).
+   1. A yearly watch goal ("150 movies in 2027"), owner only. Saved on the sheet's Settings tab as "Watch goal" = "2027:150,2026:120".
+      Shown as a bar in the ☰ menu, at the top of Stats, and in Settings.
+   2. "Your year in movies": full-screen slides like Spotify Wrapped. ☰ → Year in movies, or the big button at the top of Stats.
+      Phones: tap right for next, left for back, hold to pause. Computer: ‹ › buttons and arrow keys. Each slide moves on after 7 s.
+   3. From Dec 21 a pop-up offers it once a year per device (Jan 1-15: the year that just ended). Test page: add ?ybpop to see it any day.
+   4. Last slide: Share a picture (Story or Post, drawn on the device, nothing uploaded), with a poster picker (up to 5).
+   Counts movies with a watch date in that year; a movie marked DNF counts as "didn't finish", not as watched. ---- */
+(function yearInReview(){
+  const $ = id => document.getElementById(id), S = window.RCS || {};
+  const own = () => !!(S.mine && S.id);
+  const fmt = n => Number(n || 0).toLocaleString('en-US');
+  const big = n => n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M' : n >= 1e4 ? Math.round(n / 1e3) + 'k' : fmt(n);
+  const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const RMQ = matchMedia('(prefers-reduced-motion: reduce)');
+  const CY = () => String(new Date().getFullYear());
+  const dOf = m => new Date(m.date + 12 * 36e5);
+  const yOf = m => String(dOf(m).getFullYear());
+  const split = s => String(s || '').split(/\s*,\s*/).map(x => x.trim()).filter(Boolean);
+  const rnum = v => (Math.round(v * 10) / 10).toFixed(1).replace(/\.0$/, '');
+  const big342 = u => String(u || '').replace(/\/w\d+\//, '/w342/');
+  const get = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
+  const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+
+  /* ---------- styles ---------- */
+  const st = document.createElement('style');
+  st.textContent = `
+:root{--yg:#E9B44C;--ys:#BDBDBD}
+.glh{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.glh b{font-family:Anton,Impact,sans-serif;font-weight:400;letter-spacing:.03em;font-size:18px;color:var(--ink)}
+.glt{height:8px;border-radius:99px;background:#2A2A2E;overflow:hidden;margin:8px 0 6px}
+.glt i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#BDBDBD,var(--yg));transition:width .6s ease}
+#bdgoal{margin:6px 12px 10px}#bdgoal[hidden]{display:none}
+.bdgl{display:block;width:100%;text-align:left;background:#161618;border:1px solid #3A3A3E;border-radius:12px;padding:10px 12px;color:var(--ink);cursor:pointer;font:inherit}
+.bdgl:hover,.bdgl:focus-visible{border-color:#D9D9D9;outline:none}
+.bdgl .glh>span{font-size:11px;font-weight:700;letter-spacing:.12em;color:var(--muted)}
+.bdgl small{display:block;font-size:12px;color:var(--muted);line-height:1.35}
+.bdgl.none{padding:9px 12px;border-style:dashed}
+.ybtopbox{margin:0 0 14px}
+.ybplay{display:flex;align-items:center;gap:14px;width:100%;text-align:left;margin:0 0 12px;padding:14px 16px;border-radius:14px;cursor:pointer;color:#111;font:inherit;border:0;
+  background:linear-gradient(120deg,#EDEDED 0%,#BDBDBD 55%,var(--yg) 100%)}
+.ybplay:hover{filter:brightness(1.05)}
+.ybplay b{display:block;font-family:Anton,Impact,sans-serif;font-weight:400;font-size:22px;letter-spacing:.04em;text-transform:uppercase}
+.ybplay small{display:block;font-size:13px;font-weight:600;color:#333}
+.ybpi{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#111;color:#EDEDED;font-size:16px;flex:none;padding-left:3px}
+.gcard{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+.gcard h3{margin:0;font-size:15px}
+.gcard .glh b{font-size:24px}
+.gcard p{margin:0;font-size:14px;color:var(--muted)}
+.ylink{background:none;border:0;padding:0;color:var(--yg);font:inherit;font-weight:700;cursor:pointer;text-decoration:underline}
+.gsl{display:grid;gap:10px;margin-top:8px}
+.gsr{background:var(--panel2,#262628);border-radius:10px;padding:10px 12px}
+.gsr .glh span{font-weight:700}
+.gsr small{font-size:13px;color:var(--muted)}
+.ybpill{font:600 15px Inter,Arial,sans-serif;border-radius:999px;padding:10px 18px;border:1.5px solid #5A5A5E;background:transparent;color:#EDEDED;cursor:pointer}
+.ybpill:hover{border-color:#EDEDED}
+.ybpill.hot{background:#EDEDED;border-color:#EDEDED;color:#111}
+.ybpill.hot:hover{background:#fff}
+/* small ask pop-up + toast */
+#ybask{z-index:30}#ybask.open{display:flex;align-items:center;justify-content:center;padding:16px}
+.ybaskp{width:min(400px,100%);background:#141416;color:#EDEDED;border:2px solid #3A3A3E;border-radius:18px;padding:20px 20px 16px;box-shadow:0 30px 80px rgba(0,0,0,.7)}
+.ybaskp h2{font-family:Anton,Impact,sans-serif;font-weight:400;letter-spacing:.04em;text-transform:uppercase;font-size:24px;margin:0 0 14px}
+.ybaskacts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:18px}
+.gseg{display:flex;gap:6px;margin:0 0 14px}
+.gseg button{flex:1;font:700 15px Inter,Arial,sans-serif;padding:9px;border-radius:10px;border:1.5px solid #3A3A3E;background:transparent;color:#BDBDBD;cursor:pointer}
+.gseg button.on{background:#EDEDED;color:#111;border-color:#EDEDED}
+.glbl{display:block;font-size:14px;color:#BDBDBD;margin-bottom:6px}
+.gnr{display:flex;gap:8px;align-items:center}
+.gnr input{flex:1;min-width:0;text-align:center;font-family:Anton,Impact,sans-serif;font-size:30px;letter-spacing:.04em;height:58px;border-radius:12px;border:1.5px solid #3A3A3E;background:#0E0E0F;color:#EDEDED;
+  -moz-appearance:textfield;appearance:textfield}
+.gnr input::-webkit-inner-spin-button,.gnr input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.gpm{width:56px;height:56px;border-radius:50%;border:1.5px solid #5A5A5E;background:transparent;color:#EDEDED;font-size:26px;line-height:1;cursor:pointer;flex:none}
+.gpm:hover{background:#EDEDED;color:#111}
+.gsub{font-size:13px;color:#9A9A9E;margin:10px 0 0;line-height:1.4}
+#ybtoast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:40;background:#EDEDED;color:#111;font:600 14px Inter,Arial,sans-serif;padding:10px 16px;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.5);
+  max-width:calc(100vw - 32px);opacity:0;pointer-events:none;transition:opacity .25s}
+#ybtoast.show{opacity:1}
+.ybpopc{text-align:center}
+.ybpopc b{display:block;font-family:Anton,Impact,sans-serif;font-weight:400;font-size:72px;line-height:1;background:linear-gradient(180deg,#FFFFFF 10%,#BDBDBD 60%,var(--yg) 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ybpopc p{margin:10px 0 0;color:#A3A3A3;line-height:1.45}
+
+/* the slides */
+#yov{z-index:25;background:rgba(4,4,5,.92)}
+#yov.open{display:flex;align-items:center;justify-content:center}
+.ystage{position:relative;width:min(100vw,460px);height:100%;max-height:100dvh;overflow:hidden;color:#EDEDED;background:#0E0E0F;user-select:none;-webkit-user-select:none;touch-action:manipulation;font-family:Inter,Arial,sans-serif}
+@media (min-width:701px){.ystage{height:min(92dvh,860px);border-radius:22px;border:2px solid #3A3A3E;box-shadow:0 30px 80px rgba(0,0,0,.7)}}
+.ybsegs{position:absolute;top:10px;left:12px;right:12px;display:flex;gap:4px;z-index:3}
+.ybsegs span{flex:1;height:3px;border-radius:3px;background:rgba(255,255,255,.22);overflow:hidden}
+.ybsegs i{display:block;height:100%;width:100%;background:#EDEDED;transform:scaleX(0);transform-origin:left}
+.ybsegs .done i{transform:none}
+.ybsegs .run i{animation:ybfill 7s linear forwards}
+#yov.hold .ybsegs .run i{animation-play-state:paused}
+@keyframes ybfill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.ybtop{position:absolute;top:22px;left:14px;right:6px;display:flex;align-items:center;gap:10px;z-index:3}
+.ybbrand{font-family:Anton,Impact,sans-serif;font-size:16px;letter-spacing:.1em;color:var(--yg);flex:1}
+.ybyr{background:#161618;color:#EDEDED;border:1.5px solid #5A5A5E;border-radius:99px;padding:6px 30px 6px 14px;font:600 15px Inter,Arial,sans-serif;appearance:none;-webkit-appearance:none;cursor:pointer;
+  background-image:linear-gradient(45deg,transparent 50%,#BDBDBD 50%),linear-gradient(135deg,#BDBDBD 50%,transparent 50%);background-position:calc(100% - 15px) 50%,calc(100% - 10px) 50%;background-size:5px 5px;background-repeat:no-repeat}
+.ybx{background:none;border:0;color:#EDEDED;font-size:32px;line-height:1;width:44px;height:44px;cursor:pointer}
+.ybslides{position:absolute;inset:0;border-radius:inherit;overflow:hidden}
+.ybsl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:78px 26px 40px;opacity:0;visibility:hidden;transition:opacity .45s ease,visibility 0s .45s;overflow:hidden}
+.ybsl.on{opacity:1;visibility:visible;transition:opacity .45s ease}
+.ybin{width:100%;text-align:center;position:relative;z-index:1}
+.ybsl.on .ybin>*:not(.ybmos){animation:ybup .6s cubic-bezier(.2,.8,.2,1) both}
+.ybsl.on .ybin>*:nth-child(2){animation-delay:.12s}.ybsl.on .ybin>*:nth-child(3){animation-delay:.3s}
+.ybsl.on .ybin>*:nth-child(4){animation-delay:.5s}.ybsl.on .ybin>*:nth-child(5){animation-delay:.7s}.ybsl.on .ybin>*:nth-child(n+6){animation-delay:.85s}
+@keyframes ybup{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+.ybs-1{background:radial-gradient(120% 70% at 50% 100%,#3A2C12 0%,#0E0E0F 70%)}
+.ybs-2{background:linear-gradient(170deg,#0E0E0F 30%,#202024 100%)}
+.ybs-3{background:radial-gradient(90% 60% at 50% 40%,#2E2511 0%,#0E0E0F 75%)}
+.ybs-4{background:linear-gradient(180deg,#0E0E0F 40%,#18181B 100%)}
+.ybs-5{background:radial-gradient(100% 60% at 50% 85%,#26262A 0%,#0E0E0F 70%)}
+.ybs-6{background:linear-gradient(160deg,#221C10 0%,#0E0E0F 60%)}
+.ybs-7{background:linear-gradient(180deg,#0E0E0F 0%,#1C1C20 100%)}
+.ybs-8{background:#0E0E0F}
+.ybs-9{background:radial-gradient(80% 50% at 50% 50%,#4A3815 0%,#0E0E0F 75%)}
+.ybs-10,.ybs-0{background:linear-gradient(180deg,#141416,#0E0E0F)}
+.ybk{font-size:13px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#9A9A9E}
+.ybk2{font-family:Anton,Impact,sans-serif;font-size:24px;letter-spacing:.08em;text-transform:uppercase;color:#BDBDBD;margin-top:4px}
+.ybyear{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:clamp(110px,34vw,150px);line-height:.95;margin:6px 0 0;letter-spacing:.02em;
+  background:linear-gradient(180deg,#FFFFFF 10%,#BDBDBD 60%,var(--yg) 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ybyear.sm{font-size:84px}
+.ybh{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:clamp(44px,13vw,60px);line-height:1;letter-spacing:.03em;text-transform:uppercase;margin:10px 0 12px;color:#F2F2F2;overflow-wrap:anywhere}
+.ybh.sm{font-size:40px;margin-top:18px}
+.ybh.au{font-size:clamp(34px,10vw,50px)}
+.ybh.type{color:var(--yg);font-size:clamp(40px,12vw,56px)}
+.ybn{display:block;font-family:Anton,Impact,sans-serif;font-weight:400;color:#F2F2F2;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+.ybn.xl{font-size:clamp(120px,38vw,170px);line-height:1;margin:10px 0 0}
+.ybn.lg{font-size:58px;line-height:1}
+.ybn.in{display:inline;font-size:1.5em;color:var(--yg)}
+.ybu{font-family:Anton,Impact,sans-serif;font-size:30px;letter-spacing:.1em;text-transform:uppercase;color:#BDBDBD;margin-bottom:16px}
+.ybp{font-size:19px;line-height:1.45;color:#DADADA;margin:8px auto 0;max-width:340px}
+.ybs{font-size:15px;line-height:1.45;color:#9A9A9E;margin:14px auto 0;max-width:320px}
+.ybtap{margin-top:34px;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#7A7A7A;animation:ybblink 2s ease-in-out infinite}
+@keyframes ybblink{50%{opacity:.35}}
+.ybacts{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:24px}
+.ybc{position:relative;width:78px;aspect-ratio:2/3;border-radius:4px;overflow:hidden;background:hsl(var(--h) 18% 26%);box-shadow:0 8px 20px rgba(0,0,0,.55);flex:none}
+.ybc span{position:absolute;inset:6px;font:600 9px/1.2 Inter,Arial,sans-serif;color:rgba(255,255,255,.85);text-align:left;overflow:hidden}
+.ybc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ybs-1 .ybin{position:static}
+.ybmos{position:absolute;inset:-40px -90px;display:grid;grid-template-columns:repeat(4,1fr);gap:14px;padding-top:40px;transform:rotate(-12deg);opacity:.32;pointer-events:none}
+.ybmos .ybc{width:100%}
+.ybsl.on .ybmos .ybc{animation:ybdrop .9s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i) * 70ms)}
+@keyframes ybdrop{from{opacity:0;transform:translateY(-60px)}to{opacity:1;transform:none}}
+.ybfront{position:relative;z-index:1;padding:26px 0;background:radial-gradient(closest-side,rgba(14,14,15,.92),rgba(14,14,15,.6) 70%,transparent)}
+.ybfan{display:flex;justify-content:center;margin:22px 0 4px;height:150px}
+.ybfan .ybc{width:92px;margin:0 -16px;transform:rotate(calc(var(--i) * 7deg)) translateY(calc(var(--i) * var(--i) * 4px))}
+.ybsl.on .ybfan .ybc{animation:ybfan .7s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(.4s + (var(--i) + 3) * 80ms)}
+@keyframes ybfan{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:rotate(calc(var(--i) * 7deg)) translateY(calc(var(--i) * var(--i) * 4px))}}
+.ybring{position:relative;width:220px;height:220px;margin:18px auto 0}
+.ybring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ybring circle{fill:none;stroke-width:10;stroke-linecap:round}
+.ybring .rt{stroke:#2A2A2E}
+.ybring .rf{stroke:var(--yg);stroke-dasharray:var(--c);stroke-dashoffset:var(--c)}
+.ybsl.on .ybring .rf{animation:ybring 1.4s cubic-bezier(.2,.8,.2,1) .3s forwards}
+@keyframes ybring{to{stroke-dashoffset:var(--o)}}
+.ybrn{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ybrn span{font-size:15px;color:#9A9A9E;font-weight:600;margin-top:2px}
+.ybmon{display:flex;gap:6px;align-items:flex-end;height:170px;margin:28px auto 0;max-width:360px}
+.ybmc{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;gap:6px}
+.ybmc i{display:block;height:var(--hh);min-height:3px;border-radius:4px 4px 2px 2px;background:#4A4A4E;transform-origin:bottom}
+.ybmc.top i{background:linear-gradient(180deg,var(--yg),#BDBDBD)}
+.ybmc span{font-size:12px;color:#7A7A7A;font-weight:700}
+.ybmc.top span{color:#EDEDED}
+.ybmc em{font-style:normal;font-size:11px;font-weight:700;color:#9A9A9E;text-align:center}
+.ybsl.on .ybmc i{animation:ybgrow .8s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(.35s + var(--d))}
+@keyframes ybgrow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+.ybrt{height:150px;margin-top:20px}
+.ybgen{list-style:none;margin:22px auto 0;padding:0;max-width:360px;display:grid;gap:16px;text-align:left}
+.ybgen li{display:flex;align-items:center;gap:14px}
+.ybgi{font-family:Anton,Impact,sans-serif;font-size:38px;line-height:1;width:34px;color:var(--yg);text-align:center}
+.ybgen li:first-child .ybgi{font-size:52px}
+.ybgt{flex:1;min-width:0}
+.ybgt b{display:block;font-size:19px;font-weight:700;color:#F2F2F2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ybgen li:first-child .ybgt b{font-size:24px}
+.ybgt i{display:block;height:6px;border-radius:6px;background:#BDBDBD;width:var(--w);margin-top:6px}
+.ybgen small{font-size:15px;font-weight:700;color:#9A9A9E}
+.ybsl.on .ybgen li,.ybsl.on .ybrank li,.ybsl.on .ybfx>div,.ybsl.on .ybnums>div{animation:ybup .55s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(.3s + var(--d))}
+.ybrank{list-style:none;margin:18px auto 0;padding:0;max-width:380px;display:grid;gap:10px;text-align:left}
+.ybrank li{display:flex;align-items:center;gap:14px}
+.ybrank .ybc.sm{width:52px}
+.ybti{min-width:0;display:grid}
+.ybti em{font-style:normal;font-family:Anton,Impact,sans-serif;font-size:14px;color:var(--yg);letter-spacing:.1em}
+.ybti b{font-size:17px;color:#F2F2F2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ybti small{font-size:13px;color:#9A9A9E;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ybfx{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:20px auto 0;max-width:380px;text-align:left}
+.ybfx>div{background:#161618;border:1px solid #2E2E32;border-radius:12px;padding:12px;min-width:0}
+.ybfx span{display:block;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--yg)}
+.ybfx b{font-size:16px;color:#F2F2F2;margin-top:4px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ybfx small{display:block;font-size:13px;color:#9A9A9E;margin-top:2px}
+.ybnums{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:22px auto 0;max-width:380px}
+.ybnums>div{background:#161618;border:1px solid #2E2E32;border-radius:14px;padding:14px 8px}
+.ybnums b{display:block;font-family:Anton,Impact,sans-serif;font-weight:400;font-size:40px;line-height:1.05;color:#F2F2F2}
+.ybnums span{display:block;font-size:13px;color:#9A9A9E;margin-top:4px;line-height:1.3}
+.ybsum{border:2px solid #3A3A3E;border-radius:18px;padding:22px 18px;background:#121214}
+.ybgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:18px 0 14px}
+.ybgrid>div{background:#1A1A1D;border-radius:10px;padding:10px 6px}
+.ybgrid b{display:block;font-family:Anton,Impact,sans-serif;font-weight:400;font-size:32px;color:#F2F2F2;line-height:1.1}
+.ybgrid span{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#9A9A9E}
+.yblines{display:grid;gap:6px;text-align:left}
+.yblines div{display:flex;justify-content:space-between;gap:12px;font-size:14px;border-bottom:1px solid #26262A;padding-bottom:6px}
+.yblines span{color:#9A9A9E;flex:none}
+.yblines b{color:#F2F2F2;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ybs-10 .ybacts{margin-top:18px}
+.ybnav{position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:44px;height:44px;border-radius:50%;border:1.5px solid #5A5A5E;background:rgba(14,14,15,.7);color:#EDEDED;font-size:26px;line-height:1;cursor:pointer;display:none}
+.ybnav:disabled{opacity:0;pointer-events:none}
+.ybprev{left:8px}.ybnext{right:8px}
+@media (hover:hover) and (pointer:fine){.ybnav{display:block}}
+@media (min-width:701px){.ystage{overflow:visible}.ybprev{left:-64px}.ybnext{right:-64px}.ybnav{width:48px;height:48px;background:#161618}}
+@media (max-height:700px){.ybn.xl{font-size:110px}.ybyear{font-size:100px}.ybring{width:170px;height:170px}.ybmon{height:120px}.ybsl{padding-top:70px}}
+/* share a picture */
+#ybshov{z-index:28;background:rgba(4,4,5,.92);overflow-y:auto}
+#ybshov.open{display:flex;justify-content:center;align-items:flex-start;padding:16px}
+.ybshp{width:min(520px,100%);background:#141416;border:2px solid #3A3A3E;border-radius:18px;padding:16px;color:#EDEDED;margin:auto 0}
+.ybshh{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ybshh h2{font-family:Anton,Impact,sans-serif;font-weight:400;letter-spacing:.04em;text-transform:uppercase;font-size:24px;margin:0}
+.ybshp canvas{display:block;margin:12px auto;max-width:100%;max-height:52vh;width:auto;height:auto;border-radius:10px;border:1px solid #2E2E32}
+.shpick{margin:8px 0 4px}
+.shpkh b{display:block;font-size:14px}
+.shpkh small{display:block;font-size:12px;color:#9A9A9E;margin-top:2px}
+.shpl{display:flex;gap:8px;overflow-x:auto;padding:8px 2px 8px;scrollbar-width:thin}
+.shpk{position:relative;flex:none;padding:0;border:2px solid transparent;border-radius:6px;background:none;cursor:pointer;opacity:.55;transition:opacity .15s,border-color .15s}
+.shpk .ybc{width:54px;box-shadow:none}
+.shpk.on{opacity:1;border-color:var(--yg)}
+.shpk em{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;border-radius:10px;background:var(--yg);color:#0E0E0F;font:800 12px/20px Inter,Arial,sans-serif;font-style:normal;text-align:center;z-index:1}
+.shpk:not(.on) em{display:none}
+@media (min-width:701px){.shpl{flex-wrap:wrap;max-height:236px;overflow-y:auto;overflow-x:hidden}}
+@media (prefers-reduced-motion:reduce){.ybsl.on .ybin>*,.ybsl.on .ybmos .ybc,.ybsl.on .ybfan .ybc,.ybsl.on .ybmc i,.ybsl.on .ybgen li,.ybsl.on .ybrank li,.ybsl.on .ybfx>div,.ybsl.on .ybnums>div,.ybtap{animation:none}
+  .ybsl.on .ybring .rf{animation:none;stroke-dashoffset:var(--o)}}
+`;
+  document.head.appendChild(st);
+  document.body.insertAdjacentHTML('beforeend', '<div class="overlay" id="yov" role="dialog" aria-modal="true" aria-label="Your year in movies"><div class="ystage" id="ystage"></div></div>'
+    + '<div class="overlay" id="ybask" role="dialog" aria-modal="true" aria-labelledby="ybaskt"><div class="ybaskp"><h2 id="ybaskt"></h2><div id="ybaskb"></div><div class="ybaskacts" id="ybaska"></div></div></div>'
+    + '<div class="overlay" id="ybshov" role="dialog" aria-modal="true" aria-label="Share a picture"><div class="ybshp" id="ybshp"></div></div><div id="ybtoast" role="status" aria-live="polite"></div>');
+
+  let TT = 0;
+  const toast = t => { const el = $('ybtoast'); el.textContent = t; el.classList.add('show'); clearTimeout(TT); TT = setTimeout(() => el.classList.remove('show'), 3200); };
+  /* a small pop-up: buttons [key, label, hot]; resolves with the key ('no', Esc or a tap outside = null) */
+  let ASKR = null;
+  function ask(title, html, btns){
+    if (ASKR) ASKR(null);
+    $('ybaskt').textContent = title; $('ybaskb').innerHTML = html;
+    $('ybaska').innerHTML = btns.map(b => '<button type="button" class="ybpill' + (b[2] ? ' hot' : '') + '" data-ybk="' + b[0] + '">' + b[1] + '</button>').join('');
+    $('ybask').classList.add('open');
+    return new Promise(res => { ASKR = k => { ASKR = null; $('ybask').classList.remove('open'); res(k === 'no' ? null : k); }; });
+  }
+  $('ybask').addEventListener('click', e => { if (!ASKR) return; const b = e.target.closest('[data-ybk]'); if (b) ASKR(b.dataset.ybk); else if (e.target.id === 'ybask') ASKR(null); });
+
+  /* ---------- the numbers for one year ---------- */
+  const all = () => MOVIES.filter(m => m.date);
+  const sc = m => (m.score == null || m.score === '' ? null : Number(m.score));
+  const CACHE = {};
+  function sumUp(Y){
+    if (CACHE[Y] && CACHE[Y].len === MOVIES.length) return CACHE[Y];
+    const y0 = new Date(+Y, 0, 1).getTime(), every = all();
+    const inY = every.filter(m => yOf(m) === Y), read = inY.filter(m => sc(m) !== 0).sort((a, b) => a.date - b.date || (a.row || 0) - (b.row || 0));
+    const dnf = inY.length - read.length, before = every.filter(m => m.date < y0);
+    const cnt = (list, f) => { const t = {}; list.forEach(m => f(m).forEach(k => { t[k] = (t[k] || 0) + 1; })); return Object.entries(t).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])); };
+    const directors = cnt(read, m => split(m.director)), seenD = new Set(); before.forEach(m => split(m.director).forEach(d => seenD.add(d)));
+    const fresh = directors.filter(d => !seenD.has(d[0])).length;
+    const genres = cnt(read, m => split(m.genre)).slice(0, 5);
+    const actors = cnt(read, m => split(m.top).slice(0, 4));
+    const rated = read.filter(m => sc(m) > 0), avg = rated.length ? rated.reduce((s, m) => s + sc(m), 0) / rated.length : 0;
+    const best = rated.slice().sort((a, b) => sc(b) - sc(a) || b.date - a.date).slice(0, 5);
+    const withRt = read.filter(m => m.runtime > 0), mins = withRt.reduce((s, m) => s + m.runtime, 0);
+    const lens = withRt.slice().sort((a, b) => b.runtime - a.runtime);
+    const pubs = read.filter(m => m.year > 1800).sort((a, b) => a.year - b.year);
+    const mon = Array(12).fill(0); read.forEach(m => mon[dOf(m).getMonth()]++);
+    const key = m => String(m.title).toLowerCase() + '|' + (m.year || '');
+    const rew = read.filter(m => every.some(o => o !== m && key(o) === key(m) && (o.date < m.date || (o.date === m.date && (o.row || 0) < (m.row || 0))))).length;
+    const S2 = { Y, len: MOVIES.length, read, n: read.length, dnf, mins, withRt: withRt.length, avg, rated: rated.length, directors, fresh, hasPast: before.length >= 20, genres, actors, best,
+      lens, pubs, mon, busiest: mon.indexOf(Math.max(...mon)), first: read[0], tens: rated.filter(m => sc(m) >= 10).length, rew, avgLen: withRt.length ? Math.round(mins / withRt.length) : 0 };
+    CACHE[Y] = S2; return S2;
+  }
+
+  /* ---------- the goal ---------- */
+  function goalGet(){ const m = {}; String((S.site && S.site.goal) || '').split(/[,;\s]+/).forEach(p => { const x = p.match(/^(\d{4}):(\d{1,4})$/); if (x && +x[2] > 0) m[x[1]] = +x[2]; }); return m; }
+  const goalOf = Y => goalGet()[Y] || 0;
+  const goalDone = Y => sumUp(Y).n;
+  function goalState(Y){
+    const g = goalOf(Y), n = goalDone(Y); if (!g) return null;
+    const pct = Math.min(100, Math.round(n / g * 100)), now = new Date(), cy = CY();
+    let line;
+    if (n >= g) line = n > g ? 'Goal beat by ' + fmt(n - g) + '. ' + Math.round(n / g * 100) + '% done.' : 'Goal reached!';
+    else if (Y < cy) line = fmt(g - n) + ' short. ' + Math.round(n / g * 100) + '% of the goal.';
+    else if (Y > cy) line = 'Starts January 1. ' + fmt(g) + ' movies is about ' + (g / 52 >= 1.5 ? Math.round(g / 52) + ' a week' : g / 12 >= 1.5 ? Math.round(g / 12) + ' a month' : g >= 12 ? '1 a month' : 'one every ' + Math.round(12 / g) + ' months') + '.';
+    else {
+      const y0 = new Date(now.getFullYear(), 0, 1), y1 = new Date(now.getFullYear() + 1, 0, 1), due = g * (now - y0) / (y1 - y0), d = Math.round(n - due);
+      const left = g - n, wk = Math.max(1, Math.ceil((y1 - now) / 6048e5));
+      line = (d > 0 ? fmt(d) + ' ahead of pace' : d < 0 ? fmt(-d) + ' behind pace' : 'Right on pace') + ' · ' + fmt(left) + ' to go' + (left / wk >= 1 ? ', about ' + Math.ceil(left / wk) + ' a week' : '') + '.';
+    }
+    return { g, n, pct, line };
+  }
+  const goalBar = (Y, G) => '<div class="glt" role="progressbar" aria-valuemin="0" aria-valuemax="' + G.g + '" aria-valuenow="' + Math.min(G.n, G.g) + '" aria-label="' + Y + ' watch goal"><i style="width:' + G.pct + '%"></i></div>';
+  function goalMenuY(){ const cy = CY(), ny = String(+cy + 1), m = goalGet(); if (m[cy]) return cy; if (new Date().getMonth() === 11 && m[ny]) return ny; return cy; }
+  function goalDraw(){
+    let el = $('bdgoal');
+    if (!el) { const p = $('bdplate'); if (!p) return; p.insertAdjacentHTML('afterend', '<div id="bdgoal" hidden></div>'); el = $('bdgoal'); }
+    if (!own()) { el.innerHTML = ''; el.hidden = true; return; }
+    const Y = goalMenuY(), G = goalState(Y); el.hidden = false;
+    el.innerHTML = G ? '<button type="button" class="bdgl" id="goalbtn"><span class="glh"><span>' + Y + ' GOAL</span><b>' + fmt(G.n) + ' / ' + fmt(G.g) + '</b></span>' + goalBar(Y, G) + '<small>' + esc(G.line) + '</small></button>'
+      : '<button type="button" class="bdgl none" id="goalbtn"><span class="glh"><span>+ SET A WATCH GOAL</span></span></button>';
+  }
+  function redraw(){
+    Object.keys(CACHE).forEach(k => delete CACHE[k]);
+    goalDraw(); setDraw();
+    if ($('choverlay').classList.contains('open')) { const b = $('chbody'), t = b.scrollTop; chRender(); b.scrollTop = t; }
+    if ($('yov').classList.contains('open') && YB.Y) { const i = YB.i; ybBuild(YB.Y); ybGo(Math.min(i, YB.n - 1)); }
+  }
+  async function goalSave(Y, n, msg){
+    const m = goalGet(); if (n > 0) m[Y] = n; else delete m[Y];
+    const v = Object.keys(m).sort().reverse().map(y => y + ':' + m[y]).join(','), was = (S.site || {}).goal || '';
+    S.site = S.site || {}; S.site.goal = v; redraw();
+    if (S.id === 'mock') { toast(msg || 'Saved'); return true; }   // test mode: no Google
+    if (!navigator.onLine) { S.site.goal = was; redraw(); toast('You’re offline. Changes need a connection.'); return false; }
+    try { const D = window.RCData; if (!D.signedIn()) await D.signIn(); await D.setSetting(S.id, 'goal', v); toast(msg || 'Saved'); return true; }
+    catch (er) { S.site.goal = was; redraw(); toast('Couldn’t save it: ' + ((er && er.message) || 'try again')); return false; }
+  }
+  async function goalAsk(Y){
+    if (!own()) return;
+    const cy = CY(), ny = String(+cy + 1);
+    if (!Y) Y = new Date().getMonth() >= 10 && !goalOf(ny) ? ny : cy;
+    if (Y !== cy && Y !== ny) Y = cy;
+    const sug = Y2 => goalOf(Y2) || goalOf(String(+Y2 - 1)) || Math.max(12, Math.ceil((goalDone(String(+Y2 - 1)) || 52) / 4) * 4);
+    const p = ask('Watch goal', '<div class="gseg" role="group" aria-label="Which year">' + [cy, ny].map(y => '<button type="button" data-gy="' + y + '" class="' + (y === Y ? 'on' : '') + '">' + y + '</button>').join('') + '</div>'
+      + '<label class="glbl" for="gnum">Movies to watch in <span id="gyl">' + Y + '</span></label><div class="gnr"><button type="button" class="gpm" data-gpm="-1" aria-label="One less">−</button><input id="gnum" type="number" inputmode="numeric" min="1" max="9999" value="' + sug(Y) + '"><button type="button" class="gpm" data-gpm="1" aria-label="One more">+</button></div>'
+      + '<p class="gsub" id="gsub"></p>', [['no', 'Cancel']].concat(goalOf(Y) ? [['del', 'Remove']] : []).concat([['ok', 'Save', 1]]));
+    const inp = $('gnum'), yr = () => ($('ybaskb').querySelector('[data-gy].on') || {}).dataset.gy || Y;
+    const sub = () => { const y = yr(), n = goalDone(y); $('gsub').textContent = (n ? 'You’ve watched ' + fmt(n) + ' in ' + y + ' so far. ' : '') + 'Saved to your spreadsheet’s Settings tab. Only you see it.'; };
+    $('ybaskb').onclick = e => { const b = e.target.closest('[data-gy]'), pm = e.target.closest('[data-gpm]');
+      if (pm) { inp.value = Math.max(1, Math.min(9999, (+inp.value || 0) + +pm.dataset.gpm)); return; }
+      if (!b) return; $('ybaskb').querySelectorAll('[data-gy]').forEach(x => x.classList.toggle('on', x === b)); $('gyl').textContent = b.dataset.gy; inp.value = sug(b.dataset.gy); sub(); };
+    inp.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); const b = $('ybaska').querySelector('[data-ybk=ok]'); if (b) b.click(); } };
+    sub(); setTimeout(() => { inp.focus(); inp.select(); }, 60);
+    const y = yr(), r = await p, n = Math.round(+inp.value || 0); $('ybaskb').onclick = null;
+    const yy = ($('ybaskb').querySelector('[data-gy].on') || {}).dataset.gy || y;
+    if (r === 'del') { await goalSave(yy, 0, 'Goal removed'); return; }
+    if (r !== 'ok') return;
+    if (n < 1 || n > 9999) { toast('Pick a number from 1 to 9,999.'); return; }
+    goalSave(yy, n, fmt(n) + ' movies in ' + yy + '. Grab the popcorn.');
+  }
+
+  /* ---------- Stats: the play button and the goal card at the top ---------- */
+  function statsTop(Y){
+    if (!own()) return '';
+    const G = goalState(Y), n = sumUp(Y).n;
+    const play = n ? '<button type="button" class="ybplay" data-yb="' + Y + '"><span class="ybpi" aria-hidden="true">▶</span><span><b>Your ' + Y + ' in movies</b><small>' + (Y === CY() ? 'Your year so far, ' : 'Your year, ') + 'one tap at a time</small></span></button>' : '';
+    const card = G ? '<div class="gcard"><div class="glh"><h3>' + Y + ' watch goal</h3><b>' + fmt(G.n) + ' / ' + fmt(G.g) + '</b></div>' + goalBar(Y, G) + '<p>' + esc(G.line) + ' <button type="button" class="ylink" data-gset="' + Y + '">Change</button></p></div>'
+      : (Y >= CY() ? '<div class="gcard"><p>No watch goal for ' + Y + ' yet. <button type="button" class="ylink" data-gset="' + Y + '">Set one</button></p></div>' : '');
+    return play || card ? '<div class="ybtopbox">' + play + card + '</div>' : '';
+  }
+  const ch0 = chRender;
+  chRender = function () {
+    ch0.apply(this, arguments);
+    const t = ($('chtitle').textContent.match(/(\d{4})/) || [])[1] || CY(), h = statsTop(t);
+    if (!h) return;
+    const bar = $('chbody').querySelector('.chrange');
+    if (bar) bar.insertAdjacentHTML('afterend', h); else $('chbody').insertAdjacentHTML('afterbegin', h);
+  };
+
+  /* ---------- Settings: Watch goal ---------- */
+  function setDraw(){
+    const ov = $('setoverlay'); if (!ov) return;
+    let row = $('setgoal');
+    if (!row) { const sn = ov.querySelector('.setnote'); if (!sn) return; sn.insertAdjacentHTML('beforebegin', '<div class="setrow" id="setgoal"></div>'); row = $('setgoal'); }
+    if (!own()) { row.hidden = true; return; }
+    row.hidden = false;
+    const m = goalGet(), ys = Object.keys(m).sort().reverse(), cy = CY();
+    row.innerHTML = '<div class="setlbl">Watch goal<small>How many movies you want to watch in a year. It shows in the ☰ menu and in Stats. Saved to your spreadsheet, and only you see it.</small></div>'
+      + (ys.length ? '<div class="gsl">' + ys.map(y => { const G = goalState(y); return '<div class="gsr"><div class="glh"><span>' + y + '</span><b>' + fmt(G.n) + ' / ' + fmt(G.g) + '</b></div>' + goalBar(y, G) + '<small>' + esc(G.line) + ' ' + (y >= cy ? '<button type="button" class="ylink" data-gset="' + y + '">Change</button>' : '') + '</small></div>'; }).join('') + '</div>' : '')
+      + '<button type="button" class="skipbtn" data-gset="" style="margin-top:8px">' + (ys.length ? 'Set another goal' : 'Set a watch goal') + '</button>'
+      + (sumUp(cy).n || sumUp(String(+cy - 1)).n ? ' <button type="button" class="skipbtn" data-yb="" style="margin-top:8px">▶ Year in movies</button>' : '');
+  }
+
+  /* ---------- Your year in movies: the slides ---------- */
+  let YB = { Y: '', i: 0, n: 0 };
+  const ybYears = () => { const s = new Set(all().map(yOf)); s.add(CY()); return [...s].sort().reverse(); };
+  const ybHue = t => { let h = 0; for (const c of String(t)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
+  const ybCov = (m, i, cls) => '<div class="ybc' + (cls ? ' ' + cls : '') + '" style="--i:' + (i || 0) + ';--h:' + ybHue(m.title) + '"><span>' + esc(m.title) + '</span>'
+    + (m.poster ? '<img src="' + esc(big342(m.poster)) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">' : '') + '</div>';
+  const ybNum = (n, cls) => '<b class="ybn' + (cls ? ' ' + cls : '') + '" data-cnt="' + n + '">' + fmt(n) + '</b>';
+  const dShort = m => { const d = dOf(m); return MONTHS[d.getMonth()].slice(0, 3) + ' ' + d.getDate(); };
+  const rt = m => { const h = Math.floor(m / 60), r = m % 60; return (h ? h + 'h ' : '') + (r ? r + 'm' : ''); };
+  function ybType(S2){
+    const d = S2.directors[0], old = S2.pubs.filter(m => m.year < 1980).length;
+    if (S2.n >= 200) return ['The Projectionist', 'You basically live in the booth. ' + fmt(S2.n) + ' movies in one year.'];
+    if (S2.n >= 104) return ['The Binge Watcher', 'Two or more a week, every week. The couch has your shape.'];
+    if (d && d[1] >= 4 && d[1] / S2.n >= .1) return ['The Superfan', 'You stuck with ' + d[0] + ' all year.'];
+    if (S2.avgLen >= 140) return ['The Epic Lover', 'Long movies don’t scare you. Your average ran ' + rt(S2.avgLen) + '.'];
+    if (S2.pubs.length >= 5 && old / S2.pubs.length >= .3) return ['The Classic Buff', 'You went back for the classics. ' + fmt(old) + ' came out before 1980.'];
+    if (S2.hasPast && S2.n >= 5 && S2.fresh / Math.max(1, S2.directors.length) >= .6) return ['The Explorer', fmt(S2.fresh) + ' directors were new to you this year.'];
+    if (S2.rew >= 5 && S2.rew / S2.n >= .2) return ['The Comfort Rewatcher', 'Why gamble? ' + fmt(S2.rew) + ' were old favorites.'];
+    return ['The Steady Viewer', 'A good movie, then another. That’s the whole secret.'];
+  }
+  function ybMore(S2, Y){
+    const cy = CY(), now = new Date(), days = Y === cy ? Math.max(1, Math.ceil((now - new Date(now.getFullYear(), 0, 1)) / 864e5)) : ((+Y % 4 === 0 && +Y % 100 !== 0) || +Y % 400 === 0 ? 366 : 365);
+    const P = sumUp(String(+Y - 1)), fresh = S2.read.filter(m => +m.year === +Y).length;
+    const wd = Array(7).fill(0); S2.read.forEach(m => { wd[dOf(m).getDay()]++; });
+    const wmax = Math.max(...wd), DAYS = ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'];
+    const out = [];
+    if (S2.mins) out.push([fmt(Math.round(S2.mins / days)), 'minutes a day']);
+    out.push([(S2.n / (Y === cy ? Math.max(1, now.getMonth() + now.getDate() / 31) : 12)).toFixed(1).replace(/\.0$/, ''), 'movies a month']);
+    if (P.n) { const d = S2.n - P.n; out.push([(d > 0 ? '+' : d < 0 ? '−' : '') + fmt(Math.abs(d)), 'movies vs ' + (+Y - 1)]); }
+    if (fresh) out.push([fmt(fresh), 'came out in ' + Y]);
+    if (wmax >= 3) out.push([DAYS[wd.indexOf(wmax)].slice(0, 3).toUpperCase(), 'your big movie night (' + DAYS[wd.indexOf(wmax)] + ')']);
+    if (S2.dnf) out.push([fmt(S2.dnf), S2.dnf === 1 ? 'movie you didn’t finish' : 'movies you didn’t finish']);
+    if (S2.rew) out.push([fmt(S2.rew), S2.rew === 1 ? 'rewatch' : 'rewatches']);
+    if (S2.directors.length) out.push([fmt(S2.directors.length), 'directors']);
+    return out.slice(0, 6);
+  }
+  function ybRatings(S2){
+    const v = S2.read.map(sc).filter(x => x > 0); if (v.length < 3) return null;
+    const h = Array(10).fill(0); v.forEach(x => { h[Math.max(1, Math.min(10, Math.round(x))) - 1]++; });
+    return { h, mx: Math.max(...h), top: v.filter(x => x >= 10).length };
+  }
+  function ybBuild(Y){
+    const S2 = sumUp(Y), cy = CY(), now = Y === cy, nm = (S.site && S.site.name) || '', who = nm ? esc(nm) + '’s' : 'Your', sl = [];
+    const yrs = ybYears(); if (!yrs.includes(Y)) yrs.unshift(Y);
+    const G = own() ? goalState(Y) : null, T = S2.n ? ybType(S2) : null;
+    if (!S2.n) {
+      sl.push(['ybs-0', '<div class="ybk">' + who + ' ' + Y + '</div><h2 class="ybh">Nothing<br>here yet</h2><p class="ybp">Movies you watch' + (now ? ' this year' : ' in ' + Y) + ' show up here once they have a watch date.</p>'
+        + (own() && Y >= cy ? '<div class="ybacts"><button type="button" class="ybpill hot" data-gset="' + Y + '">' + (goalOf(Y) ? 'Change my ' + Y + ' goal' : 'Set a ' + Y + ' goal') + '</button></div>' : '')]);
+    } else {
+      const pick = S2.read.slice().sort((a, b) => (sc(b) || 0) - (sc(a) || 0)).slice(0, 12);
+      // 1. hello
+      sl.push(['ybs-1', '<div class="ybmos" aria-hidden="true">' + pick.map((m, i) => ybCov(m, i)).join('') + '</div><div class="ybfront"><div class="ybk">' + who + '</div><h2 class="ybyear">' + Y + '</h2><div class="ybk2">' + (now ? 'Year in movies, so far' : 'Year in movies') + '</div><p class="ybtap">Tap to start</p></div>']);
+      // 2. movies and hours
+      const hrs = Math.round(S2.mins / 60), days = hrs / 24;
+      sl.push(['ybs-2', '<div class="ybk">' + (now ? 'So far you’ve watched' : 'You watched') + '</div>' + ybNum(S2.n, 'xl') + '<div class="ybu">' + (S2.n === 1 ? 'movie' : 'movies') + '</div>'
+        + (hrs ? '<p class="ybp">That’s ' + ybNum(hrs, 'in') + ' hours of screen time.</p><p class="ybs">' + (days >= 2 ? 'Or ' + (days >= 10 ? Math.round(days) : Math.round(days * 2) / 2) + ' days straight in the dark, popcorn not included.' : 'Not bad for a night owl.')
+          + (S2.withRt < S2.n ? ' (' + fmt(S2.n - S2.withRt) + ' had no runtime.)' : '') + '</p>' : '')]);
+      // 3. goal
+      if (G) { const r = 54, c = 2 * Math.PI * r;
+        sl.push(['ybs-3', '<div class="ybk">Your ' + Y + ' goal</div><div class="ybring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="' + r + '" class="rt"/><circle cx="60" cy="60" r="' + r + '" class="rf" style="--c:' + c + ';--o:' + (c * (1 - G.pct / 100)) + '"/></svg><div class="ybrn">' + ybNum(G.n, 'lg') + '<span>of ' + fmt(G.g) + '</span></div></div>'
+          + '<h2 class="ybh sm">' + (G.n >= G.g ? (G.n > G.g ? 'Goal smashed!' : 'Goal reached!') : now ? (G.pct >= 50 ? 'Keep going!' : 'Plenty of year left') : 'So close') + '</h2><p class="ybp">' + esc(G.line) + '</p>']); }
+      else if (own() && now) sl.push(['ybs-3', '<div class="ybk">Next year</div><h2 class="ybh">Set a goal?</h2><p class="ybp">Pick how many movies you want to watch. A bar in the ☰ menu keeps score.</p><div class="ybacts"><button type="button" class="ybpill hot" data-gset="">Set a watch goal</button></div>']);
+      // 4. months
+      const mx = Math.max(1, ...S2.mon);
+      if (S2.mon[S2.busiest]) sl.push(['ybs-4', '<div class="ybk">Your biggest month</div><h2 class="ybh">' + MONTHS[S2.busiest] + '</h2><p class="ybp">' + fmt(S2.mon[S2.busiest]) + (S2.mon[S2.busiest] === 1 ? ' movie' : ' movies') + ' watched.</p>'
+        + '<div class="ybmon">' + S2.mon.map((n, i) => '<div class="ybmc' + (i === S2.busiest ? ' top' : '') + '"><i style="--hh:' + (n / mx * 100) + '%;--d:' + (i * 60) + 'ms"></i><span>' + MONTHS[i].slice(0, 1) + '</span></div>').join('') + '</div>']);
+      // 5. director of the year
+      const D = S2.directors[0], newD = S2.hasPast && S2.fresh ? ', ' + fmt(S2.fresh) + ' of them new to you' : '';
+      if (D && D[1] > 1) { const L = S2.read.filter(m => split(m.director).includes(D[0])).slice(0, 5);
+        sl.push(['ybs-5', '<div class="ybk">Your director of the year</div><h2 class="ybh au">' + esc(D[0]) + '</h2><p class="ybp">' + fmt(D[1]) + ' movies' + (S2.directors[1] && S2.directors[1][1] > 1 ? '. Runner-up: ' + esc(S2.directors[1][0]) + ' (' + S2.directors[1][1] + ')' : '') + '.</p>'
+          + '<div class="ybfan">' + L.map((m, i) => ybCov(m, i - (L.length - 1) / 2)).join('') + '</div><p class="ybs">You watched films by ' + fmt(S2.directors.length) + ' directors' + newD + '.</p>']); }
+      else if (S2.directors.length > 1) sl.push(['ybs-5', '<div class="ybk">Directors</div>' + ybNum(S2.directors.length, 'xl') + '<div class="ybu">different directors</div>' + (newD ? '<p class="ybp">' + fmt(S2.fresh) + ' of them new to you.</p>' : '')]);
+      // 6. genres
+      const GR = S2.genres;
+      if (GR.length) { const gx = GR[0][1];
+        sl.push(['ybs-6', '<div class="ybk">Your favorite genres</div><ol class="ybgen">' + GR.map((g, i) => '<li style="--d:' + (i * 120) + 'ms"><span class="ybgi">' + (i + 1) + '</span><span class="ybgt"><b>' + esc(g[0]) + '</b><i style="--w:' + (g[1] / gx * 100) + '%"></i></span><small>' + fmt(g[1]) + '</small></li>').join('') + '</ol>']); }
+      // 7. top rated
+      if (S2.best.length) sl.push(['ybs-7', '<div class="ybk">Your top ' + (S2.best.length > 1 ? S2.best.length : 'movie') + '</div><ol class="ybrank">' + S2.best.map((m, i) => '<li style="--d:' + (i * 140) + 'ms">' + ybCov(m, i, 'sm') + '<span class="ybti"><em>' + (i + 1) + '</em><b>' + esc(m.title) + '</b><small>' + (m.year ? m.year + ' · ' : '') + esc(split(m.director)[0] || '') + (split(m.director)[0] ? ' · ' : '') + rnum(sc(m)) + ' / 10</small></span></li>').join('') + '</ol>']);
+      // 8. the fine print
+      const fx = [], L0 = S2.lens[0], sh = S2.lens.length > 1 ? S2.lens[S2.lens.length - 1] : null, A = S2.actors[0];
+      if (L0) fx.push(['Longest', L0.title, rt(L0.runtime)]);
+      if (sh && sh.runtime < L0.runtime) fx.push(['Shortest', sh.title, rt(sh.runtime)]);
+      if (S2.pubs[0]) fx.push(['Oldest', S2.pubs[0].title, 'from ' + S2.pubs[0].year]);
+      if (S2.first) fx.push(['First of the year', S2.first.title, dShort(S2.first)]);
+      if (A && A[1] >= 3) fx.push(['Star of the year', A[0], 'in ' + fmt(A[1]) + ' of your movies']);
+      if (S2.tens) fx.push(['Perfect 10s', fmt(S2.tens), S2.tens === 1 ? 'movie' : 'movies']);
+      else if (S2.rew) fx.push(['Rewatches', fmt(S2.rew), 'old favorites, again']);
+      if (fx.length >= 2) sl.push(['ybs-8', '<div class="ybk">The fine print</div><div class="ybfx">' + fx.slice(0, 6).map((f, i) => '<div style="--d:' + (i * 110) + 'ms"><span>' + esc(f[0]) + '</span><b>' + esc(f[1]) + '</b><small>' + esc(f[2]) + '</small></div>').join('') + '</div>']);
+      // 9. by the numbers
+      const NB = ybMore(S2, Y);
+      if (NB.length >= 3) sl.push(['ybs-8', '<div class="ybk">By the numbers</div><div class="ybnums">' + NB.map((x, i) => '<div style="--d:' + (i * 110) + 'ms"><b>' + esc(x[0]) + '</b><span>' + esc(x[1]) + '</span></div>').join('') + '</div>']);
+      // 10. your ratings
+      const RT = ybRatings(S2);
+      if (RT) sl.push(['ybs-4', '<div class="ybk">Your ratings</div><b class="ybn lg" style="margin-top:8px">' + rnum(S2.avg) + '</b><p class="ybs" style="margin-top:4px">average out of 10</p>'
+        + '<div class="ybmon ybrt">' + RT.h.map((n, i) => '<div class="ybmc' + (n === RT.mx ? ' top' : '') + '"><em>' + (n || '') + '</em><i style="--hh:' + (n / RT.mx * 100) + '%;--d:' + (i * 50) + 'ms"></i><span>' + (i + 1) + '</span></div>').join('') + '</div>'
+        + '<p class="ybp">' + (RT.top ? fmt(RT.top) + (RT.top === 1 ? ' movie' : ' movies') + ' got a perfect 10.' : 'Nothing got a perfect 10. Tough crowd.') + '</p>']);
+      // 11. viewer type
+      sl.push(['ybs-9', '<div class="ybk">Your ' + Y + ' viewer type</div><h2 class="ybh type">' + T[0] + '</h2><p class="ybp">' + esc(T[1]) + '</p>']);
+      // 12. wrap-up
+      const gr = GR[0] ? GR[0][0] : '';
+      sl.push(['ybs-10', '<div class="ybsum"><div class="ybk">' + who + '</div><h2 class="ybyear sm">' + Y + '</h2><div class="ybk2">' + (now ? 'Year in movies, so far' : 'Year in movies') + '</div>'
+        + '<div class="ybgrid"><div><b>' + fmt(S2.n) + '</b><span>movies</span></div><div><b>' + big(Math.round(S2.mins / 60)) + '</b><span>hours</span></div><div><b>' + (S2.avg ? rnum(S2.avg) : '–') + '</b><span>avg rating</span></div>'
+        + (S2.hasPast ? '<div><b>' + fmt(S2.fresh) + '</b><span>new directors</span></div>' : '<div><b>' + fmt(S2.directors.length) + '</b><span>directors</span></div>') + '</div>'
+        + '<div class="yblines">' + (D ? '<div><span>Top director</span><b>' + esc(D[0]) + '</b></div>' : '') + (gr ? '<div><span>Top genre</span><b>' + esc(gr) + '</b></div>' : '') + (S2.best[0] ? '<div><span>Best movie</span><b>' + esc(S2.best[0].title) + '</b></div>' : '')
+        + (G ? '<div><span>Goal</span><b>' + fmt(G.n) + ' of ' + fmt(G.g) + '</b></div>' : '') + '<div><span>Viewer type</span><b>' + T[0] + '</b></div></div>'
+        + '<div class="ybacts"><button type="button" class="ybpill hot" data-ybshare="' + Y + '">Share a picture</button><button type="button" class="ybpill" data-ybagain="1">Watch again</button></div></div>']);
+    }
+    YB = { Y, i: 0, n: sl.length };
+    $('ystage').innerHTML = '<div class="ybsegs" aria-hidden="true">' + sl.map(() => '<span><i></i></span>').join('') + '</div>'
+      + '<div class="ybtop"><span class="ybbrand">ROLLING CREDITS</span><select id="ybyr" class="ybyr" aria-label="Pick a year">' + yrs.map(y => '<option' + (y === Y ? ' selected' : '') + '>' + y + '</option>').join('') + '</select><button type="button" class="ybx" data-ybclose aria-label="Close">×</button></div>'
+      + '<div class="ybslides">' + sl.map((x, i) => '<section class="ybsl ' + x[0] + '" aria-hidden="true" data-n="' + i + '"><div class="ybin">' + x[1] + '</div></section>').join('') + '</div>'
+      + '<button type="button" class="ybnav ybprev" data-ybnav="-1" aria-label="Back">‹</button><button type="button" class="ybnav ybnext" data-ybnav="1" aria-label="Next">›</button>';
+    $('ybyr').onchange = () => { if (!$('ybyr').value) return; ybBuild($('ybyr').value); ybGo(0); };
+  }
+  function ybGo(i){
+    const stg = $('ystage'); if (!stg || !YB.n) return; i = Math.max(0, Math.min(YB.n - 1, i)); YB.i = i;
+    stg.querySelectorAll('.ybsl').forEach((x, k) => { x.classList.toggle('on', k === i); x.setAttribute('aria-hidden', k === i ? 'false' : 'true'); });
+    stg.querySelectorAll('.ybsegs span').forEach((x, k) => { x.className = k < i ? 'done' : ''; });
+    const seg = stg.querySelectorAll('.ybsegs span')[i]; if (seg) { void seg.offsetWidth; seg.className = i === YB.n - 1 ? 'done' : 'run'; }
+    stg.querySelector('.ybprev').disabled = i === 0; stg.querySelector('.ybnext').disabled = i === YB.n - 1;
+    const cur = stg.querySelectorAll('.ybsl')[i];
+    cur.querySelectorAll('[data-cnt]').forEach(el => { const to = +el.dataset.cnt; if (RMQ.matches || to < 2) { el.textContent = fmt(to); return; }
+      const t0 = performance.now(), dur = 1100, step = t => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = fmt(Math.round(to * e)); if (k < 1 && cur.classList.contains('on')) requestAnimationFrame(step); else el.textContent = fmt(to); };
+      el.textContent = '0'; requestAnimationFrame(step); });
+  }
+  function ybOpen(Y){
+    if (!Y) { Y = CY(); if (!sumUp(Y).n && new Date().getMonth() < 1) Y = ybYears().find(y => sumUp(y).n) || Y; }
+    document.body.classList.remove('bdo');
+    ybBuild(Y); $('yov').classList.add('open'); requestAnimationFrame(() => ybGo(0));
+  }
+  const ybClose = () => { $('yov').classList.remove('open'); $('yov').classList.remove('hold'); };
+  window.rcYearOpen = ybOpen;
+  (() => {
+    const ov = $('yov'), stg = $('ystage'); let down = null;
+    stg.addEventListener('animationend', e => { if (e.animationName === 'ybfill' && ov.classList.contains('open')) ybGo(YB.i + 1); });
+    stg.addEventListener('pointerdown', e => { if (e.target.closest('button,select,a,input')) return; down = { t: Date.now(), x: e.clientX }; ov.classList.add('hold'); });
+    const up = () => { ov.classList.remove('hold'); };
+    stg.addEventListener('pointerup', e => { up(); if (!down) return; const d = down; down = null; if (Date.now() - d.t > 450) return;
+      const r = stg.getBoundingClientRect(); ybGo(YB.i + (d.x - r.left < r.width * .3 ? -1 : 1)); });
+    stg.addEventListener('pointercancel', () => { down = null; up(); });
+    stg.addEventListener('contextmenu', e => e.preventDefault());
+    stg.addEventListener('click', e => {
+      if (e.target.closest('[data-ybclose]')) { ybClose(); return; }
+      const n = e.target.closest('[data-ybnav]'); if (n) { ybGo(YB.i + +n.dataset.ybnav); return; }
+      if (e.target.closest('[data-ybagain]')) { ybGo(0); return; }
+      const s = e.target.closest('[data-ybshare]'); if (s) shareOpen(s.dataset.ybshare);
+    });
+    ov.addEventListener('click', e => { if (e.target === ov) ybClose(); });
+    document.addEventListener('keydown', e => {
+      if ($('ybask').classList.contains('open')) { if (e.key === 'Escape' && ASKR) { e.stopImmediatePropagation(); ASKR(null); } return; }
+      if ($('ybshov').classList.contains('open')) { if (e.key === 'Escape') { e.stopImmediatePropagation(); $('ybshov').classList.remove('open'); } return; }
+      if (!ov.classList.contains('open')) return;
+      if (e.key === 'Escape') { e.stopImmediatePropagation(); ybClose(); }
+      else if (e.key === 'ArrowRight' || (e.key === ' ' && !e.target.closest('button,select'))) { e.preventDefault(); ybGo(YB.i + 1); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); ybGo(YB.i - 1); }
+    }, true);
+    document.addEventListener('visibilitychange', () => ov.classList.toggle('hold', document.hidden));
+  })();
+
+  /* ---------- Share a picture (drawn on this device, nothing uploaded) ---------- */
+  let SH = { Y: '', fmt: 'story', L: [], mine: 0 };
+  function shareOpen(Y){
+    const S2 = sumUp(Y);
+    SH = { Y, fmt: SH.fmt || 'story', L: S2.best.slice(0, 5), mine: 0 };
+    if (SH.L.length < 5) S2.read.slice().reverse().forEach(m => { if (SH.L.length < 5 && !SH.L.includes(m)) SH.L.push(m); });
+    ov2();
+    $('ybshov').classList.add('open'); $('yov').classList.add('hold');
+    draw();
+  }
+  function ov2(){
+    const S2 = sumUp(SH.Y), L = S2.read.slice().sort((a, b) => (sc(b) || 0) - (sc(a) || 0) || b.date - a.date).slice(0, 60);
+    $('ybshp').innerHTML = '<div class="ybshh"><h2>Share a picture</h2><button type="button" class="ybx" data-shx aria-label="Close">×</button></div>'
+      + '<div class="gseg" role="group" aria-label="Picture size" style="margin:12px 0 0"><button type="button" data-shf="story" class="' + (SH.fmt === 'story' ? 'on' : '') + '">Story (tall)</button><button type="button" data-shf="post" class="' + (SH.fmt === 'post' ? 'on' : '') + '">Post</button></div>'
+      + '<canvas id="ybcv" width="1080" height="1920" aria-label="Your year in movies picture"></canvas>'
+      + '<div class="shpick"><div class="shpkh"><b>Posters in the picture</b><small id="shpn"></small></div><div class="shpl" id="shpl">'
+      + L.map(m => '<button type="button" class="shpk" data-shp="' + MOVIES.indexOf(m) + '" title="' + esc(m.title) + '">' + ybCov(m, 0, 'sm') + '<em></em></button>').join('') + '</div></div>'
+      + '<div class="ybacts" style="margin-top:12px"><button type="button" class="ybpill hot" id="ybsave">Save picture</button><button type="button" class="ybpill" data-shx>Done</button></div>'
+      + '<p class="gsub" style="text-align:center">Made on your device. Nothing is uploaded. Post it wherever you like.</p>';
+    pickPaint();
+  }
+  function pickPaint(){
+    $('shpl').querySelectorAll('[data-shp]').forEach(x => { const j = SH.L.indexOf(MOVIES[x.dataset.shp]); x.classList.toggle('on', j >= 0); x.setAttribute('aria-pressed', j >= 0); x.querySelector('em').textContent = j >= 0 ? j + 1 : ''; });
+    $('shpn').textContent = SH.L.length + ' of 5 picked. Tap a poster to add or take it off.';
+  }
+  $('ybshov').addEventListener('click', e => {
+    if (e.target === $('ybshov') || e.target.closest('[data-shx]')) { $('ybshov').classList.remove('open'); $('yov').classList.remove('hold'); return; }
+    const f = e.target.closest('[data-shf]'); if (f) { SH.fmt = f.dataset.shf; $('ybshp').querySelectorAll('[data-shf]').forEach(b => b.classList.toggle('on', b === f)); draw(); return; }
+    const p = e.target.closest('[data-shp]');
+    if (p) { const m = MOVIES[p.dataset.shp], k = SH.L.indexOf(m);
+      if (k >= 0) SH.L.splice(k, 1); else { if (SH.L.length >= 5) { toast('Up to 5 posters. Take one off first.'); return; } SH.L.push(m); }
+      SH.mine = 1; pickPaint(); draw(); return; }
+    if (e.target.closest('#ybsave')) save();
+  });
+  const IMGS = {};
+  const loadImg = u => IMGS[u] || (IMGS[u] = new Promise(res => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => res(im); im.onerror = () => res(null); im.src = u; }));
+  let DRAWN = 0;
+  async function draw(){
+    const seq = ++DRAWN, S2 = sumUp(SH.Y), cv = $('ybcv'); if (!cv) return;
+    const W = 1080, H = SH.fmt === 'story' ? 1920 : 1350; cv.width = W; cv.height = H;
+    const imgs = await Promise.all(SH.L.map(m => m.poster ? loadImg(big342(m.poster)) : null));
+    if (seq !== DRAWN) return;
+    const c = cv.getContext('2d'), tall = H > 1500, nm = (S.site && S.site.name) || '', G = own() ? goalState(SH.Y) : null, T = ybType(S2);
+    const bg = c.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#0E0E0F'); bg.addColorStop(1, '#2A2110'); c.fillStyle = bg; c.fillRect(0, 0, W, H);
+    c.strokeStyle = '#3A3A3E'; c.lineWidth = 6; c.strokeRect(30, 30, W - 60, H - 60);
+    c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+    let y = tall ? 170 : 120;
+    c.fillStyle = '#E9B44C'; c.font = '44px Anton, Impact, sans-serif'; c.fillText('ROLLING CREDITS', W / 2, y);
+    y += tall ? 80 : 60; c.fillStyle = '#9A9A9E'; c.font = '700 34px Inter, Arial, sans-serif'; c.fillText((nm ? nm + '’s' : 'My').toUpperCase(), W / 2, y);
+    y += tall ? 250 : 200; const yg = c.createLinearGradient(0, y - 230, 0, y); yg.addColorStop(0, '#FFFFFF'); yg.addColorStop(.6, '#BDBDBD'); yg.addColorStop(1, '#E9B44C');
+    c.fillStyle = yg; c.font = (tall ? 260 : 210) + 'px Anton, Impact, sans-serif'; c.fillText(SH.Y, W / 2, y);
+    y += tall ? 80 : 64; c.fillStyle = '#BDBDBD'; c.font = '52px Anton, Impact, sans-serif'; c.fillText(SH.Y === CY() ? 'YEAR IN MOVIES, SO FAR' : 'YEAR IN MOVIES', W / 2, y);
+    // tiles
+    y += tall ? 70 : 50; const tiles = [[fmt(S2.n), 'MOVIES'], [big(Math.round(S2.mins / 60)), 'HOURS'], [S2.avg ? rnum(S2.avg) : '–', 'AVG RATING']];
+    const tw = (W - 120 - 2 * 24) / 3, th = tall ? 170 : 150;
+    tiles.forEach((t, i) => { const x = 60 + i * (tw + 24); c.fillStyle = '#1A1A1D'; rr(c, x, y, tw, th, 20); c.fill();
+      c.fillStyle = '#F2F2F2'; c.font = '80px Anton, Impact, sans-serif'; c.fillText(t[0], x + tw / 2, y + (tall ? 100 : 90));
+      c.fillStyle = '#9A9A9E'; c.font = '700 26px Inter, Arial, sans-serif'; c.fillText(t[1], x + tw / 2, y + (tall ? 142 : 128)); });
+    y += th + (tall ? 70 : 50);
+    // posters
+    if (SH.L.length) {
+      c.fillStyle = '#E9B44C'; c.font = '700 28px Inter, Arial, sans-serif'; c.fillText(SH.mine ? 'MY PICKS' : 'TOP RATED', W / 2, y); y += 30;
+      const n = SH.L.length, gap = 20, pw = Math.min(180, (W - 120 - gap * 4) / 5), ph = pw * 1.5, x0 = (W - (n * pw + (n - 1) * gap)) / 2;
+      SH.L.forEach((m, i) => { const x = x0 + i * (pw + gap), im = imgs[i];
+        c.save(); rr(c, x, y, pw, ph, 10); c.clip();
+        c.fillStyle = 'hsl(' + ybHue(m.title) + ',18%,26%)'; c.fillRect(x, y, pw, ph);
+        if (im) c.drawImage(im, x, y, pw, ph); else { c.fillStyle = 'rgba(255,255,255,.85)'; c.font = '600 20px Inter, Arial, sans-serif'; c.textAlign = 'left'; wrap(c, m.title, x + 12, y + 34, pw - 24, 24, 5); c.textAlign = 'center'; }
+        c.restore(); });
+      y += ph + (tall ? 80 : 56);
+    }
+    // lines
+    const lines = [];
+    if (S2.directors[0]) lines.push(['Top director', S2.directors[0][0]]);
+    if (S2.genres[0]) lines.push(['Top genre', S2.genres[0][0]]);
+    if (S2.best[0]) lines.push(['Best movie', S2.best[0].title]);
+    if (G) lines.push(['Goal', fmt(G.n) + ' of ' + fmt(G.g)]);
+    lines.push(['Viewer type', T[0]]);
+    lines.slice(0, tall ? 5 : 3).forEach(l => { c.textAlign = 'left'; c.fillStyle = '#9A9A9E'; c.font = '600 32px Inter, Arial, sans-serif'; c.fillText(l[0], 90, y);
+      c.textAlign = 'right'; c.fillStyle = '#F2F2F2'; c.font = '700 34px Inter, Arial, sans-serif'; c.fillText(clip(c, l[1], W - 180 - c.measureText(l[0]).width - 40), W - 90, y);
+      c.fillStyle = '#26262A'; c.fillRect(90, y + 22, W - 180, 2); y += tall ? 74 : 64; });
+    c.textAlign = 'center'; c.fillStyle = '#7A7A7A'; c.font = '600 26px Inter, Arial, sans-serif'; c.fillText('Made with Rolling Credits', W / 2, H - 70);
+  }
+  function rr(c, x, y, w, h, r){ c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+  function clip(c, t, w){ t = String(t); if (c.measureText(t).width <= w) return t; while (t.length > 1 && c.measureText(t + '…').width > w) t = t.slice(0, -1); return t + '…'; }
+  function wrap(c, t, x, y, w, lh, max){ const ws = String(t).split(' '); let line = '', n = 0;
+    for (const word of ws) { const tl = line ? line + ' ' + word : word; if (c.measureText(tl).width > w && line) { c.fillText(line, x, y); y += lh; line = word; if (++n >= max) return; } else line = tl; }
+    if (line) c.fillText(line, x, y); }
+  function save(){
+    const cv = $('ybcv'), name = 'rolling-credits-' + SH.Y + '-' + SH.fmt + '.png';
+    const go = blob => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); toast('Saved ' + name); };
+    try { cv.toBlob(b => { if (b) go(b); else toast('Couldn’t make the picture. Try again.'); }, 'image/png'); }
+    catch (e) {   // a poster that wouldn't allow copying: draw again without pictures
+      SH.L.forEach(m => { if (m.poster) IMGS[big342(m.poster)] = Promise.resolve(null); }); draw().then(() => { try { cv.toBlob(b => b && go(b), 'image/png'); } catch (e2) { toast('Couldn’t make the picture.'); } });
+    }
+  }
+
+  /* ---------- the Dec 21 pop-up ---------- */
+  function popYear(){
+    const d = new Date(), m = d.getMonth(), day = d.getDate();
+    if (window.RC_TEST && /[?&]ybpop\b/.test(location.search)) return String(d.getFullYear());
+    if (m === 11 && day >= 21) return String(d.getFullYear());
+    if (m === 0 && day <= 15) return String(d.getFullYear() - 1);
+    return '';
+  }
+  let PT = 0;
+  function popCheck(){
+    if (!own() || PT > 20) return;
+    const Y = popYear(); if (!Y) return;
+    const force = window.RC_TEST && /[?&]ybpop\b/.test(location.search);
+    if (!force && get('rc_ybpop', '') === Y) return;
+    const S2 = sumUp(Y); if (!S2.n) return;
+    if ($('rcspl') || document.querySelector('.overlay.open') || document.body.classList.contains('bdo')) { PT++; setTimeout(popCheck, 1500); return; }
+    put('rc_ybpop', Y);
+    ask('Your ' + Y + ' in movies', '<div class="ybpopc"><b>' + Y + '</b><p>' + (Y === CY() ? 'Your year so far' : 'Your year') + ' is ready: ' + fmt(S2.n) + (S2.n === 1 ? ' movie' : ' movies') + ', ' + big(Math.round(S2.mins / 60)) + ' hours, your director of the year, top genres and more. Take a look?</p></div>',
+      [['no', 'Not now'], ['go', 'Show me', 1]]).then(r => { if (r === 'go') ybOpen(Y); });
+  }
+
+  /* ---------- menu item, clicks, start ---------- */
+  const placeItem = () => { const s = document.querySelector('#bdnav [data-bdgo="chartbtn"]'); if (s && !$('bdyear')) s.insertAdjacentHTML('afterend', '<button type="button" class="bdi" id="bdyear">▶ Year in movies</button>'); };
+  placeItem(); new MutationObserver(placeItem).observe($('bdnav'), { childList: true });
+  document.addEventListener('click', e => {
+    if (e.target.closest('#bdyear')) { e.stopPropagation(); ybOpen(); return; }
+    if (e.target.closest('#goalbtn')) { e.stopPropagation(); document.body.classList.remove('bdo');
+      const Y = goalMenuY(); if (goalOf(Y)) { CH_RANGE = Y === CY() ? 'year' : CH_RANGE; $('chartbtn').click(); $('chbody').scrollTop = 0; } else goalAsk(); return; }
+    const g = e.target.closest('[data-gset]'); if (g) { e.stopPropagation(); goalAsk(g.dataset.gset || ''); return; }
+    const y = e.target.closest('[data-yb]'); if (y && !e.target.closest('#ystage')) { e.stopPropagation(); $('setoverlay') && $('setoverlay').classList.remove('open'); ybOpen(y.dataset.yb); }
+  }, true);
+  goalDraw(); setDraw();
+  new MutationObserver(() => { if (document.body.classList.contains('bdo')) goalDraw(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  setTimeout(popCheck, 2500);
+})();
+
 </script>
 <div id="rcboot" class="rcboot"><div class="rcspin"></div><div id="rcbootmsg">Loading movies…</div></div>
-<script src="js/rcdata.js?v=102"></script>
-<script src="js/rcserver.js?v=102"></script>
-<script src="js/import.js?v=102"></script>
-<script src="js/setup.js?v=102"></script>
-<script src="js/boot.js?v=102"></script>
+<script src="js/rcdata.js?v=103"></script>
+<script src="js/rcserver.js?v=103"></script>
+<script src="js/import.js?v=103"></script>
+<script src="js/setup.js?v=103"></script>
+<script src="js/boot.js?v=103"></script>
 </body></html>
