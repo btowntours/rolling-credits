@@ -5564,11 +5564,11 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
      best is an infobox that names the actor (actor / voice / portrayed by…) and mentions the movie or shares a word of the name
      (Nolan's Batman, not the Titans one; Akio Ogino, not another role of the same voice actor).
      Wikis that don't list actors (Harry Potter) fall back to the name: exact, or a shared word plus a mention of the movie.
-     A page whose infobox names a different actor is never used. Pages about real people, the movie itself
+     A page whose infobox names a different actor is never used. Pages about real people (by their title or category), the movie itself
      (its infobox has a director / release date), galleries and songs are skipped. */
   const CUT = /\b(film|movie|franchise|series|soundtrack|disambiguation|video game|episode|song|book|novel|album|comics?|in-universe)\b/i;
   const FILMBOX = /\|\s*(director|directed[ _]by|release[ _]?date|released|running[ _]time|runtime|starring|music[ _]by|budget|box[ _]office)\s*=/i;
-  const PERSON = /\((?:born|b\.)[ :]|\b(?:is|was) an? (?:[a-z-]+ ){0,2}(?:american|english|british|scottish|welsh|irish|canadian|australian|japanese|french|german|mexican|spanish|italian|new zealand|south african|indian|chinese|korean)(?:-[a-z]+)? (?:actor|actress|voice actor|voice actress|comedian|singer|musician|director|producer|writer)\b|\[\[category:\s*(?:actors|actresses|voice actors|cast|crew|real[ -]world people|people)\b/i;
+  const PERSON = /\[\[category:\s*(?:actors|actresses|voice actors|cast|crew|real[ -]world people|people)\b/i;   // only the category: character pages often read like bios ("was a Mexican musician")
   const ROLEKEY = /actor|actress|portray|played|voice|perform|cast|motion|interpret|seiyu/i;
   const COMMON = new Set(['the', 'and', 'mr', 'mrs', 'ms', 'miss', 'dr', 'young', 'old', 'little', 'big', 'man', 'woman', 'boy', 'girl', 'uncle', 'aunt', 'mama', 'papa', 'la', 'el', 'de', 'del', 'von', 'van', 'le',
     'sir', 'lady', 'lord', 'captain', 'king', 'queen', 'prince', 'princess', 'officer', 'agent', 'detective', 'father', 'mother', 'son', 'daughter', 'professor', 'doctor', 'general', 'sergeant', 'guard', 'jr', 'sr']);
@@ -5608,7 +5608,7 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
     const fn = nThe(film), pw = new Set(ps.flatMap(words)), exact = new Set(ps.map(nThe));
     let best = null, bestScore = 0;
     cands.forEach((p, i) => {
-      const w = texts[i]; if (!w || FILMBOX.test(w) || PERSON.test(w) || PERSON.test(w.replace(/\[\[(?:[^|\]]*\|)?([^\]]*)\]\]/g, '$1').replace(/'{2,}/g, ''))) return;
+      const w = texts[i]; if (!w || FILMBOX.test(w) || PERSON.test(w)) return;
       const role = roleCheck(w, actor), filmIn = fn.length >= 3 && (' ' + norm(w) + ' ').indexOf(' ' + fn + ' ') >= 0;
       const share = words(baseOf(p.title)).some(x => pw.has(x)), ex = exact.has(baseOf(p.title));
       let s = 0;
