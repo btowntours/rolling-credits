@@ -841,3 +841,6 @@ html.rcb #btname { background:linear-gradient(100deg, #FFF4DC 0 42%, #FFC75A 50%
   html.rcb .mqb i { animation:none !important; }
   html.rcb #btname { animation:none; }
 }
+/* v115 (was planned as v102): Criterion Collection and AFI rows in the Awards box (plain lines, no Won / Nominated) */
+html.rct .awlst { color:var(--ink); }
+html.rct div.awlst { padding-left:0; }
