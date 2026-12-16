@@ -842,11 +842,11 @@ html.rcb #btname { background:linear-gradient(100deg, #FFF4DC 0 42%, #FFC75A 50%
   html.rcb #btname { animation:none; }
 }
 /* v115 (was planned as v102): Criterion Collection and AFI rows in the Awards box (plain lines, no Won / Nominated) */
-html.rct .awlst { color:var(--ink); }
-html.rct div.awlst { padding-left:0; }
+html.rcb .awlst { color:var(--ink); }
+html.rcb div.awlst { padding-left:0; }
 
 /* v116 (b.html, Daniel Dec 16: didn't like the white pill): "Click to sign back in" = black outline button like the site's other buttons */
-html.rct .rcnb2 #rcnotesgo { background:transparent; color:#FFFFFF; border:1.5px solid #EDEDED; border-radius:999px; min-height:32px; padding:0 14px;
+html.rcb .rcnb2 #rcnotesgo { background:transparent; color:#FFFFFF; border:1.5px solid #EDEDED; border-radius:999px; min-height:32px; padding:0 14px;
   font-size:13.5px; font-weight:700; letter-spacing:.2px; text-decoration:none; transition:background .15s, color .15s; }
-html.rct .rcnb2 #rcnotesgo:hover:not(:disabled) { background:#EDEDED; color:#0E0E0F; }
-html.rct .rcnb2 #rcnotesgo:focus-visible { outline:2px solid #FFFFFF; outline-offset:2px; }
+html.rcb .rcnb2 #rcnotesgo:hover:not(:disabled) { background:#EDEDED; color:#0E0E0F; }
+html.rcb .rcnb2 #rcnotesgo:focus-visible { outline:2px solid #FFFFFF; outline-offset:2px; }
