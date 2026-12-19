@@ -9,9 +9,9 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#0E0E0F">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="css/phone.css?v=116">
-<link rel="stylesheet" href="css/b.css?v=116">
-<script>window.RC_TEST = true; document.documentElement.classList.add("rct"); window.RC_B = true; window.RC_BUILD = '116'; document.documentElement.classList.add("rcb");</script>
+<link rel="stylesheet" href="css/phone.css?v=117">
+<link rel="stylesheet" href="css/b.css?v=117">
+<script>window.RC_TEST = true; document.documentElement.classList.add("rct"); window.RC_B = true; window.RC_BUILD = '117'; document.documentElement.classList.add("rcb");</script>
 
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -598,7 +598,7 @@
   .hsp { display:inline-block; width:.9em; }
 </style></head>
 <body>
-<script src="js/splash.js?v=116"></script>
+<script src="js/splash.js?v=117"></script>
 <header><div class="lbtns"><button class="chartbtn" id="chartbtn">Stats</button><button class="viewbtn" id="viewbtn">Gallery</button></div><div class="htitle"><h1>ROLLING CREDITS</h1><div class="sub" id="sub"></div><div class="byline" id="byline"></div></div>
   <div class="hbtns"><a class="tmdbcred" href="https://www.themoviedb.org/" target="_blank" rel="noopener" title="This product uses the TMDB API but is not endorsed or certified by TMDB.">Powered by <b>TMDB</b></a><div class="hrow"><button class="penbtn" id="penbtn" title="Edit notes" aria-label="Edit notes"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button><button class="triviabtn" id="triviabtn">Games</button></div>
     <button class="recbtn" id="recbtn">Coming Attractions</button></div></header>
@@ -1099,6 +1099,8 @@ function renderRecs(){
     && !(recTab === 'fresh' && skipOf(m)));
   if (sort==='added') { const day = v => { v = String(v||'').trim(); const t = Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(v) ? v + 'T12:00:00' : v); if (isNaN(t)) return 0; const d = new Date(t); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
     list.sort((a,b)=>(day(b.added)-day(a.added)) || ((Number(b.row)||0)-(Number(a.row)||0))); }
+  else if (sort==='new' || sort==='old') { const yr = v => Number(v) || 0, dir = sort==='new' ? -1 : 1;   /* v117 (Daniel, Dec 19): sort by release year; no year goes last, ties by best match */
+    list.sort((a,b)=>{ const ya = yr(a.year), yb = yr(b.year); if (!ya !== !yb) return ya ? -1 : 1; return (ya-yb)*dir || ((b.pred||0)-(a.pred||0)); }); }
   else if (sort==='title') list.sort((a,b)=>String(a.title||'').localeCompare(String(b.title||''), undefined, { sensitivity: 'base' }));
   else if (sort==='short') list.sort((a,b)=>(a.runtime||999)-(b.runtime||999));
   else if (sort==='long') list.sort((a,b)=>(b.runtime||0)-(a.runtime||0));
@@ -3575,7 +3577,7 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
   /* ---- v30 (Daniel, Dec 11): side panel = Watchlist, Something new, Genre, Decade, count, Pick one. Sort + Time I have move into one menu by the
      search bar (PC), like Watched's sort. Skipped moves to Settings as "Skipped Recommendations" (owner only). ---- */
   { const rs = $('rsort');
-    rs.insertAdjacentHTML('beforeend', '<option value="added">Recently added</option><option value="title">Title A–Z</option>');
+    rs.insertAdjacentHTML('beforeend', '<option value="new">Newest first</option><option value="old">Oldest first</option><option value="added">Recently added</option><option value="title">Title A–Z</option>'   /* v117: Newest/Oldest = release year */);
     hs.insertAdjacentHTML('beforeend', '<div class="casortw"><button type="button" class="casortb" id="casortb" aria-haspopup="menu" aria-expanded="false"></button><div class="casortm" id="casortm" role="menu" hidden></div></div>');
     const opts = (sel, cls) => [...$(sel).options].map(o => '<button type="button" role="menuitemradio" data-' + cls + '="' + o.value + '">' + esc(o.textContent) + '<span>✓</span></button>').join('');
     $('casortm').innerHTML = '<h6>SORT BY</h6>' + opts('rsort', 'cs') + '<hr><h6>TIME I HAVE</h6>' + opts('tlimit', 'ct');
@@ -5829,9 +5831,9 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
 
 </script>
 <div id="rcboot" class="rcboot"><div class="rcspin"></div><div id="rcbootmsg">Loading movies…</div></div>
-<script src="js/rcdata.js?v=116"></script>
-<script src="js/rcserver.js?v=116"></script>
-<script src="js/import.js?v=116"></script>
-<script src="js/setup.js?v=116"></script>
-<script src="js/boot.js?v=116"></script>
+<script src="js/rcdata.js?v=117"></script>
+<script src="js/rcserver.js?v=117"></script>
+<script src="js/import.js?v=117"></script>
+<script src="js/setup.js?v=117"></script>
+<script src="js/boot.js?v=117"></script>
 </body></html>
