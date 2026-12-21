@@ -5833,19 +5833,11 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
 /* ---- v118 (Daniel, Dec 21): beta testing.
    1) Settings → Feedback: a small box that sends to the "Rolling Credits beta feedback" Google Form (owned by sheetcakeapps@gmail.com).
       Testers never leave the site. Name is optional and remembered on this device (rc_fbname).
-   2) "Did anyone other than me look at it?": once a day per browser, a random anonymous id (rc_bid, made here, nothing else)
-      goes to the "Rolling Credits beta visits" Google Form. No IP, no sheet, no name, no movies.
-      Daniel's own browsers never count: any browser whose own site (rc_mine) or signed-in site is his sheet gets rc_notme=1 for good.
-      Also ?me=1 marks a browser as his (?me=0 undoes it).
-   AT LAUNCH: set VISITS below to 'off' (nothing sent) or 'hits' (one ping per day per browser, with no id at all).
+   2) The visit count is src/visits.js (runs on every page, even the welcome screen).
    Responses: forms in sheetcakeapps@gmail.com's Google Drive (Responses tab, or link a sheet). ---- */
 (function(){
-  const VISITS = 'beta';   // 'beta' | 'hits' | 'off'
   const FB = 'https://docs.google.com/forms/d/e/1FAIpQLScUQ4VXActiaPmtdMrCkZKdqtffdKkH26uadnSpirhJG0yqKg/formResponse';
   const FB_MSG = 'entry.527295651', FB_NAME = 'entry.801052945', FB_INFO = 'entry.227682719';
-  const VS = 'https://docs.google.com/forms/d/e/1FAIpQLScxglFJi2RCKuyqWEmOWlKSTPLzlZOtApOKXIq_Wpn8Tz8ONA/formResponse';
-  const VS_ID = 'entry.1703950120', VS_PAGE = 'entry.1097232194';
-  const ME = '858c4834d2e1729b';   // first 16 hex of SHA-256 of Daniel's sheet id (so the id itself isn't in the page)
   const S = window.RCS || {}, $ = id => document.getElementById(id);
   const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
@@ -5853,35 +5845,6 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
   const page = () => (window.RC_TEST ? 'test' : 'main') + ' v' + (S.version || '');
   const send = (url, data) => fetch(url, { method: 'POST', mode: 'no-cors', body: new URLSearchParams(data) });   // Google Forms answers opaquely; a network error throws
   const toast = t => { const d = document.createElement('div'); d.className = 'gctoast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2200); };
-
-  /* ---------- visits ---------- */
-  async function hash(s){
-    try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(b)].slice(0, 8).map(x => x.toString(16).padStart(2, '0')).join(''); } catch (e) { return ''; }
-  }
-  async function isMe(){
-    const q = new URLSearchParams(location.search).get('me');
-    if (q === '1') put('rc_notme', '1'); else if (q === '0') { try { localStorage.removeItem('rc_notme'); } catch (e) {} }
-    if (get('rc_notme') === '1') return true;
-    let mine = ''; try { mine = JSON.parse(get('rc_mine') || '""'); } catch (e) {}
-    const ids = [mine, (S.owner || S.ownerDevice || S.mine) ? S.id : ''].filter(Boolean);
-    for (const id of ids) if (await hash(id) === ME) { put('rc_notme', '1'); return true; }
-    return false;
-  }
-  async function visit(){
-    if (VISITS === 'off' || mock || !/^https:/.test(location.protocol)) return;
-    if (await isMe()) return;
-    const day = new Date().toISOString().slice(0, 10);
-    if (get('rc_bvday') === day) return;   // once a day per browser is enough to answer "did someone look?"
-    const data = { [VS_PAGE]: page() };
-    if (VISITS === 'beta') {
-      let id = get('rc_bid');
-      if (!id) { id = Math.random().toString(36).slice(2, 10); put('rc_bid', id); }
-      data[VS_ID] = id;
-    }
-    try { await send(VS, data); put('rc_bvday', day); } catch (e) {}
-  }
-  // wait a little: the owner's quiet Google sign-in can mark his browser before anything is sent
-  setTimeout(visit, 8000);
 
   /* ---------- Feedback ---------- */
   document.head.insertAdjacentHTML('beforeend', '<style>'
@@ -5949,4 +5912,44 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
 <script src="js/import.js?v=118"></script>
 <script src="js/setup.js?v=118"></script>
 <script src="js/boot.js?v=118"></script>
+<script>
+/* ---- v118 (Daniel, Dec 21): "did anyone other than me look at it?" (beta only).
+   Once a day per browser, a random anonymous id (rc_bid, made here, means nothing else) and the page name go to the
+   "Rolling Credits beta visits" Google Form (owned by sheetcakeapps@gmail.com). No IP, no sheet, no name, no movies.
+   Runs on every page view, the welcome/setup screen too. Count unique ids in the form's Responses.
+   Daniel never counts (his VPN changes his address, so this goes by browser, not IP): any browser whose own site (rc_mine)
+   or signed-in site is his sheet gets rc_notme=1 for good. ?me=1 marks a browser as his, ?me=0 undoes it.
+   AT LAUNCH: VISITS = 'off' (nothing sent) or 'hits' (one ping per day per browser, no id at all). ---- */
+(function(){
+  const VISITS = 'beta';   // 'beta' | 'hits' | 'off'
+  const VS = 'https://docs.google.com/forms/d/e/1FAIpQLScxglFJi2RCKuyqWEmOWlKSTPLzlZOtApOKXIq_Wpn8Tz8ONA/formResponse';
+  const VS_ID = 'entry.1703950120', VS_PAGE = 'entry.1097232194';
+  const ME = '858c4834d2e1729b';   // first 16 hex of SHA-256 of Daniel's sheet id (so the id itself isn't in the page)
+  const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+  const q = new URLSearchParams(location.search);
+  if (q.get('me') === '1') put('rc_notme', '1'); else if (q.get('me') === '0') { try { localStorage.removeItem('rc_notme'); } catch (e) {} }
+  async function hash(s){
+    try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(b)].slice(0, 8).map(x => x.toString(16).padStart(2, '0')).join(''); } catch (e) { return ''; }
+  }
+  async function isMe(){
+    if (get('rc_notme') === '1') return true;
+    const S = window.RCS || {};
+    let mine = ''; try { mine = JSON.parse(get('rc_mine') || '""'); } catch (e) {}
+    const ids = [mine, (S.owner || S.ownerDevice || S.mine) ? S.id : ''].filter(Boolean);
+    for (const id of ids) if (await hash(id) === ME) { put('rc_notme', '1'); return true; }
+    return false;
+  }
+  async function visit(){
+    if (VISITS === 'off' || q.has('mock') || location.protocol !== 'https:') return;
+    if (await isMe()) return;
+    const day = new Date().toISOString().slice(0, 10);
+    if (get('rc_bvday') === day) return;
+    const data = new URLSearchParams(); data.set(VS_PAGE, (window.RC_TEST ? 'test' : 'main') + ' v' + (window.RC_BUILD || ''));
+    if (VISITS === 'beta') { let id = get('rc_bid'); if (!id) { id = Math.random().toString(36).slice(2, 10); put('rc_bid', id); } data.set(VS_ID, id); }
+    try { await fetch(VS, { method: 'POST', mode: 'no-cors', body: data }); put('rc_bvday', day); } catch (e) {}
+  }
+  setTimeout(visit, 8000);   // gives the owner's quiet Google sign-in time to mark his browser first
+})();
+</script>
 </body></html>
