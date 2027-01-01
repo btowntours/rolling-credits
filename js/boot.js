@@ -4,7 +4,7 @@
   'use strict';
   const D = window.RCData, S = window.RCS;
   const msg = t => { const el = document.getElementById('rcbootmsg'); if (el) el.textContent = t; };
-  const VERSION = '123';   // shown in the marquee on the owner's own device; bump with every push (and sw.js CACHE)
+  const VERSION = '124';   // shown in the marquee on the owner's own device; bump with every push (and sw.js CACHE)
   const q = new URLSearchParams(location.search);
   let mine = ''; try { mine = JSON.parse(localStorage.getItem('rc_mine') || '""'); } catch (e) {}
   /* v63 (Daniel, Dec 11: "refresh in Chrome doesn't actually refresh"). New builds take over by themselves:
@@ -52,6 +52,7 @@
     document.getElementById('rcboot').classList.add('err'); msg(t); if (window.RCSPL) RCSPL.ready();
     if (again) { const b = document.createElement('button'); b.className = 'wlink'; b.textContent = 'Set up or find my Rolling Credits instead';
       b.onclick = () => { try { localStorage.removeItem('rc_mine'); } catch (e) {} location.href = location.pathname; }; document.getElementById('rcboot').appendChild(b); }
+    if (window.rcFbLine) rcFbLine(document.getElementById('rcboot'), 'couldn’t load');
   }
 
   if (q.get('mock')) {   // test mode: sample movies, no Google
@@ -80,6 +81,7 @@
       + '<div style="margin-top:12px;font-size:14px;color:#A3A3A3">Already have one? <a href="#" id="rcinvin" style="color:#EDEDED">Sign in</a> and it will be waiting.</div></div>';
     const keep = () => { try { localStorage.setItem('rc_pendrec', JSON.stringify(r)); } catch (x) {} location.href = location.pathname + '?setup=1'; };
     document.getElementById('rcinvgo').onclick = keep; document.getElementById('rcinvin').onclick = ev => { ev.preventDefault(); keep(); };
+    if (window.rcFbLine) rcFbLine(box.firstChild, 'friend’s invite');
     if (window.RCSPL) RCSPL.ready();
     if (r.id && window.RCS && RCS.tm) RCS.tm('/movie/' + r.id).then(d => { const o = document.getElementById('rcinvov'); if (o && d && d.overview) o.textContent = d.overview; }).catch(() => {});
     return;

@@ -37,6 +37,7 @@
     if ($('wback')) $('wback').onclick = () => { W.err = ''; show(v.back); };
     if ($('wnext')) $('wnext').onclick = () => { W.err = ''; v.go(); };
     if (v.bind) v.bind();
+    if (root.rcFbLine) root.rcFbLine(box, W.step === 'landing' ? 'welcome page' : 'setup: ' + W.step);   // v124: feedback before there's a list
     root.scrollTo(0, 0);
   }
 

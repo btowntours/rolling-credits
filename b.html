@@ -9,9 +9,9 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#0E0E0F">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="css/phone.css?v=123">
-<link rel="stylesheet" href="css/b.css?v=123">
-<script>window.RC_TEST = true; document.documentElement.classList.add("rct"); window.RC_B = true; window.RC_BUILD = '123'; document.documentElement.classList.add("rcb");</script>
+<link rel="stylesheet" href="css/phone.css?v=124">
+<link rel="stylesheet" href="css/b.css?v=124">
+<script>window.RC_TEST = true; document.documentElement.classList.add("rct"); window.RC_B = true; window.RC_BUILD = '124'; document.documentElement.classList.add("rcb");</script>
 
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -598,7 +598,7 @@
   .hsp { display:inline-block; width:.9em; }
 </style></head>
 <body>
-<script src="js/splash.js?v=123"></script>
+<script src="js/splash.js?v=124"></script>
 <header><div class="lbtns"><button class="chartbtn" id="chartbtn">Stats</button><button class="viewbtn" id="viewbtn">Gallery</button></div><div class="htitle"><h1>ROLLING CREDITS</h1><div class="sub" id="sub"></div><div class="byline" id="byline"></div></div>
   <div class="hbtns"><a class="tmdbcred" href="https://www.themoviedb.org/" target="_blank" rel="noopener" title="This product uses the TMDB API but is not endorsed or certified by TMDB.">Powered by <b>TMDB</b></a><div class="hrow"><button class="penbtn" id="penbtn" title="Edit notes" aria-label="Edit notes"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button><button class="triviabtn" id="triviabtn">Games</button></div>
     <button class="recbtn" id="recbtn">Coming Attractions</button></div></header>
@@ -5833,81 +5833,7 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
 })();
 
 
-/* ---- v118 (Daniel, Dec 21): beta testing.
-   1) Settings → Feedback: a small box that sends to the "Rolling Credits beta feedback" Google Form (owned by sheetcakeapps@gmail.com).
-      Testers never leave the site. Name is optional and remembered on this device (rc_fbname).
-   2) The visit count is src/visits.js (runs on every page, even the welcome screen).
-   Responses: forms in sheetcakeapps@gmail.com's Google Drive (Responses tab, or link a sheet). ---- */
-(function(){
-  const FB = 'https://docs.google.com/forms/d/e/1FAIpQLScUQ4VXActiaPmtdMrCkZKdqtffdKkH26uadnSpirhJG0yqKg/formResponse';
-  const FB_MSG = 'entry.527295651', FB_NAME = 'entry.801052945', FB_INFO = 'entry.227682719';
-  const S = window.RCS || {}, $ = id => document.getElementById(id);
-  const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
-  const put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
-  const mock = /[?&]mock=/.test(location.search);
-  const page = () => (window.RC_TEST ? 'test' : 'main') + ' v' + (S.version || '');
-  const send = (url, data) => fetch(url, { method: 'POST', mode: 'no-cors', body: new URLSearchParams(data) });   // Google Forms answers opaquely; a network error throws
-  const toast = t => { const d = document.createElement('div'); d.className = 'gctoast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2200); };
-
-  /* ---------- Feedback ---------- */
-  document.head.insertAdjacentHTML('beforeend', '<style>'
-    + '#setfb .skipbtn{margin-top:8px}'
-    + '#fbov .panel{max-width:460px;height:auto!important;max-height:88vh;margin:8vh auto 0!important;border-radius:14px!important;border:1px solid #333!important}'
-    + '@media (max-width:700px){#fbov .panel{margin:6vh 12px 0!important}}'
-    + '#fbov .fbbody{padding:4px 18px 18px;display:flex;flex-direction:column;gap:10px}'
-    + '#fbov p{margin:0;font:400 14px/1.45 Inter,Arial,sans-serif;color:#cfcfcf}'
-    + '#fbov textarea,#fbov input{width:100%;box-sizing:border-box;background:#111;color:#EDEDED;border:1.5px solid #555;border-radius:10px;padding:10px 12px;font:400 15px/1.4 Inter,Arial,sans-serif}'
-    + '#fbov textarea{min-height:150px;resize:vertical}'
-    + '#fbov textarea:focus,#fbov input:focus{outline:none;border-color:#EDEDED}'
-    + '#fbov .fbbtns{display:flex;gap:10px;justify-content:flex-end}'
-    + '#fbov .fbbtns .skipbtn{min-height:40px;padding:8px 18px;font-size:14px}'
-    + '#fbov .fberr{color:#ff8a80;font-size:13px}'
-    + '</style>');
-  const ov = document.createElement('div'); ov.className = 'overlay'; ov.id = 'fbov';
-  ov.innerHTML = '<div class="panel" role="dialog" aria-label="Send feedback"><div class="phead"><h2>Send feedback</h2><button class="close" id="fbclose" aria-label="Close">×</button></div>'
-    + '<div class="fbbody"><p>Anything at all: something broken, confusing, missing, or something you liked. Short is fine. Send as often as you like.</p>'
-    + '<textarea id="fbmsg" placeholder="What did you notice?"></textarea>'
-    + '<input id="fbname" type="text" maxlength="60" placeholder="Your name (optional)" autocomplete="name">'
-    + '<div class="fberr" id="fberr" hidden></div>'
-    + '<div class="fbbtns"><button type="button" class="skipbtn" id="fbcancel">Cancel</button><button type="button" class="skipbtn on" id="fbsend">Send</button></div></div></div>';
-  document.body.appendChild(ov);
-  const close = () => ov.classList.remove('open');
-  function open(){
-    const so = $('setoverlay'); if (so) so.classList.remove('open');
-    $('fbname').value = get('rc_fbname') || ''; $('fberr').hidden = true;
-    ov.classList.add('open'); setTimeout(() => $('fbmsg').focus(), 50);
-  }
-  async function go(){
-    const msg = $('fbmsg').value.trim(), name = $('fbname').value.trim(), err = $('fberr'), b = $('fbsend');
-    if (!msg) { err.textContent = 'Type something first.'; err.hidden = false; return; }
-    if (!navigator.onLine) { err.textContent = 'You’re offline. Your note is still here; send it when you’re back online.'; err.hidden = false; return; }
-    put('rc_fbname', name);
-    const info = [page(), innerWidth <= 700 ? 'phone' : 'PC', innerWidth + 'x' + innerHeight, S.owner || S.ownerDevice ? 'own site' : (S.id ? 'someone else’s site' : 'no site')].join(' · ');
-    b.disabled = true; b.textContent = 'Sending…';
-    try {
-      if (!mock) await send(FB, { [FB_MSG]: msg, [FB_NAME]: name, [FB_INFO]: info });
-      $('fbmsg').value = ''; close(); toast('Thanks! Feedback sent ✓');
-    } catch (e) { err.textContent = 'That didn’t go through. Your note is still here; try again in a moment.'; err.hidden = false; }
-    b.disabled = false; b.textContent = 'Send';
-  }
-  ov.addEventListener('click', e => {
-    if (e.target === ov || e.target.id === 'fbclose' || e.target.id === 'fbcancel') close();
-    else if (e.target.id === 'fbsend') go();
-  });
-  ov.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
-
-  /* the Feedback row: first thing in Settings, for everyone */
-  function row(){
-    const so = $('setoverlay'); if (!so || $('setfb')) return;
-    const body = so.querySelector('.setbody'); if (!body) return;
-    body.insertAdjacentHTML('afterbegin', '<div class="setrow" id="setfb"><div class="setlbl">Feedback<small>Rolling Credits is in beta. Tell us what’s broken, confusing or missing, as often as you like.</small></div>'
-      + '<button type="button" class="skipbtn on" id="setfbbtn">Send feedback</button></div>');
-    $('setfb').addEventListener('click', e => { e.stopPropagation(); if (e.target.id === 'setfbbtn') open(); });
-  }
-  row();
-  window.rcFeedback = open;
-})();
-
+window.rcFbRow && rcFbRow();
 
 /* ---- v121 (Daniel, Dec 31: "let's blow up posters on a double tap"): double tap (or double click) a movie poster to see it big.
    A single tap still acts at once (no waiting to see if a second one comes): the first tap opens details as always, and when the second
@@ -6132,11 +6058,95 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
 
 </script>
 <div id="rcboot" class="rcboot"><div class="rcspin"></div><div id="rcbootmsg">Loading movies…</div></div>
-<script src="js/rcdata.js?v=123"></script>
-<script src="js/rcserver.js?v=123"></script>
-<script src="js/import.js?v=123"></script>
-<script src="js/setup.js?v=123"></script>
-<script src="js/boot.js?v=123"></script>
+<script src="js/rcdata.js?v=124"></script>
+<script src="js/rcserver.js?v=124"></script>
+<script src="js/import.js?v=124"></script>
+<script src="js/setup.js?v=124"></script>
+<script>
+/* ---- v118 (Daniel, Dec 21): beta testing.
+   1) Settings → Feedback: a small box that sends to the "Rolling Credits beta feedback" Google Form (owned by sheetcakeapps@gmail.com).
+      Testers never leave the site. Name is optional and remembered on this device (rc_fbname).
+      v124 (Jan 1): its own script before boot.js, so it also works before there's a list: the welcome page and every setup step (js/setup.js),
+      a friend's invite and the "couldn't load" screen (js/boot.js). Those call rcFeedback('where they are'), which goes along with the note.
+   2) The visit count is src/visits.js (runs on every page, even the welcome screen).
+   Responses: forms in sheetcakeapps@gmail.com's Google Drive (Responses tab, or link a sheet). ---- */
+(function(){
+  const FB = 'https://docs.google.com/forms/d/e/1FAIpQLScUQ4VXActiaPmtdMrCkZKdqtffdKkH26uadnSpirhJG0yqKg/formResponse';
+  const FB_MSG = 'entry.527295651', FB_NAME = 'entry.801052945', FB_INFO = 'entry.227682719';
+  const S = window.RCS || {}, $ = id => document.getElementById(id);
+  const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+  const mock = /[?&]mock=/.test(location.search);
+  const page = () => (window.RC_TEST ? 'test' : 'main') + ' v' + (S.version || window.RC_BUILD || '');
+  const send = (url, data) => fetch(url, { method: 'POST', mode: 'no-cors', body: new URLSearchParams(data) });   // Google Forms answers opaquely; a network error throws
+  const toast = t => { const d = document.createElement('div'); d.className = 'gctoast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2200); };
+
+  /* ---------- Feedback ---------- */
+  document.head.insertAdjacentHTML('beforeend', '<style>'
+    + '#setfb .skipbtn{margin-top:8px}#fbov{z-index:60}body.bdo .rcnotesbar{display:none!important}'   // above the setup screens (40) and the loading screen (50); on small phones the sign-in bar lay over Settings in the open menu
+    + '.wfb{max-width:520px;margin:16px auto 0;text-align:center;font:400 13.5px/1.5 Inter,Arial,sans-serif;color:#A3A3A3}.wfb .wlink{color:#EDEDED;padding:8px 4px}'
+    + '#fbov .panel{max-width:460px;height:auto!important;max-height:88vh;margin:8vh auto 0!important;border-radius:14px!important;border:1px solid #333!important}'
+    + '@media (max-width:700px){#fbov .panel{margin:6vh 12px 0!important}}'
+    + '#fbov .fbbody{padding:4px 18px 18px;display:flex;flex-direction:column;gap:10px}'
+    + '#fbov p{margin:0;font:400 14px/1.45 Inter,Arial,sans-serif;color:#cfcfcf}'
+    + '#fbov textarea,#fbov input{width:100%;box-sizing:border-box;background:#111;color:#EDEDED;border:1.5px solid #555;border-radius:10px;padding:10px 12px;font:400 15px/1.4 Inter,Arial,sans-serif}'
+    + '#fbov textarea{min-height:150px;resize:vertical}'
+    + '#fbov textarea:focus,#fbov input:focus{outline:none;border-color:#EDEDED}'
+    + '#fbov .fbbtns{display:flex;gap:10px;justify-content:flex-end}'
+    + '#fbov .fbbtns .skipbtn{min-height:40px;padding:8px 18px;font-size:14px}'
+    + '#fbov .fberr{color:#ff8a80;font-size:13px}'
+    + '</style>');
+  const ov = document.createElement('div'); ov.className = 'overlay'; ov.id = 'fbov';
+  ov.innerHTML = '<div class="panel" role="dialog" aria-label="Send feedback"><div class="phead"><h2>Send feedback</h2><button class="close" id="fbclose" aria-label="Close">×</button></div>'
+    + '<div class="fbbody"><p>Anything at all: something broken, confusing, missing, or something you liked. Short is fine. Send as often as you like.</p>'
+    + '<textarea id="fbmsg" placeholder="What did you notice?"></textarea>'
+    + '<input id="fbname" type="text" maxlength="60" placeholder="Your name (optional)" autocomplete="name">'
+    + '<div class="fberr" id="fberr" hidden></div>'
+    + '<div class="fbbtns"><button type="button" class="skipbtn" id="fbcancel">Cancel</button><button type="button" class="skipbtn on" id="fbsend">Send</button></div></div></div>';
+  document.body.appendChild(ov);
+  const close = () => ov.classList.remove('open');
+  let where = '';
+  function open(w){
+    where = typeof w === 'string' ? w : '';
+    const so = $('setoverlay'); if (so) so.classList.remove('open');
+    $('fbname').value = get('rc_fbname') || ''; $('fberr').hidden = true;
+    ov.classList.add('open'); setTimeout(() => $('fbmsg').focus(), 50);
+  }
+  async function go(){
+    const msg = $('fbmsg').value.trim(), name = $('fbname').value.trim(), err = $('fberr'), b = $('fbsend');
+    if (!msg) { err.textContent = 'Type something first.'; err.hidden = false; return; }
+    if (!navigator.onLine) { err.textContent = 'You’re offline. Your note is still here; send it when you’re back online.'; err.hidden = false; return; }
+    put('rc_fbname', name);
+    const info = [page(), innerWidth <= 700 ? 'phone' : 'PC', innerWidth + 'x' + innerHeight, S.owner || S.ownerDevice ? 'own site' : (S.id ? 'someone else’s site' : 'no site'), where].filter(Boolean).join(' · ');
+    b.disabled = true; b.textContent = 'Sending…';
+    try {
+      if (!mock) await send(FB, { [FB_MSG]: msg, [FB_NAME]: name, [FB_INFO]: info });
+      $('fbmsg').value = ''; close(); toast('Thanks! Feedback sent ✓');
+    } catch (e) { err.textContent = 'That didn’t go through. Your note is still here; try again in a moment.'; err.hidden = false; }
+    b.disabled = false; b.textContent = 'Send';
+  }
+  ov.addEventListener('click', e => {
+    if (e.target === ov || e.target.id === 'fbclose' || e.target.id === 'fbcancel') close();
+    else if (e.target.id === 'fbsend') go();
+  });
+  ov.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+
+  /* the Feedback row: first thing in Settings, for everyone */
+  function row(){
+    const so = $('setoverlay'); if (!so || $('setfb')) return;
+    const body = so.querySelector('.setbody'); if (!body) return;
+    body.insertAdjacentHTML('afterbegin', '<div class="setrow" id="setfb"><div class="setlbl">Feedback<small>Rolling Credits is in beta. Tell us what’s broken, confusing or missing, as often as you like.</small></div>'
+      + '<button type="button" class="skipbtn on" id="setfbbtn">Send feedback</button></div>');
+    $('setfb').addEventListener('click', e => { e.stopPropagation(); if (e.target.id === 'setfbbtn') open(); });
+  }
+  window.rcFbRow = row;   // called from the page's main script, once Settings exists (build.js)
+  window.rcFeedback = open;
+  /* the line under the screens that come before there's a list */
+  window.rcFbLine = (box, w) => { const p = document.createElement('p'); p.className = 'wfb'; p.innerHTML = 'Something broken or confusing? <button type="button" class="wlink">Send feedback</button>';
+    p.lastChild.onclick = () => open(w); box.appendChild(p); };
+})();
+</script>
+<script src="js/boot.js?v=124"></script>
 <script>
 /* ---- v118 (Daniel, Dec 21): "did anyone other than me look at it?" (beta only).
    Once a day per browser, a random anonymous id (rc_bid, made here, means nothing else) and the page name go to the
