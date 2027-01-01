@@ -9,9 +9,9 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#0E0E0F">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="css/phone.css?v=120">
-<link rel="stylesheet" href="css/b.css?v=120">
-<script>window.RC_TEST = true; document.documentElement.classList.add("rct"); window.RC_B = true; window.RC_BUILD = '120'; document.documentElement.classList.add("rcb");</script>
+<link rel="stylesheet" href="css/phone.css?v=121">
+<link rel="stylesheet" href="css/b.css?v=121">
+<script>window.RC_TEST = true; document.documentElement.classList.add("rct"); window.RC_B = true; window.RC_BUILD = '121'; document.documentElement.classList.add("rcb");</script>
 
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -598,7 +598,7 @@
   .hsp { display:inline-block; width:.9em; }
 </style></head>
 <body>
-<script src="js/splash.js?v=120"></script>
+<script src="js/splash.js?v=121"></script>
 <header><div class="lbtns"><button class="chartbtn" id="chartbtn">Stats</button><button class="viewbtn" id="viewbtn">Gallery</button></div><div class="htitle"><h1>ROLLING CREDITS</h1><div class="sub" id="sub"></div><div class="byline" id="byline"></div></div>
   <div class="hbtns"><a class="tmdbcred" href="https://www.themoviedb.org/" target="_blank" rel="noopener" title="This product uses the TMDB API but is not endorsed or certified by TMDB.">Powered by <b>TMDB</b></a><div class="hrow"><button class="penbtn" id="penbtn" title="Edit notes" aria-label="Edit notes"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button><button class="triviabtn" id="triviabtn">Games</button></div>
     <button class="recbtn" id="recbtn">Coming Attractions</button></div></header>
@@ -5906,6 +5906,65 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
 })();
 
 
+/* ---- v121 (Daniel, Dec 31: "let's blow up posters on a double tap"): double tap (or double click) a movie poster to see it big.
+   A single tap still acts at once (no waiting to see if a second one comes): the first tap opens details as always, and when the second
+   lands on the same spot, the details it just opened are closed again and the big poster shows instead.
+   Not in Games or the year slides, where taps on posters play the game / turn the slide.
+   Styles live here, not in css/b.css, because the main page loads that file too. ---- */
+(function bigPoster(){
+  const GAP = 350, NEAR = 30, BOX = '.gpost, .dposter, .cadpost, .card, .spincard, .hatmovie, .rshtop, [data-lkpick]';
+  const $ = id => document.getElementById(id);
+  document.head.insertAdjacentHTML('beforeend', '<style>'
+    + '.gtile, .dposter, [data-lkpick], .cadpost, .card > img, .spincard > img, .hatmovie, .rshtop > img, #gdoverlay, #cadoverlay { touch-action:manipulation; }'   // no double-tap zoom in Safari
+    + '#bigpost { position:fixed; inset:0; z-index:970; display:none; align-items:center; justify-content:center; background:rgba(0,0,0,.92); cursor:zoom-out; touch-action:pinch-zoom; }'
+    + '#bigpost.open { display:flex; }'
+    + '#bigpost img { height:min(94vh, 141vw); height:min(94dvh, 141vw); width:auto; max-width:94vw; object-fit:contain; border-radius:10px; box-shadow:0 10px 50px #000; animation:bigpost .16s ease-out; -webkit-user-select:none; user-select:none; }'
+    + '#bigpostx { position:absolute; top:max(10px, env(safe-area-inset-top)); right:10px; width:44px; height:44px; border-radius:50%; border:1.5px solid #EDEDED; background:rgba(14,14,15,.8); color:#FFF; font-size:26px; line-height:1; cursor:pointer; }'
+    + '@keyframes bigpost { from { transform:scale(.7); opacity:0; } }'
+    + '@media (prefers-reduced-motion: reduce) { #bigpost img { animation:none; } }</style>');
+  document.body.insertAdjacentHTML('beforeend', '<div id="bigpost" role="dialog" aria-modal="true" aria-label="Movie poster"><img alt=""><button type="button" id="bigpostx" aria-label="Close">×</button></div>');
+  const box = $('bigpost'), pic = box.querySelector('img');
+  let first = null, quiet = null, want = '', back = null, own = false;
+
+  function posterAt(t){
+    const b = t.closest && t.closest(BOX); if (!b || (t.closest('button, a') && !b.matches('[data-lkpick]'))) return null;   // search results are buttons, but only open details
+    const im = t.tagName === 'IMG' ? t : b.matches('.gpost') ? b.querySelector('img') : null;   // .gpost: gold / fireworks tiles can have sparkles on top
+    return im && im.src ? im : null;
+  }
+  const isOpen = id => $(id) && $(id).classList.contains('open');
+  const near = (a, e) => a && performance.now() - a.t < GAP && Math.hypot(e.clientX - a.x, e.clientY - a.y) < NEAR;
+  function show(src, name){
+    const big = src.replace(/(image\.tmdb\.org\/t\/p\/)w\d+\//, '$1w780/');
+    back = document.activeElement; want = big; pic.src = src; pic.alt = name ? 'Poster of ' + name : 'Movie poster';
+    box.classList.add('open'); $('bigpostx').focus({ preventScroll: true });
+    if (big !== src) { const im = new Image(); im.onload = () => { if (want === big) pic.src = big; }; im.src = big; }   // the small one shows right away, the sharp one takes over
+  }
+  function shut(){ box.classList.remove('open'); want = ''; pic.removeAttribute('src'); if (back && back.isConnected && back.focus) back.focus({ preventScroll: true }); back = null; }
+
+  addEventListener('click', e => {
+    if (own) return;
+    const stop = () => { e.preventDefault(); e.stopImmediatePropagation(); };
+    const at = { t: performance.now(), x: e.clientX, y: e.clientY };
+    if (near(quiet, e)) return stop();   // a third quick tap doesn't close it, and a double tap to close doesn't open what's underneath
+    if (box.classList.contains('open')) { stop(); shut(); quiet = at; return; }
+    if (near(first, e)) {
+      const f = first; first = null; stop();
+      own = true;
+      try { if (!f.gd && isOpen('gdoverlay')) $('gdclose').click(); if (!f.cad && isOpen('cadoverlay')) $('cadclose').click(); } finally { own = false; }
+      quiet = at; show(f.src, f.name); return;
+    }
+    const im = posterAt(e.target);
+    first = im ? Object.assign(at, { src: im.src, gd: isOpen('gdoverlay'), cad: isOpen('cadoverlay'),
+      name: im.alt || (im.closest('#gdbody') ? $('gdtitle') : im.closest('#cadbody') ? $('cadtitle') : im.closest('.card') && im.closest('.card').querySelector('.ctitle') || {}).textContent || '' }) : null;
+  }, true);
+  addEventListener('keydown', e => {
+    if (!box.classList.contains('open')) return;
+    if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); shut(); }
+    else if (e.key === 'Tab') e.preventDefault();   // only the × to land on
+  }, true);
+})();
+
+
 /* ---- v119 (Daniel, Dec 29: his review of The Lady Vanishes was lost): never lose what's typed when a save fails.
    Before: adSave() redrew the add form with empty boxes before the save finished, so any failed save lost the review.
    Now everything typed in the add forms and the note editor is kept on this device (localStorage rc_drafts_<site id>) as it's typed, and only
@@ -6050,11 +6109,11 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
 
 </script>
 <div id="rcboot" class="rcboot"><div class="rcspin"></div><div id="rcbootmsg">Loading movies…</div></div>
-<script src="js/rcdata.js?v=120"></script>
-<script src="js/rcserver.js?v=120"></script>
-<script src="js/import.js?v=120"></script>
-<script src="js/setup.js?v=120"></script>
-<script src="js/boot.js?v=120"></script>
+<script src="js/rcdata.js?v=121"></script>
+<script src="js/rcserver.js?v=121"></script>
+<script src="js/import.js?v=121"></script>
+<script src="js/setup.js?v=121"></script>
+<script src="js/boot.js?v=121"></script>
 <script>
 /* ---- v118 (Daniel, Dec 21): "did anyone other than me look at it?" (beta only).
    Once a day per browser, a random anonymous id (rc_bid, made here, means nothing else) and the page name go to the
