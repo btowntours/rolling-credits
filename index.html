@@ -9,9 +9,9 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#0E0E0F">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="css/phone.css?v=117">
-<link rel="stylesheet" href="css/b.css?v=117">
-<script>window.RC_B = true; window.RC_BUILD = '117'; document.documentElement.classList.add("rcb");</script>
+<link rel="stylesheet" href="css/phone.css?v=120">
+<link rel="stylesheet" href="css/b.css?v=120">
+<script>window.RC_B = true; window.RC_BUILD = '120'; document.documentElement.classList.add("rcb");</script>
 
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -598,7 +598,7 @@
   .hsp { display:inline-block; width:.9em; }
 </style></head>
 <body>
-<script src="js/splash.js?v=117"></script>
+<script src="js/splash.js?v=120"></script>
 <header><div class="lbtns"><button class="chartbtn" id="chartbtn">Stats</button><button class="viewbtn" id="viewbtn">Gallery</button></div><div class="htitle"><h1>ROLLING CREDITS</h1><div class="sub" id="sub"></div><div class="byline" id="byline"></div></div>
   <div class="hbtns"><a class="tmdbcred" href="https://www.themoviedb.org/" target="_blank" rel="noopener" title="This product uses the TMDB API but is not endorsed or certified by TMDB.">Powered by <b>TMDB</b></a><div class="hrow"><button class="penbtn" id="penbtn" title="Edit notes" aria-label="Edit notes"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button><button class="triviabtn" id="triviabtn">Games</button></div>
     <button class="recbtn" id="recbtn">Coming Attractions</button></div></header>
@@ -3335,7 +3335,7 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
   { const rv = document.querySelector('.htitle .rcver'); if (rv) hdr.querySelector('.hcount').insertAdjacentHTML('beforeend', '<small class="hver">' + esc(rv.textContent) + '</small>'); }
   new MutationObserver(() => hCount()).observe($('sub'), { childList: true, characterData: true, subtree: true });
   new MutationObserver(() => hCount()).observe($('cards'), { childList: true });
-  hs.append($('gsort').closest('.gsortw') || $('gsort'), $('viewbtn'), $('setbtn'));
+  hs.append(document.querySelector('.gsortw'), $('viewbtn'), $('setbtn')); // v120: always the wrapper; on phones the list itself already sits in the top bar's sort icon and must stay there
   const pc = matchMedia('(min-width: 701px)');
   function hSpot(){ if (pc.matches && $('qwrap').parentElement !== hs) hs.prepend($('qwrap')); setBarH(); }   // phone: layoutb puts search in the top bar
   hSpot(); pc.addEventListener('change', () => setTimeout(hSpot, 0));
@@ -5829,11 +5829,270 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
   setTimeout(() => { if (!run && !(S.id !== 'mock' && D() && D().signedIn())) remind(); }, TEST ? 1200 : 3500);
 })();
 
+
+/* ---- v118 (Daniel, Dec 21): beta testing.
+   1) Settings → Feedback: a small box that sends to the "Rolling Credits beta feedback" Google Form (owned by sheetcakeapps@gmail.com).
+      Testers never leave the site. Name is optional and remembered on this device (rc_fbname).
+   2) The visit count is src/visits.js (runs on every page, even the welcome screen).
+   Responses: forms in sheetcakeapps@gmail.com's Google Drive (Responses tab, or link a sheet). ---- */
+(function(){
+  const FB = 'https://docs.google.com/forms/d/e/1FAIpQLScUQ4VXActiaPmtdMrCkZKdqtffdKkH26uadnSpirhJG0yqKg/formResponse';
+  const FB_MSG = 'entry.527295651', FB_NAME = 'entry.801052945', FB_INFO = 'entry.227682719';
+  const S = window.RCS || {}, $ = id => document.getElementById(id);
+  const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+  const mock = /[?&]mock=/.test(location.search);
+  const page = () => (window.RC_TEST ? 'test' : 'main') + ' v' + (S.version || '');
+  const send = (url, data) => fetch(url, { method: 'POST', mode: 'no-cors', body: new URLSearchParams(data) });   // Google Forms answers opaquely; a network error throws
+  const toast = t => { const d = document.createElement('div'); d.className = 'gctoast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2200); };
+
+  /* ---------- Feedback ---------- */
+  document.head.insertAdjacentHTML('beforeend', '<style>'
+    + '#setfb .skipbtn{margin-top:8px}'
+    + '#fbov .panel{max-width:460px;height:auto!important;max-height:88vh;margin:8vh auto 0!important;border-radius:14px!important;border:1px solid #333!important}'
+    + '@media (max-width:700px){#fbov .panel{margin:6vh 12px 0!important}}'
+    + '#fbov .fbbody{padding:4px 18px 18px;display:flex;flex-direction:column;gap:10px}'
+    + '#fbov p{margin:0;font:400 14px/1.45 Inter,Arial,sans-serif;color:#cfcfcf}'
+    + '#fbov textarea,#fbov input{width:100%;box-sizing:border-box;background:#111;color:#EDEDED;border:1.5px solid #555;border-radius:10px;padding:10px 12px;font:400 15px/1.4 Inter,Arial,sans-serif}'
+    + '#fbov textarea{min-height:150px;resize:vertical}'
+    + '#fbov textarea:focus,#fbov input:focus{outline:none;border-color:#EDEDED}'
+    + '#fbov .fbbtns{display:flex;gap:10px;justify-content:flex-end}'
+    + '#fbov .fbbtns .skipbtn{min-height:40px;padding:8px 18px;font-size:14px}'
+    + '#fbov .fberr{color:#ff8a80;font-size:13px}'
+    + '</style>');
+  const ov = document.createElement('div'); ov.className = 'overlay'; ov.id = 'fbov';
+  ov.innerHTML = '<div class="panel" role="dialog" aria-label="Send feedback"><div class="phead"><h2>Send feedback</h2><button class="close" id="fbclose" aria-label="Close">×</button></div>'
+    + '<div class="fbbody"><p>Anything at all: something broken, confusing, missing, or something you liked. Short is fine. Send as often as you like.</p>'
+    + '<textarea id="fbmsg" placeholder="What did you notice?"></textarea>'
+    + '<input id="fbname" type="text" maxlength="60" placeholder="Your name (optional)" autocomplete="name">'
+    + '<div class="fberr" id="fberr" hidden></div>'
+    + '<div class="fbbtns"><button type="button" class="skipbtn" id="fbcancel">Cancel</button><button type="button" class="skipbtn on" id="fbsend">Send</button></div></div></div>';
+  document.body.appendChild(ov);
+  const close = () => ov.classList.remove('open');
+  function open(){
+    const so = $('setoverlay'); if (so) so.classList.remove('open');
+    $('fbname').value = get('rc_fbname') || ''; $('fberr').hidden = true;
+    ov.classList.add('open'); setTimeout(() => $('fbmsg').focus(), 50);
+  }
+  async function go(){
+    const msg = $('fbmsg').value.trim(), name = $('fbname').value.trim(), err = $('fberr'), b = $('fbsend');
+    if (!msg) { err.textContent = 'Type something first.'; err.hidden = false; return; }
+    if (!navigator.onLine) { err.textContent = 'You’re offline. Your note is still here; send it when you’re back online.'; err.hidden = false; return; }
+    put('rc_fbname', name);
+    const info = [page(), innerWidth <= 700 ? 'phone' : 'PC', innerWidth + 'x' + innerHeight, S.owner || S.ownerDevice ? 'own site' : (S.id ? 'someone else’s site' : 'no site')].join(' · ');
+    b.disabled = true; b.textContent = 'Sending…';
+    try {
+      if (!mock) await send(FB, { [FB_MSG]: msg, [FB_NAME]: name, [FB_INFO]: info });
+      $('fbmsg').value = ''; close(); toast('Thanks! Feedback sent ✓');
+    } catch (e) { err.textContent = 'That didn’t go through. Your note is still here; try again in a moment.'; err.hidden = false; }
+    b.disabled = false; b.textContent = 'Send';
+  }
+  ov.addEventListener('click', e => {
+    if (e.target === ov || e.target.id === 'fbclose' || e.target.id === 'fbcancel') close();
+    else if (e.target.id === 'fbsend') go();
+  });
+  ov.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+
+  /* the Feedback row: first thing in Settings, for everyone */
+  function row(){
+    const so = $('setoverlay'); if (!so || $('setfb')) return;
+    const body = so.querySelector('.setbody'); if (!body) return;
+    body.insertAdjacentHTML('afterbegin', '<div class="setrow" id="setfb"><div class="setlbl">Feedback<small>Rolling Credits is in beta. Tell us what’s broken, confusing or missing, as often as you like.</small></div>'
+      + '<button type="button" class="skipbtn on" id="setfbbtn">Send feedback</button></div>');
+    $('setfb').addEventListener('click', e => { e.stopPropagation(); if (e.target.id === 'setfbbtn') open(); });
+  }
+  row();
+  window.rcFeedback = open;
+})();
+
+
+/* ---- v119 (Daniel, Dec 29: his review of The Lady Vanishes was lost): never lose what's typed when a save fails.
+   Before: adSave() redrew the add form with empty boxes before the save finished, so any failed save lost the review.
+   Now everything typed in the add forms and the note editor is kept on this device (localStorage rc_drafts_<site id>) as it's typed, and only
+   thrown away once the save has worked, or he taps Discard / Cancel. It survives a failed save, closing the window and a page reload.
+   Keys: add:<tmdb id>, watch:<tmdb id>, edit:<title>|<date watched>. A bar offers unsaved ones back (owner's device only). ---- */
+(function drafts(){
+  const $ = id => document.getElementById(id), S = window.RCS || {}, SV = window.RCServer;
+  const LS = 'rc_drafts_' + (S.id || '');
+  let mem = {}, stuck = false;   // stuck = the phone won't store anything (full or blocked): keep drafts in memory at least
+  const all = () => { if (stuck) return mem; try { return JSON.parse(localStorage.getItem(LS) || '{}') || {}; } catch (e) { return mem; } };
+  const keep = o => { mem = o; try { Object.keys(o).length ? localStorage.setItem(LS, JSON.stringify(o)) : localStorage.removeItem(LS); stuck = false; } catch (e) { stuck = true; } };
+  const put = (k, d) => { const o = all(); if (d) o[k] = Object.assign(d, { t: Date.now() }); else delete o[k]; keep(o); };
+  const saving = {};   // drafts whose save is still running
+  const T = v => String(v == null ? '' : v).trim();
+
+  /* ---- the add forms (Watched, and the Watchlist note) ---- */
+  const FIELDS = { add: { lgdate: 'date', lgrating: 'rating', lgrev: 'rev', lgpriv: 'priv' }, watch: { wnote: 'note' } };
+  const addKey = () => AD.picked && FIELDS[AD.mode] ? AD.mode + ':' + AD.picked.id : '';
+  let carry = null;   // "Pick a different movie": what was typed moves along to the next pick
+  function grabAdd(){
+    const k = addKey(), F = FIELDS[AD.mode]; if (!k || !$(Object.keys(F)[0])) return;
+    const d = { picked: AD.picked }; Object.keys(F).forEach(id => { d[F[id]] = $(id).value; });
+    put(k, T(d.rating) || T(d.rev) || T(d.priv) || T(d.note) ? d : null);
+  }
+  const lockForm = on => { const F = FIELDS[AD.mode] || {}; Object.keys(F).concat('lgsave', 'wsave', 'lgback').forEach(id => { if ($(id)) $(id).disabled = on; }); };
+  const ra = renderAdd;
+  renderAdd = function () {
+    const r = ra.apply(this, arguments), k = addKey(); if (!k) return r;
+    if (carry && carry.k !== k && carry.k.split(':')[0] === AD.mode && !all()[k]) { put(carry.k, null); put(k, Object.assign(carry.d, { picked: AD.picked })); }
+    carry = null;
+    const d = all()[k], F = FIELDS[AD.mode];
+    if (d) Object.keys(F).forEach(id => { if ($(id) && d[F[id]] != null) $(id).value = d[F[id]]; });
+    if (AD.busy) lockForm(true);
+    return r;
+  };
+  $('addbody').addEventListener('input', grabAdd); $('addbody').addEventListener('change', grabAdd);
+  $('addbody').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || AD.busy) return;
+    if (b.id === 'lgsave' || b.id === 'wsave') grabAdd();
+    if (b.id === 'lgback') { grabAdd(); const k = addKey(), d = all()[k]; carry = d ? { k, d } : null; } }, true);
+  const af = adFail;
+  adFail = function (err) {
+    af(err); lockForm(false);
+    const k = addKey(), box = $('addbody').querySelector('.lgmsg');
+    if (k && all()[k] && box) box.insertAdjacentHTML('beforeend', '<div>What you typed is still here.</div>');
+  };
+
+  /* ---- the note editor (reviews, private notes and ratings of logged movies) ---- */
+  const noteKey = m => 'edit:' + m.title + '|' + m.dateText;
+  const rateText = m => m.score === null || m.score === undefined ? '' : (m.score === 0 ? 'DNF' : String(m.score));
+  /* mine = what he typed, base = what was there when he started, now = what's there today. If both changed, keep both. */
+  const merge = (mine, base, now) => { mine = T(mine); base = T(base); now = T(now);
+    return mine === base ? now : now === base || mine.includes(now) ? mine : now.includes(mine) && mine ? now : now + (mine ? '\n\n' + mine : ''); };
+  let base = null;
+  const on0 = openNotes;
+  openNotes = function (id) {
+    on0(id); const m = MOVIES[id], d = all()[noteKey(m)];
+    base = { review: m.review || '', priv: m.priv || '', rating: rateText(m) };
+    if (!d) return;
+    const rev = merge(d.review, d.base.review, base.review), pr = merge(d.priv, d.base.priv, base.priv);
+    NE.draft = { review: rev, priv: pr }; $('netext').value = NE.draft[NE.side];
+    if (rev === T(base.review) && pr !== T(base.priv)) neSide('priv'); else neSide('review');
+    if (d.rating !== d.base.rating) $('nerating').value = d.rating;
+    $('nestatus').textContent = 'This is what you typed before. It isn’t saved yet.';
+  };
+  function grabNote(){
+    const m = MOVIES[NE.id]; if (!m || !base) return;
+    NE.draft[NE.side] = $('netext').value;
+    const d = { review: NE.draft.review, priv: NE.draft.priv, rating: T($('nerating').value), base };
+    put(noteKey(m), T(d.review) !== T(base.review) || T(d.priv) !== T(base.priv) || d.rating !== base.rating ? d : null);
+  }
+  $('netext').addEventListener('input', grabNote); $('nerating').addEventListener('input', grabNote);
+  $('necancel').addEventListener('click', () => { const m = MOVIES[NE.id]; if (m && !saving[noteKey(m)]) put(noteKey(m), null); }, true);
+
+  /* ---- saves: a draft goes away only after its save has worked ---- */
+  const guard = (name, keyOf, run) => { const f0 = SV[name]; if (!f0) return;
+    SV[name] = async function (...a) {
+      const k = keyOf(...a); saving[k] = (saving[k] || 0) + 1; barSoon();
+      try { const r = await run.call(this, f0, a); put(k, null); return r; }
+      finally { if (!--saving[k]) delete saving[k]; barSoon(); }
+    }; };
+  if (SV) {
+    guard('watchAdd', (p, id) => 'watch:' + id, function (f0, a) { return f0.apply(this, a); });
+    /* Add: the sheet row first, then the private note on its own. If only the note fails, the movie is already in the log, so trying again
+       must not add it twice: the note becomes an unsaved edit of that movie instead. */
+    guard('addMovie', (p, id) => 'add:' + id, async function (f0, a) {
+      const priv = T(a[5]), json = await f0.call(this, a[0], a[1], a[2], a[3], a[4], '');
+      if (!priv) return json;
+      const m = JSON.parse(json), D = window.RCData;
+      try {
+        if (!S.notesId) S.notesId = await D.findNotes(S.id) || await D.makeNotes(S.id, (S.site || {}).title || 'Rolling Credits');
+        await D.saveNotes(S.notesId, [{ row: m.row, m, text: priv }]);
+      } catch (e) {
+        console.warn('RC private note', e);
+        const b = { review: m.review || '', priv: '', rating: rateText(m) };
+        put(noteKey(m), { review: b.review, priv, rating: b.rating, base: b });
+        setTimeout(() => { const x = MOVIES[editIdx(noteKey(m))]; if (x) { x.priv = ''; render(); } }, 0);   // adSave shows the note as saved; it isn't yet
+      }
+      return json;
+    });
+    /* Edit: if the saved private note only arrived after the editor was opened (signing in loads it), add to it, don't replace it */
+    guard('saveMovieEdit', (p, title, dateText) => 'edit:' + title + '|' + dateText, function (f0, a) {
+      const m = MOVIES[NE.id];
+      if (base && m && m.title === a[1] && m.dateText === a[2] && T(m.priv) !== T(base.priv)) {
+        a[5] = NE.draft.priv = merge(a[5], base.priv, m.priv);
+        if (NE.side === 'priv') $('netext').value = a[5];
+      }
+      return f0.apply(this, a);
+    });
+  }
+
+  /* ---- the bar: "You have an unsaved review of …" ---- */
+  const st = document.createElement('style');
+  st.textContent = '#rcdraft{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:955;width:min(560px,calc(100% - 24px));box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;gap:10px;'
+    + 'padding:12px 14px;background:#1B1B1D;color:#EDEDED;border:1px solid #48484C;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.6);font:400 14.5px/1.4 Inter,Arial,sans-serif}'
+    + '#rcdraft[hidden],body:has(.overlay.open) #rcdraft,body.bdo #rcdraft{display:none}#rcdraft span{flex:1 1 200px}#rcdraft .skipbtn{margin:0;min-height:40px}'
+    + '@media(max-width:700px){#rcdraft{bottom:88px}#rcdraft span{flex-basis:100%}}body:has(#rcdraft:not([hidden])) .rcnotesbar{display:none}';
+  document.head.appendChild(st);
+  document.body.insertAdjacentHTML('beforeend', '<div id="rcdraft" role="status" hidden><span></span><button type="button" class="skipbtn on" id="rcdrgo">Finish it</button><button type="button" class="skipbtn" id="rcdrno">Discard</button></div>');
+  let cur = '', barT = 0;
+  const editIdx = k => MOVIES.findIndex(m => noteKey(m) === k);
+  function bar(){
+    const o = all(), k = EDIT_KEY ? Object.keys(o).filter(k => !saving[k] && (/^edit:/.test(k) ? editIdx(k) > -1 : o[k].picked)).sort((a, b) => o[b].t - o[a].t)[0] || '' : '';
+    cur = k; $('rcdraft').hidden = !k; if (!k) return;
+    const d = o[k], ed = /^edit:/.test(k), title = ed ? MOVIES[editIdx(k)].title : d.picked.title;
+    const what = ed ? 'changes to your notes on ' : /^watch:/.test(k) ? 'Watchlist note for ' : T(d.rev) ? 'review of ' : 'entry for ';
+    $('rcdraft').firstChild.textContent = 'You have ' + (ed ? '' : /^e/.test(what) ? 'an unfinished ' : 'an unsaved ') + (ed ? 'unsaved ' : '') + what + title + '.';
+  }
+  function barSoon(){ clearTimeout(barT); barT = setTimeout(bar, 60); }
+  $('rcdrgo').onclick = () => {
+    const d = all()[cur]; if (!d) return bar();
+    if (/^edit:/.test(cur)) return openNotes(editIdx(cur));
+    AD = { mode: cur.split(':')[0], q: d.picked.title, year: String(d.picked.year || ''), results: [], picked: d.picked, msg: '', busy: false };
+    renderAdd(); $('addoverlay').classList.add('open');
+  };
+  $('rcdrno').onclick = () => { put(cur, null); bar(); };
+  const watchShut = new MutationObserver(barSoon);
+  ['addoverlay', 'neoverlay'].forEach(id => watchShut.observe($(id), { attributes: true, attributeFilter: ['class'] }));
+  const au = applyUnlock; applyUnlock = function () { au.apply(this, arguments); barSoon(); };
+  const le = lockEdit; lockEdit = function () { le.apply(this, arguments); barSoon(); };
+  barSoon();
+})();
+
 </script>
 <div id="rcboot" class="rcboot"><div class="rcspin"></div><div id="rcbootmsg">Loading movies…</div></div>
-<script src="js/rcdata.js?v=117"></script>
-<script src="js/rcserver.js?v=117"></script>
-<script src="js/import.js?v=117"></script>
-<script src="js/setup.js?v=117"></script>
-<script src="js/boot.js?v=117"></script>
+<script src="js/rcdata.js?v=120"></script>
+<script src="js/rcserver.js?v=120"></script>
+<script src="js/import.js?v=120"></script>
+<script src="js/setup.js?v=120"></script>
+<script src="js/boot.js?v=120"></script>
+<script>
+/* ---- v118 (Daniel, Dec 21): "did anyone other than me look at it?" (beta only).
+   Once a day per browser, a random anonymous id (rc_bid, made here, means nothing else) and the page name go to the
+   "Rolling Credits beta visits" Google Form (owned by sheetcakeapps@gmail.com). No IP, no sheet, no name, no movies.
+   Runs on every page view, the welcome/setup screen too. Count unique ids in the form's Responses.
+   Daniel never counts (his VPN changes his address, so this goes by browser, not IP): any browser whose own site (rc_mine)
+   or signed-in site is his sheet gets rc_notme=1 for good. ?me=1 marks a browser as his, ?me=0 undoes it.
+   AT LAUNCH: VISITS = 'off' (nothing sent) or 'hits' (one ping per day per browser, no id at all). ---- */
+(function(){
+  const VISITS = 'beta';   // 'beta' | 'hits' | 'off'
+  const VS = 'https://docs.google.com/forms/d/e/1FAIpQLScxglFJi2RCKuyqWEmOWlKSTPLzlZOtApOKXIq_Wpn8Tz8ONA/formResponse';
+  const VS_ID = 'entry.1703950120', VS_PAGE = 'entry.1097232194';
+  const ME = '858c4834d2e1729b';   // first 16 hex of SHA-256 of Daniel's sheet id (so the id itself isn't in the page)
+  const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+  const q = new URLSearchParams(location.search);
+  if (q.get('me') === '1') put('rc_notme', '1'); else if (q.get('me') === '0') { try { localStorage.removeItem('rc_notme'); } catch (e) {} }
+  async function hash(s){
+    try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(b)].slice(0, 8).map(x => x.toString(16).padStart(2, '0')).join(''); } catch (e) { return ''; }
+  }
+  async function isMe(){
+    if (get('rc_notme') === '1') return true;
+    const S = window.RCS || {};
+    let mine = ''; try { mine = JSON.parse(get('rc_mine') || '""'); } catch (e) {}
+    const ids = [mine, (S.owner || S.ownerDevice || S.mine) ? S.id : ''].filter(Boolean);
+    for (const id of ids) if (await hash(id) === ME) { put('rc_notme', '1'); return true; }
+    return false;
+  }
+  async function visit(){
+    if (VISITS === 'off' || q.has('mock') || location.protocol !== 'https:') return;
+    if (await isMe()) return;
+    const day = new Date().toISOString().slice(0, 10);
+    if (get('rc_bvday') === day) return;
+    const data = new URLSearchParams(); data.set(VS_PAGE, (window.RC_TEST ? 'test' : 'main') + ' v' + (window.RC_BUILD || ''));
+    if (VISITS === 'beta') { let id = get('rc_bid'); if (!id) { id = Math.random().toString(36).slice(2, 10); put('rc_bid', id); } data.set(VS_ID, id); }
+    try { await fetch(VS, { method: 'POST', mode: 'no-cors', body: data }); put('rc_bvday', day); } catch (e) {}
+  }
+  setTimeout(visit, 8000);   // gives the owner's quiet Google sign-in time to mark his browser first
+})();
+</script>
 </body></html>
