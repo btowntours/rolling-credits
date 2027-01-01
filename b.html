@@ -9,9 +9,9 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#0E0E0F">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="css/phone.css?v=121">
-<link rel="stylesheet" href="css/b.css?v=121">
-<script>window.RC_TEST = true; document.documentElement.classList.add("rct"); window.RC_B = true; window.RC_BUILD = '121'; document.documentElement.classList.add("rcb");</script>
+<link rel="stylesheet" href="css/phone.css?v=122">
+<link rel="stylesheet" href="css/b.css?v=122">
+<script>window.RC_TEST = true; document.documentElement.classList.add("rct"); window.RC_B = true; window.RC_BUILD = '122'; document.documentElement.classList.add("rcb");</script>
 
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -598,7 +598,7 @@
   .hsp { display:inline-block; width:.9em; }
 </style></head>
 <body>
-<script src="js/splash.js?v=121"></script>
+<script src="js/splash.js?v=122"></script>
 <header><div class="lbtns"><button class="chartbtn" id="chartbtn">Stats</button><button class="viewbtn" id="viewbtn">Gallery</button></div><div class="htitle"><h1>ROLLING CREDITS</h1><div class="sub" id="sub"></div><div class="byline" id="byline"></div></div>
   <div class="hbtns"><a class="tmdbcred" href="https://www.themoviedb.org/" target="_blank" rel="noopener" title="This product uses the TMDB API but is not endorsed or certified by TMDB.">Powered by <b>TMDB</b></a><div class="hrow"><button class="penbtn" id="penbtn" title="Edit notes" aria-label="Edit notes"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button><button class="triviabtn" id="triviabtn">Games</button></div>
     <button class="recbtn" id="recbtn">Coming Attractions</button></div></header>
@@ -5965,6 +5965,26 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
 })();
 
 
+/* ---- v122 (Daniel, Dec 31: "everytime I click details of a movie, for that screen to always start at the top"): the details windows
+   (#gdbody in Watched, #cadbody in Coming Attractions, search and the Wheel) are reused for every movie, and the browser kept the last one's
+   scroll position. Back to the top whenever one opens, or changes to another movie while open. A redraw of the same movie
+   (awards arriving, a saved note) keeps your place. The list behind is never touched. ---- */
+(function detailTop(){
+  [['gdoverlay', 'gdtitle', 'gdbody'], ['cadoverlay', 'cadtitle', 'cadbody']].forEach(([o, t, b]) => {
+    const ov = document.getElementById(o), title = document.getElementById(t), body = document.getElementById(b);
+    if (!ov || !title || !body) return;
+    let was = '';   // movie on show, '' while closed
+    const ob = new MutationObserver(() => {   // runs before the screen is painted, so there's no visible jump
+      const now = ov.classList.contains('open') ? title.textContent || ' ' : '';
+      if (now && now !== was) body.scrollTop = 0;
+      was = now;
+    });
+    ob.observe(ov, { attributes: true, attributeFilter: ['class'] });
+    ob.observe(title, { childList: true });
+  });
+})();
+
+
 /* ---- v119 (Daniel, Dec 29: his review of The Lady Vanishes was lost): never lose what's typed when a save fails.
    Before: adSave() redrew the add form with empty boxes before the save finished, so any failed save lost the review.
    Now everything typed in the add forms and the note editor is kept on this device (localStorage rc_drafts_<site id>) as it's typed, and only
@@ -6109,11 +6129,11 @@ function setBarH(){ document.documentElement.style.setProperty('--barh', (window
 
 </script>
 <div id="rcboot" class="rcboot"><div class="rcspin"></div><div id="rcbootmsg">Loading movies…</div></div>
-<script src="js/rcdata.js?v=121"></script>
-<script src="js/rcserver.js?v=121"></script>
-<script src="js/import.js?v=121"></script>
-<script src="js/setup.js?v=121"></script>
-<script src="js/boot.js?v=121"></script>
+<script src="js/rcdata.js?v=122"></script>
+<script src="js/rcserver.js?v=122"></script>
+<script src="js/import.js?v=122"></script>
+<script src="js/setup.js?v=122"></script>
+<script src="js/boot.js?v=122"></script>
 <script>
 /* ---- v118 (Daniel, Dec 21): "did anyone other than me look at it?" (beta only).
    Once a day per browser, a random anonymous id (rc_bid, made here, means nothing else) and the page name go to the
